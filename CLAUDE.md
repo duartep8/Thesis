@@ -70,27 +70,39 @@ how training choices and retraining affect forecasts and portfolio performance.
     rerun the whole tuning grid at learning rate 0.01; if it reaches the 1,000 cap, rerun
     it at 0.1. The rerun's best point by validation R² is chosen. The trigger and the first
     pass are logged in `05_lgbm_tuning.csv` (`rule`, `first_pass`).
-- Neural network (`05_train.py --model nn1|nn2|nn3`; PREPARED 2026-12-02, size pending the
-  supervisor, full grid not run): GKX-style feed-forward net, sizes in `NeuralNet.SIZES`
-  (nn1 32, nn2 32-16, nn3 32-16-8); each hidden layer Linear → BatchNorm → ReLU, linear output;
-  MSE on the demeaned target + L1 on the weights; Adam, batches of ~10,000 rows, seed 42,
-  PyTorch 2.14.1 CPU, deterministic, 8 threads. Proposed grid: learning rate {0.001, 0.01} ×
+- Neural network (`05_train.py --model nn1|nn2|nn3`): GKX-style feed-forward net, sizes in
+  `NeuralNet.SIZES` (nn1 32, nn2 32-16, nn3 32-16-8); each hidden layer Linear → BatchNorm → ReLU,
+  linear output; MSE on the demeaned target + L1 on the weights; Adam, batches of ~10,000 rows,
+  seed 42, PyTorch 2.14.1 CPU, deterministic, 8 threads. Grid: learning rate {0.001, 0.01} ×
   L1 {1e-5, 1e-4, 1e-3}; early stopping on the validation R² (patience 5, at most 100 epochs);
   near-constant rule first; best epoch = n_epochs, fixed after December 1989; refits on the
-  training part with exactly n_epochs. No edge rule (LightGBM's is not extended). Open design
-  issue (`data/reports/run_2026-12-02.md`, `12_nn_timing.py`): with default initialisation the
-  initial prediction dispersion swamps the return scale, so early stopping can end low-learning-
-  rate points after 1–2 epochs with very negative validation R²; a zero-initialised output
-  layer or smaller batches fix it in the probe. Decide before running the grid.
+  training part with exactly n_epochs.
+  - Decisions of 2026-12-02 (the author's), pre-committed before any full-panel NN run:
+    - The output layer is initialised at zero (the network starts at the constant prediction).
+      With default initialisation the initial prediction dispersion swamped the return scale,
+      and early stopping ended low-learning-rate points after 1–2 epochs at very negative
+      validation R² (`12_nn_timing.py`, `data/reports/run_2026-12-02.md`).
+    - Edge rule, applied once per setup at the December 1989 tuning: if the chosen grid point's
+      best epoch is 1, rerun the whole tuning grid once with every learning rate divided by 10
+      ({0.0001, 0.001}); if it reaches the 100-epoch cap, rerun it once with every learning rate
+      multiplied by 10 ({0.01, 0.1}). The rerun's best point by validation R² is chosen
+      (near-constant rule first), as for LightGBM; no further rerun. The trigger and the first
+      pass are logged in `05_<nn>_tuning.csv` (`rule`, `first_pass`).
+    - Size: all three sizes (nn1, nn2, nn3) are run and reported, as Gu, Kelly & Xiu do. The main
+      NN is the size with the highest validation R² at the December 1989 tuning of the reference
+      setup (expanding, yearly, 30%; the chosen point after the edge rule), ties to the smaller
+      network. Never chosen by test results. The supervisor may still override this.
+  - Seed 42 only for now (CLAUDE.md allows 1–2 seeds). Part 2 and the main-effects tables are not
+    extended to the NN until the author decides, after seeing the results.
 - Part 2 (A vs C, value of retraining): for all three models, in the expanding,
   yearly-retrained setup, over return months 1991–2025. C = this December's refit on
   all data so far; A = last December's model, unchanged. No extra fits needed: each
   yearly model also predicts the year after its test year (saved with age = 1).
   - `11_part2.py` (2026-12-02; saved predictions only): each December b, A (age 1) and C (age 0)
-    predict the 12 months of b+1 and trade monthly. Start portfolio, PROPOSED and pending the
-    author's decision: both start from the retrained strategy's end-November portfolio (A's own
-    running portfolio), so C pays the switch; C's chain then equals the main yearly strategy
-    (checked month by month). Sensitivity: both start from cash. Run for expanding (main), 5y,
+    predict the 12 months of b+1 and trade monthly. Start portfolio (decided 2026-12-02, main
+    design): both start from the retrained strategy's end-November portfolio (A's own running
+    portfolio), so C pays the switch; C's chain then equals the main yearly strategy (checked
+    month by month). Sensitivity: both start from cash. Run for expanding (main), 5y,
     10y and 15y, yearly, 30%. Per year: returns, gross/net Sharpe, turnover, costs, r2_cs, rank
     IC, A–C prediction correlation and side overlap; summary: mean C − A with Newey–West t
     (3 lags) on the yearly differences, and Ledoit–Wolf on the monthly returns.
@@ -140,9 +152,16 @@ how training choices and retraining affect forecasts and portfolio performance.
 - `06_evaluate.py` reports every setup under three treatments of the remaining held missing returns:
   0 (baseline), −30% for all, and −30% for distressed stocks only (Sharpe ratios, alphas,
   yearly-vs-once tests; `06_<model>_missing_sensitivity.csv`).
+- LightGBM bagging-seed check (`08_seed_check.py`, seeds 42/43/44; decided 2026-12-02, from the
+  2 December run): the validation-share differences are within seed noise (median |ΔSharpe| 0.068
+  vs a median seed range of 0.070 gross; signs flip in 5/21 gross and 13/21 net pairs), so they
+  are not interpreted. The expanding-30% yearly-vs-once net result is not robust across seeds:
+  same sign under every seed (+0.30/+0.28/+0.25), but p_holm 0.041/0.031/0.084, so it is not
+  significant under seed 44 and is reported with that caveat. The yearly-vs-once and
+  vs-reference differences otherwise are 4–7 times the seed range and never flip sign.
 
 ## Still open (do not assume)
-- Neural network size, and its design issue (initialisation / batch size; see the NN bullet above).
+- Neural network: the supervisor may override the main-size rule (see the NN bullet above).
 - Optional: CRSP `MthRet` for the delisting months, to check the corrected returns value by
   value (the flag already decides which months were double counted).
 

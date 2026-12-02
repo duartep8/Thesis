@@ -55,3 +55,17 @@ differences make the two not directly comparable:
 
 Net of spread costs (an upper bound, `06_enet_summary.csv`), our Sharpe ratios fall to
 between −0.18 and 0.25; GKX report gross results only.
+
+## LightGBM: robustness to the bagging seed (decided 2026-12-02)
+
+`08_seed_check.py` refits all 24 LightGBM setups with bagging seeds 43 and 44 (seed 42 is the
+main run); tables in `results/tables/robustness/lgbm_seeds/`. Across the three seeds a setup's
+Sharpe ratio moves by a median 0.05 (gross) and 0.04 (net).
+- **Validation shares:** the differences between the 25%, 30% and 35% shares are within seed
+  noise (median |ΔSharpe| 0.068 against a median seed range of 0.070, gross; the sign flips in
+  5 of 21 gross and 13 of 21 net pairs). They are not interpreted for LightGBM.
+- **Expanding 30%, yearly vs once, net:** the one Holm-significant yearly-vs-once result is not
+  robust across seeds. The sign is the same under every seed (+0.30/+0.28/+0.25), but p_holm is
+  0.041/0.031/0.084, so it is not significant under seed 44. It is reported with this caveat.
+- The other yearly-vs-once and vs-reference differences are 4–7 times the seed range, never
+  flip sign, and all five Holm-significant vs-reference results hold under every seed.
