@@ -99,6 +99,11 @@ how training choices and retraining affect forecasts and portfolio performance.
     is labelled an upper bound on costs. Break-evens: the cost multiple at which the net
     Sharpe ratio is zero, and at which yearly and once have equal net Sharpe ratios.
     Price impact comes later (add it to `COST_COMPONENTS`); no short-selling fees yet.
+  - Main effects and model comparison (`09_main_effects.py`, reads 05/06 outputs): the average
+    paired change of one choice with the others fixed (15y-once = expanding-once counted as one
+    fit), the yearly − once difference per window, and LightGBM vs the elastic net (reference
+    setup with its Ledoit–Wolf test, wins setup by setup, averages over the 21 distinct setups).
+    No best setup is reported.
   - Validation-share diagnostic: `05_train.py --cross-fit` refits each share's
     training part with each other share's settings (diagnostic only, no reported setup
     changes), to separate the training-data effect from the tuning effect.

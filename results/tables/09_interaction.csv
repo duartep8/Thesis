@@ -1,0 +1,129 @@
+model,window,val_share,measure,yearly,once,yearly_minus_once,p_boot,p_holm,note
+enet,5y,0.25,gross_sharpe,0.496389,0.514757,-0.018368,0.930214,1,
+enet,5y,0.30,gross_sharpe,0.447594,0.552738,-0.105144,0.578484,1,
+enet,5y,0.35,gross_sharpe,0.339484,0.566044,-0.22656,0.233953,1,
+enet,5y,average,gross_sharpe,0.427822,0.544513,-0.116691,,,
+enet,5y,0.25,net_sharpe,-0.128055,-0.123306,-0.004749,0.978804,1,
+enet,5y,0.30,net_sharpe,-0.130922,-0.132386,0.001464,0.992601,1,
+enet,5y,0.35,net_sharpe,-0.17822,-0.13839,-0.03983,0.836033,1,
+enet,5y,average,net_sharpe,-0.145732,-0.131361,-0.0143717,,,
+enet,5y,0.25,r2_cs,-0.00510895,-0.00232671,-0.00278224,,,
+enet,5y,0.30,r2_cs,-0.00483895,-0.00174735,-0.0030916,,,
+enet,5y,0.35,r2_cs,-0.00504737,-0.00119492,-0.00385245,,,
+enet,5y,average,r2_cs,-0.00499842,-0.00175633,-0.0032421,,,
+enet,5y,0.25,r2_gkx,-0.00549249,0.00218507,-0.00767756,,,
+enet,5y,0.30,r2_gkx,-0.00458916,0.00184211,-0.00643127,,,
+enet,5y,0.35,r2_gkx,-0.00614772,0.00261494,-0.00876266,,,
+enet,5y,average,r2_gkx,-0.00540979,0.00221404,-0.00762383,,,
+enet,10y,0.25,gross_sharpe,0.987869,0.586544,0.401325,0.110778,1,
+enet,10y,0.30,gross_sharpe,0.841553,0.343188,0.498365,0.0509898,0.611878,
+enet,10y,0.35,gross_sharpe,0.456521,0.380601,0.07592,0.770046,1,
+enet,10y,average,gross_sharpe,0.761981,0.436778,0.325203,,,
+enet,10y,0.25,net_sharpe,0.210809,0.111549,0.09926,0.69926,1,
+enet,10y,0.30,net_sharpe,0.250509,-0.0768983,0.327407,0.194361,1,
+enet,10y,0.35,net_sharpe,-0.0323492,-0.0768674,0.0445182,0.85223,1,
+enet,10y,average,net_sharpe,0.14299,-0.0140722,0.157062,,,
+enet,10y,0.25,r2_cs,-0.000904094,-0.000226304,-0.00067779,,,
+enet,10y,0.30,r2_cs,-7.86325e-05,-5.45697e-05,-2.40628e-05,,,
+enet,10y,0.35,r2_cs,-0.000529697,0.000285063,-0.00081476,,,
+enet,10y,average,r2_cs,-0.000504141,1.39643e-06,-0.000505538,,,
+enet,10y,0.25,r2_gkx,0.00349026,0.00445799,-0.00096773,,,
+enet,10y,0.30,r2_gkx,0.00458262,0.00481197,-0.00022935,,,
+enet,10y,0.35,r2_gkx,0.00364686,0.00491358,-0.00126672,,,
+enet,10y,average,r2_gkx,0.00390658,0.00472785,-0.000821267,,,
+enet,15y,0.25,gross_sharpe,0.662827,0.623684,0.039143,0.860028,1,once: the same Dec 1989 fit for 15y and expanding
+enet,15y,0.30,gross_sharpe,0.806336,0.655779,0.150557,0.495701,1,once: the same Dec 1989 fit for 15y and expanding
+enet,15y,0.35,gross_sharpe,0.517671,0.572357,-0.054686,0.805239,1,once: the same Dec 1989 fit for 15y and expanding
+enet,15y,average,gross_sharpe,0.662278,0.617273,0.0450047,,,once: the same Dec 1989 fit for 15y and expanding
+enet,15y,0.25,net_sharpe,0.100541,-0.0247275,0.125269,0.534693,1,once: the same Dec 1989 fit for 15y and expanding
+enet,15y,0.30,net_sharpe,0.119264,0.0192816,0.0999824,0.623675,1,once: the same Dec 1989 fit for 15y and expanding
+enet,15y,0.35,net_sharpe,-0.0852224,-0.106413,0.0211906,0.919416,1,once: the same Dec 1989 fit for 15y and expanding
+enet,15y,average,net_sharpe,0.0448609,-0.0372863,0.0821472,,,once: the same Dec 1989 fit for 15y and expanding
+enet,15y,0.25,r2_cs,-1.66491e-05,0.000550046,-0.000566695,,,once: the same Dec 1989 fit for 15y and expanding
+enet,15y,0.30,r2_cs,-8.25059e-05,0.000160211,-0.000242717,,,once: the same Dec 1989 fit for 15y and expanding
+enet,15y,0.35,r2_cs,-7.34018e-05,0.000303438,-0.00037684,,,once: the same Dec 1989 fit for 15y and expanding
+enet,15y,average,r2_cs,-5.75189e-05,0.000337898,-0.000395417,,,once: the same Dec 1989 fit for 15y and expanding
+enet,15y,0.25,r2_gkx,0.0034949,0.00426905,-0.00077415,,,once: the same Dec 1989 fit for 15y and expanding
+enet,15y,0.30,r2_gkx,0.00442966,0.00438702,4.264e-05,,,once: the same Dec 1989 fit for 15y and expanding
+enet,15y,0.35,r2_gkx,0.00473444,0.00467721,5.723e-05,,,once: the same Dec 1989 fit for 15y and expanding
+enet,15y,average,r2_gkx,0.00421967,0.00444443,-0.00022476,,,once: the same Dec 1989 fit for 15y and expanding
+enet,expanding,0.25,gross_sharpe,0.518763,0.623684,-0.104921,0.423315,1,once: the same Dec 1989 fit for 15y and expanding
+enet,expanding,0.30,gross_sharpe,0.663084,0.655779,0.007305,0.928014,1,once: the same Dec 1989 fit for 15y and expanding
+enet,expanding,0.35,gross_sharpe,0.60837,0.572357,0.036013,0.691062,1,once: the same Dec 1989 fit for 15y and expanding
+enet,expanding,average,gross_sharpe,0.596739,0.617273,-0.0205343,,,once: the same Dec 1989 fit for 15y and expanding
+enet,expanding,0.25,net_sharpe,-0.050017,-0.0247275,-0.0252895,0.813437,1,once: the same Dec 1989 fit for 15y and expanding
+enet,expanding,0.30,net_sharpe,0.0683208,0.0192816,0.0490392,0.520096,1,once: the same Dec 1989 fit for 15y and expanding
+enet,expanding,0.35,net_sharpe,0.00094226,-0.106413,0.107355,0.213157,1,once: the same Dec 1989 fit for 15y and expanding
+enet,expanding,average,net_sharpe,0.00641535,-0.0372863,0.0437017,,,once: the same Dec 1989 fit for 15y and expanding
+enet,expanding,0.25,r2_cs,0.000596552,0.000550046,4.6506e-05,,,once: the same Dec 1989 fit for 15y and expanding
+enet,expanding,0.30,r2_cs,0.000760605,0.000160211,0.000600394,,,once: the same Dec 1989 fit for 15y and expanding
+enet,expanding,0.35,r2_cs,0.000672998,0.000303438,0.00036956,,,once: the same Dec 1989 fit for 15y and expanding
+enet,expanding,average,r2_cs,0.000676718,0.000337898,0.00033882,,,once: the same Dec 1989 fit for 15y and expanding
+enet,expanding,0.25,r2_gkx,0.00485046,0.00426905,0.00058141,,,once: the same Dec 1989 fit for 15y and expanding
+enet,expanding,0.30,r2_gkx,0.00512012,0.00438702,0.0007331,,,once: the same Dec 1989 fit for 15y and expanding
+enet,expanding,0.35,r2_gkx,0.00514624,0.00467721,0.00046903,,,once: the same Dec 1989 fit for 15y and expanding
+enet,expanding,average,r2_gkx,0.00503894,0.00444443,0.000594513,,,once: the same Dec 1989 fit for 15y and expanding
+lgbm,5y,0.25,gross_sharpe,0.353174,0.569167,-0.215993,0.271746,0.929814,
+lgbm,5y,0.30,gross_sharpe,0.303218,0.688327,-0.385109,0.034793,0.321936,
+lgbm,5y,0.35,gross_sharpe,0.285376,0.590035,-0.304659,0.126975,0.761848,
+lgbm,5y,average,gross_sharpe,0.313923,0.615843,-0.30192,,,
+lgbm,5y,0.25,net_sharpe,-0.136174,-0.0551209,-0.0810531,0.683263,1,
+lgbm,5y,0.30,net_sharpe,-0.17062,0.00417365,-0.174794,0.344731,1,
+lgbm,5y,0.35,net_sharpe,-0.13071,-0.0549352,-0.0757748,0.708858,1,
+lgbm,5y,average,net_sharpe,-0.145835,-0.0352941,-0.110541,,,
+lgbm,5y,0.25,r2_cs,-0.00634782,-0.000995377,-0.00535244,,,
+lgbm,5y,0.30,r2_cs,-0.00655149,-0.000578003,-0.00597349,,,
+lgbm,5y,0.35,r2_cs,-0.00667352,-0.00023666,-0.00643686,,,
+lgbm,5y,average,r2_cs,-0.00652428,-0.000603347,-0.00592093,,,
+lgbm,5y,0.25,r2_gkx,-0.00647504,0.00324181,-0.00971685,,,
+lgbm,5y,0.30,r2_gkx,-0.00594789,0.00277427,-0.00872216,,,
+lgbm,5y,0.35,r2_gkx,-0.00743355,0.00337754,-0.0108111,,,
+lgbm,5y,average,r2_gkx,-0.00661883,0.00313121,-0.00975003,,,
+lgbm,10y,0.25,gross_sharpe,0.899053,0.623097,0.275956,0.188962,0.929814,
+lgbm,10y,0.30,gross_sharpe,0.947036,0.464862,0.482174,0.0321936,0.321936,
+lgbm,10y,0.35,gross_sharpe,0.804241,0.562295,0.241946,0.307938,0.929814,
+lgbm,10y,average,gross_sharpe,0.883443,0.550085,0.333359,,,
+lgbm,10y,0.25,net_sharpe,0.202553,0.160825,0.041728,0.839432,1,
+lgbm,10y,0.30,net_sharpe,0.336399,0.0941713,0.242228,0.257748,1,
+lgbm,10y,0.35,net_sharpe,0.250164,0.130539,0.119625,0.59948,1,
+lgbm,10y,average,net_sharpe,0.263039,0.128512,0.134527,,,
+lgbm,10y,0.25,r2_cs,-0.00432688,-0.000380994,-0.00394589,,,
+lgbm,10y,0.30,r2_cs,-0.00103591,-0.000356886,-0.000679024,,,
+lgbm,10y,0.35,r2_cs,-2.45234e-05,0.00130784,-0.00133236,,,
+lgbm,10y,average,r2_cs,-0.00179577,0.000189987,-0.00198576,,,
+lgbm,10y,0.25,r2_gkx,0.00077329,0.00434339,-0.0035701,,,
+lgbm,10y,0.30,r2_gkx,0.00382646,0.00458099,-0.00075453,,,
+lgbm,10y,0.35,r2_gkx,0.0040496,0.00572736,-0.00167776,,,
+lgbm,10y,average,r2_gkx,0.00288312,0.00488391,-0.0020008,,,
+lgbm,15y,0.25,gross_sharpe,1.06615,0.675855,0.390295,0.0383923,0.321936,once: the same Dec 1989 fit for 15y and expanding
+lgbm,15y,0.30,gross_sharpe,1.10577,0.669907,0.435863,0.0325935,0.321936,once: the same Dec 1989 fit for 15y and expanding
+lgbm,15y,0.35,gross_sharpe,0.917702,0.668823,0.248879,0.185963,0.929814,once: the same Dec 1989 fit for 15y and expanding
+lgbm,15y,average,gross_sharpe,1.02987,0.671528,0.358346,,,once: the same Dec 1989 fit for 15y and expanding
+lgbm,15y,0.25,net_sharpe,0.310688,0.135117,0.175571,0.285143,1,once: the same Dec 1989 fit for 15y and expanding
+lgbm,15y,0.30,net_sharpe,0.331578,0.0937827,0.237795,0.178964,1,once: the same Dec 1989 fit for 15y and expanding
+lgbm,15y,0.35,net_sharpe,0.170813,-0.0185797,0.189393,0.295741,1,once: the same Dec 1989 fit for 15y and expanding
+lgbm,15y,average,net_sharpe,0.271026,0.0701067,0.20092,,,once: the same Dec 1989 fit for 15y and expanding
+lgbm,15y,0.25,r2_cs,-0.000465936,0.000423645,-0.000889581,,,once: the same Dec 1989 fit for 15y and expanding
+lgbm,15y,0.30,r2_cs,0.00016445,0.000670617,-0.000506167,,,once: the same Dec 1989 fit for 15y and expanding
+lgbm,15y,0.35,r2_cs,0.000506099,0.000600756,-9.4657e-05,,,once: the same Dec 1989 fit for 15y and expanding
+lgbm,15y,average,r2_cs,6.82043e-05,0.000565006,-0.000496802,,,once: the same Dec 1989 fit for 15y and expanding
+lgbm,15y,0.25,r2_gkx,0.00313843,0.00417006,-0.00103163,,,once: the same Dec 1989 fit for 15y and expanding
+lgbm,15y,0.30,r2_gkx,0.00462471,0.00479485,-0.00017014,,,once: the same Dec 1989 fit for 15y and expanding
+lgbm,15y,0.35,r2_gkx,0.00519032,0.00491329,0.00027703,,,once: the same Dec 1989 fit for 15y and expanding
+lgbm,15y,average,r2_gkx,0.00431782,0.00462607,-0.000308247,,,once: the same Dec 1989 fit for 15y and expanding
+lgbm,expanding,0.25,gross_sharpe,1.03513,0.675855,0.359275,0.0169966,0.186963,once: the same Dec 1989 fit for 15y and expanding
+lgbm,expanding,0.30,gross_sharpe,0.990505,0.669907,0.320598,0.00819836,0.0983803,once: the same Dec 1989 fit for 15y and expanding
+lgbm,expanding,0.35,gross_sharpe,0.816837,0.668823,0.148014,0.186363,0.929814,once: the same Dec 1989 fit for 15y and expanding
+lgbm,expanding,average,gross_sharpe,0.947491,0.671528,0.275962,,,once: the same Dec 1989 fit for 15y and expanding
+lgbm,expanding,0.25,net_sharpe,0.335583,0.135117,0.200466,0.120976,1,once: the same Dec 1989 fit for 15y and expanding
+lgbm,expanding,0.30,net_sharpe,0.397698,0.0937827,0.303915,0.00339932,0.0407918,once: the same Dec 1989 fit for 15y and expanding
+lgbm,expanding,0.35,net_sharpe,0.246579,-0.0185797,0.265159,0.0119976,0.131974,once: the same Dec 1989 fit for 15y and expanding
+lgbm,expanding,average,net_sharpe,0.32662,0.0701067,0.256513,,,once: the same Dec 1989 fit for 15y and expanding
+lgbm,expanding,0.25,r2_cs,0.00161726,0.000423645,0.00119361,,,once: the same Dec 1989 fit for 15y and expanding
+lgbm,expanding,0.30,r2_cs,0.00199003,0.000670617,0.00131941,,,once: the same Dec 1989 fit for 15y and expanding
+lgbm,expanding,0.35,r2_cs,0.00153024,0.000600756,0.000929484,,,once: the same Dec 1989 fit for 15y and expanding
+lgbm,expanding,average,r2_cs,0.00171251,0.000565006,0.0011475,,,once: the same Dec 1989 fit for 15y and expanding
+lgbm,expanding,0.25,r2_gkx,0.00566127,0.00417006,0.00149121,,,once: the same Dec 1989 fit for 15y and expanding
+lgbm,expanding,0.30,r2_gkx,0.00609723,0.00479485,0.00130238,,,once: the same Dec 1989 fit for 15y and expanding
+lgbm,expanding,0.35,r2_gkx,0.00583022,0.00491329,0.00091693,,,once: the same Dec 1989 fit for 15y and expanding
+lgbm,expanding,average,r2_gkx,0.00586291,0.00462607,0.00123684,,,once: the same Dec 1989 fit for 15y and expanding

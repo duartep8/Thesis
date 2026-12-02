@@ -1,0 +1,17 @@
+comparison,measure,enet,lgbm,lgbm_minus_enet,p_boot_lw,p_hac_lw,n_setups,lgbm_wins,lgbm_wins_holm_5pct,enet_wins_holm_5pct,median_diff
+"reference setup (expanding, yearly, 30%)",gross_sharpe,0.663084,0.990505,0.327421,0.015197,0.00567113,,,,,
+"reference setup (expanding, yearly, 30%)",net_sharpe,0.0683208,0.397698,0.329377,0.00819836,0.00198564,,,,,
+"reference setup (expanding, yearly, 30%)",r2_cs,0.000760605,0.00199003,0.00122942,,,,,,,
+"reference setup (expanding, yearly, 30%)",r2_gkx,0.00512012,0.00609723,0.00097711,,,,,,,
+"setup by setup: LightGBM wins, all 24 setups",gross_sharpe,,,,,,24,20,0,0,
+"setup by setup: LightGBM wins, 21 distinct setups",gross_sharpe,,,,,,21,17,0,0,
+average over the 21 distinct setups,gross_sharpe,0.578198,0.716027,0.137829,,,21,,,,0.105483
+"setup by setup: LightGBM wins, all 24 setups",net_sharpe,,,,,,24,21,2,0,
+"setup by setup: LightGBM wins, 21 distinct setups",net_sharpe,,,,,,21,18,2,0,
+average over the 21 distinct setups,net_sharpe,-0.0191694,0.125454,0.144623,,,21,,,,0.13656
+"setup by setup: LightGBM wins, all 24 setups",r2_cs,,,,,,24,14,,,
+"setup by setup: LightGBM wins, 21 distinct setups",r2_cs,,,,,,21,12,,,
+average over the 21 distinct setups,r2_cs,-0.000900057,-0.000912527,-1.24701e-05,,,21,,,,0.000297318
+"setup by setup: LightGBM wins, all 24 setups",r2_gkx,,,,,,24,14,,,
+"setup by setup: LightGBM wins, 21 distinct setups",r2_gkx,,,,,,21,12,,,
+average over the 21 distinct setups,r2_gkx,0.00273453,0.0027266,-7.92952e-06,,,21,,,,0.00023608
