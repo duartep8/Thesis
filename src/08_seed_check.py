@@ -1,0 +1,246 @@
+"""Step 8 (diagnostic, not part of the protocol): LightGBM seed noise. The main results keep seed 42.
+
+Usage:
+    python src/08_seed_check.py fit --seed 43 [--panel data/panel.parquet] [--results results]
+                                    [--test-start 1990] [--test-end 2025] [--refit]
+    python src/08_seed_check.py compare --seeds 43 44 [--results results]
+
+fit: refits the main LightGBM setups (each window x validation share in <results>/tables/05_lgbm_summary.csv;
+once and yearly) with another seed (LightGBM's master seed: bagging rows), keeping each setup's tuned settings
+(n_trees included) for every build; nothing is re-tuned. Fitting and predicting use 05_train.py's own run_setup,
+manifests and evaluation, so only the seed differs. Each seed gets a self-contained results tree inside the
+ignored predictions folder (it holds PERMNOs):
+    <results>/predictions/robustness/lgbm_seed<N>/{predictions,models,portfolios,tables}/
+and 06_evaluate.py --model lgbm --results <that folder> evaluates it unchanged. With --seed 42 the predictions must
+equal the main ones bit for bit (control; checked by compare).
+
+compare: seed 42 (the main results) against the others. Writes aggregates to <results>/tables/robustness/lgbm_seeds/:
+    setups.csv   per setup: R^2 (05), gross and net Sharpe ratios and turnover (06) for each seed, their range and sd
+    tests.csv    each tested difference (06_lgbm_sharpe_tests.csv, every missing-return version) for each seed: the
+                 Sharpe difference, bootstrap p, Holm p, significance at 5% (Holm), and whether it changes across seeds
+    spread_vs_tests.csv  per test group and return kind: typical seed range of the tested difference against its size
+    seed<N>/     copies of that seed's 05/06 tables
+"""
+
+import argparse
+import importlib.util
+import json
+import shutil
+import sys
+import time
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[1]
+KEYS = ["window", "freq", "val_share"]
+TEST_KEYS = ["group", "missing_version", "returns", "a_window", "a_freq", "a_val", "b_window", "b_freq", "b_val"]
+
+
+def load_src(name):
+    spec = importlib.util.spec_from_file_location(name, ROOT / "src" / f"{name}.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def check(ok, message):
+    if not ok:
+        raise AssertionError(message)
+
+
+def seed_root(results, seed):
+    return Path(results) / "predictions" / "robustness" / f"lgbm_seed{seed}"
+
+
+def fit(args):
+    t0 = time.time()
+    t = load_src("05_train")
+    t.SEED = args.seed  # module global read by run_setup, the manifest and the training-code hash
+    model = t.MODELS["lgbm"]()
+    out = seed_root(args.results, args.seed)
+    for sub in ("predictions/lgbm", "models/lgbm/diagnostic", "portfolios", "tables"):
+        (out / sub).mkdir(parents=True, exist_ok=True)
+    main = pd.read_csv(Path(args.results) / "tables" / "05_lgbm_summary.csv")
+    main["val_share"] = main["val_share"].round(2)
+
+    chars = [l.strip() for l in t.CHARS_153_FILE.read_text().splitlines() if l.strip() and not l.startswith("#")]
+    data, df = t.load_data(args.panel, chars)
+    target = df[["id", "eom", "ret_exc_lead1m"]]
+    commit, dirty = t.git_version()
+    run = {"test_start": args.test_start, "test_end": args.test_end, "panel_sha256": t.file_sha256(args.panel),
+           "chars": chars, "code_sha256": t.training_code_sha256(model), "git_commit": commit, "git_dirty": dirty,
+           "panel": str(args.panel)}
+    print(f"Seed {args.seed}: panel {len(df):,} rows; training code sha256 {run['code_sha256'][:12]}...; out {out}")
+
+    p04 = t.load_src("04_portfolios")
+    pf_panel = p04.load_panel(args.panel, args.clean)
+    builds = list(range(args.test_start - 1, args.test_end))
+    cache, fit_log, summary, once_preds = {}, [], [], {}
+    for window in t.WINDOWS:
+        for val in sorted(t.VAL_SHARES):
+            rows = main[(main["window"] == t.window_label(window)) & (main["val_share"] == round(val, 2))]
+            if rows.empty:
+                continue
+            check(rows["settings"].nunique() == 1, f"settings differ between once and yearly for {window} {val}")
+            settings = json.loads(rows["settings"].iloc[0])
+            name = t.setup_name(window, val)
+            path = out / "predictions" / "lgbm" / f"{name}.parquet"
+            print(f"{name}: settings {settings}", flush=True)
+            preds = t.load_or_fit(
+                path, t.expected_manifest(model, run, window, val, fixed_settings=settings), args.refit, run, data,
+                lambda: t.run_setup(model, data, window, val, builds, args.test_end, out, cache, fit_log, [],
+                                    fixed_settings=settings))
+            check((preds["seed"] == args.seed).all(), f"{name}: predictions carry another seed")
+            constant = preds.groupby(["freq", "build_year"])["pred"].nunique().eq(1)
+            for freq in ("once", "yearly"):
+                row = {"model": "lgbm", "seed": args.seed, "window": t.window_label(window), "val_share": val,
+                       "freq": freq, "n_fits": 1 if freq == "once" else preds["build_year"].nunique(),
+                       "settings": json.dumps(settings, sort_keys=True), "constant_fits": int(constant.loc[freq].sum())}
+                row.update(t.evaluate(p04, pf_panel, preds, target, "lgbm", name, freq, out))
+                p = preds[(preds["freq"] == freq) & ((preds["age"] == 0) if freq == "yearly" else True)]
+                row["pred_sd"] = p["pred"].std()
+                row["pred_sd_cs"] = p.groupby("ret_month")["pred"].std().mean()
+                dist = p.groupby("ret_month")["pred"].nunique()
+                row["distinct_median"], row["distinct_min"] = float(dist.median()), int(dist.min())
+                summary.append(row)
+            once_preds[(t.window_label(window), val)] = preds[preds["freq"] == "once"].sort_values(["eom", "id"])["pred"].to_numpy()
+
+    summary = pd.DataFrame(summary)
+    summary["note"] = np.where(summary["constant_fits"] > 0, summary["constant_fits"].astype(str) + " constant fit(s); ", "")
+    for val in t.VAL_SHARES:
+        a, b = once_preds.get(("15y", val)), once_preds.get(("expanding", val))
+        if a is not None and b is not None and np.array_equal(a, b):
+            summary.loc[(summary["freq"] == "once") & (summary["val_share"] == val)
+                        & summary["window"].isin(["15y", "expanding"]), "note"] += "15y = expanding (same Dec 1989 fit)"
+    summary["near_constant_rule_failed"] = summary["constant_fits"] > 0
+    summary.to_csv(out / "tables" / "05_lgbm_summary.csv", index=False, float_format="%.6g")
+    if fit_log:
+        pd.DataFrame(fit_log).to_csv(out / "tables" / "05_lgbm_fits.csv", index=False, float_format="%.6g")
+    print(summary[KEYS + ["oos_r2", "sharpe", "turnover", "distinct_min"]].to_string(index=False))
+    print(f"Saved {out}/tables/05_lgbm_summary.csv; done in {time.time() - t0:,.0f}s")
+
+
+def control(results, seed=42):
+    """Seed-42 refit through this script against the main predictions: must be bit-identical."""
+    root = seed_root(results, seed) / "predictions" / "lgbm"
+    if not root.exists():
+        return None
+    same, n = 0, 0
+    for f in sorted(root.glob("*.parquet")):
+        keys = ["freq", "build_year", "age", "eom", "id"]
+        a = pd.read_parquet(f).sort_values(keys, ignore_index=True)
+        b = pd.read_parquet(Path(results) / "predictions" / "lgbm" / f.name).sort_values(keys, ignore_index=True)
+        n += 1
+        same += int(len(a) == len(b) and a[keys].equals(b[keys]) and a["pred"].to_numpy().tobytes() == b["pred"].to_numpy().tobytes())
+    return same, n
+
+
+def compare(args):
+    res = Path(args.results)
+    dest = res / "tables" / "robustness" / "lgbm_seeds"
+    dest.mkdir(parents=True, exist_ok=True)
+    seeds = [42] + [s for s in args.seeds if s != 42]
+    tables = {42: res / "tables", **{s: seed_root(res, s) / "tables" for s in seeds[1:]}}
+
+    ctl = control(res)
+    if ctl is not None:
+        print(f"Control: seed 42 through 08 reproduces the main predictions bit for bit in {ctl[0]}/{ctl[1]} files")
+        check(ctl[0] == ctl[1], "seed-42 control failed: 08's refit differs from the main predictions")
+
+    # per setup
+    rows = []
+    for s in seeds:
+        s05 = pd.read_csv(tables[s] / "05_lgbm_summary.csv")[KEYS + ["oos_r2"]]
+        s06 = pd.read_csv(tables[s] / "06_lgbm_summary.csv")[KEYS + ["gross_sharpe", "net_sharpe", "turnover"]]
+        for d in (s05, s06):
+            d["val_share"] = d["val_share"].round(2)
+        rows.append(s05.merge(s06, on=KEYS, validate="1:1").assign(seed=s))
+        if s != 42:
+            for f in list(tables[s].glob("05_lgbm_*.csv")) + list(tables[s].glob("06_lgbm_*.csv")):
+                (dest / f"seed{s}").mkdir(exist_ok=True)
+                shutil.copy2(f, dest / f"seed{s}" / f.name)
+    long = pd.concat(rows, ignore_index=True)
+    check(long.groupby(KEYS).size().eq(len(seeds)).all(), "setups differ between seeds")
+    measures = ["oos_r2", "gross_sharpe", "net_sharpe", "turnover"]
+    wide = long.pivot_table(index=KEYS, columns="seed", values=measures)
+    out = pd.DataFrame(index=wide.index)
+    for m in measures:
+        for s in seeds:
+            out[f"{m}_s{s}"] = wide[(m, s)]
+        out[f"{m}_range"] = wide[m].max(axis=1) - wide[m].min(axis=1)
+        out[f"{m}_sd"] = wide[m].std(axis=1, ddof=1)
+    out = out.reset_index()
+    out.to_csv(dest / "setups.csv", index=False, float_format="%.6g")
+
+    # tests
+    trows = []
+    for s in seeds:
+        tt = pd.read_csv(tables[s] / "06_lgbm_sharpe_tests.csv")
+        tt[["a_val", "b_val"]] = tt[["a_val", "b_val"]].round(2)
+        trows.append(tt[TEST_KEYS + ["duplicate", "diff", "p_boot", "p_holm"]].assign(seed=s))
+    tl = pd.concat(trows, ignore_index=True)
+    check(tl.groupby(TEST_KEYS).size().eq(len(seeds)).all(), "tests differ between seeds")
+    tw = tl.pivot_table(index=TEST_KEYS, columns="seed", values=["diff", "p_boot", "p_holm"])
+    tests = pd.DataFrame(index=tw.index)
+    for s in seeds:
+        tests[f"diff_s{s}"] = tw[("diff", s)]
+    for s in seeds:
+        tests[f"p_boot_s{s}"] = tw[("p_boot", s)]
+    for s in seeds:
+        tests[f"p_holm_s{s}"] = tw[("p_holm", s)]
+    tests["diff_range"] = tw["diff"].max(axis=1) - tw["diff"].min(axis=1)
+    sig = tw["p_holm"] < 0.05
+    tests["n_seeds_sig_holm"] = sig.sum(axis=1)
+    tests["sig_holm_changes"] = sig.any(axis=1) & ~sig.all(axis=1)
+    raw = tw["p_boot"] < 0.05
+    tests["n_seeds_sig_boot"] = raw.sum(axis=1)
+    tests["sign_changes"] = (np.sign(tw["diff"]).nunique(axis=1) > 1)
+    tests = tests.reset_index()
+    dup = tl[tl["seed"] == 42].set_index(TEST_KEYS)["duplicate"]
+    tests["duplicate"] = tests.set_index(TEST_KEYS).index.map(dup).astype(bool)
+    tests.to_csv(dest / "tests.csv", index=False, float_format="%.6g")
+
+    # spread against the size of the tested differences (baseline, distinct tests)
+    b = tests[(tests["missing_version"] == "baseline") & ~tests["duplicate"]]
+    spread = b.groupby(["group", "returns"]).agg(
+        tests=("diff_s42", "size"), median_abs_diff_s42=("diff_s42", lambda x: x.abs().median()),
+        median_seed_range=("diff_range", "median"), max_seed_range=("diff_range", "max"),
+        sig_holm_s42=("p_holm_s42", lambda x: int((x < 0.05).sum())),
+        sig_holm_all_seeds=("n_seeds_sig_holm", lambda x: int((x == len(seeds)).sum())),
+        sig_holm_changes=("sig_holm_changes", "sum"), sign_changes=("sign_changes", "sum")).reset_index()
+    spread.to_csv(dest / "spread_vs_tests.csv", index=False, float_format="%.6g")
+
+    pd.set_option("display.width", 250)
+    print("\nPer setup, range across seeds (max - min):")
+    print(out[KEYS + [f"{m}_range" for m in measures]].round(4).to_string(index=False))
+    print("\nTested differences (baseline, distinct tests):")
+    print(spread.round(3).to_string(index=False))
+    flips = tests[tests["sig_holm_changes"] | (tests["n_seeds_sig_holm"] > 0)]
+    print("\nTests significant (Holm 5%) under at least one seed:")
+    print(flips[TEST_KEYS + [c for c in tests.columns if c.startswith(("diff_s", "p_holm_s"))] + ["n_seeds_sig_holm"]]
+          .round(3).to_string(index=False))
+    print(f"\nSaved {dest}/setups.csv, tests.csv, spread_vs_tests.csv and seed copies")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = parser.add_subparsers(dest="cmd", required=True)
+    f = sub.add_parser("fit")
+    f.add_argument("--seed", type=int, required=True)
+    f.add_argument("--panel", default=str(ROOT / "data" / "panel.parquet"))
+    f.add_argument("--clean", default=str(ROOT / "data" / "clean.parquet"))
+    f.add_argument("--results", default=str(ROOT / "results"))
+    f.add_argument("--test-start", type=int, default=1990)
+    f.add_argument("--test-end", type=int, default=2025)
+    f.add_argument("--refit", action="store_true")
+    c = sub.add_parser("compare")
+    c.add_argument("--seeds", type=int, nargs="+", required=True)
+    c.add_argument("--results", default=str(ROOT / "results"))
+    args = parser.parse_args()
+    fit(args) if args.cmd == "fit" else compare(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

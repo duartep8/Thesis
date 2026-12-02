@@ -1,0 +1,7 @@
+group,returns,tests,median_abs_diff_s42,median_seed_range,max_seed_range,sig_holm_s42,sig_holm_all_seeds,sig_holm_changes,sign_changes
+val_shares,gross,21,0.0677976,0.0704287,0.253284,0,0,1,5
+val_shares,net,21,0.0592945,0.0671725,0.215874,0,0,0,13
+vs_reference,gross,20,0.317624,0.0463835,0.259607,4,4,4,1
+vs_reference,net,20,0.26487,0.050155,0.218953,1,1,2,1
+yearly_vs_once,gross,12,0.312628,0.0781085,0.284286,0,0,0,0
+yearly_vs_once,net,12,0.182482,0.0679875,0.204978,1,0,1,0
