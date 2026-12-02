@@ -94,6 +94,9 @@ how training choices and retraining affect forecasts and portfolio performance.
       network. Never chosen by test results. The supervisor may still override this.
   - Seed 42 only for now (CLAUDE.md allows 1–2 seeds). Part 2 and the main-effects tables are not
     extended to the NN until the author decides, after seeing the results.
+  - Full grid run 2026-12-02 for nn1, nn2 and nn3 (05/06/07 tables `*_nn{1,2,3}_*`; report
+    `data/reports/run_2026-12-02b.md`). Edge rule fired in 0/36 tunings, near-constant rule never
+    failed. Main size under the rule: nn2 (reference validation R² 1.134% vs nn3 1.110%, nn1 1.108%).
 - Part 2 (A vs C, value of retraining): for all three models, in the expanding,
   yearly-retrained setup, over return months 1991–2025. C = this December's refit on
   all data so far; A = last December's model, unchanged. No extra fits needed: each
@@ -161,7 +164,9 @@ how training choices and retraining affect forecasts and portfolio performance.
   vs-reference differences otherwise are 4–7 times the seed range and never flip sign.
 
 ## Still open (do not assume)
-- Neural network: the supervisor may override the main-size rule (see the NN bullet above).
+- Neural network: the supervisor may override the main-size rule (see the NN bullet above). Also
+  open (run_2026-12-02b.md): a second NN seed; the rising prediction dispersion of later yearly
+  refits (negative r2_cs with a good rank IC); extending Part 2 and 09 to the NN.
 - Optional: CRSP `MthRet` for the delisting months, to check the corrected returns value by
   value (the flag already decides which months were double counted).
 
