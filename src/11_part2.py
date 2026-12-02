@@ -9,7 +9,7 @@ Each December b (b = test_start ... test_end - 1), for the yearly-retrained setu
   C = the model built in December b, retrained on all data so far (age 0, build_year b)
 Both predict the 12 return months of year b+1 (portfolios formed at end-December b ... end-November b+1).
 
-Start portfolio (PROPOSED, pending the author's decision): both arms start from the portfolio actually held when the
+Start portfolio (main design, the author's decision of 2026-12-02): both arms start from the portfolio actually held when the
 year begins: the retrained strategy's portfolio formed at end-November b (by the December b-1 model, age 0), drifted
 to end-December b. That is A's own running portfolio, so A is "keep last year's model for another year" and C pays
 the switch to the new model in its first month. Each arm then trades monthly on its own predictions (04's portfolio
@@ -207,7 +207,7 @@ def main():
     summary["p_holm_windows"] = np.nan
     for _, idx in summary[lw_rows].groupby(["model", "measure"]).groups.items():
         summary.loc[idx, "p_holm_windows"] = multipletests(summary.loc[idx, "p_boot"], method="holm")[1]
-    summary["start_portfolio"] = "proposed: the retrained strategy's end-November portfolio (A's own); pending decision"
+    summary["start_portfolio"] = "main: the retrained strategy's end-November portfolio (A's own)"
     tables = res / "tables"
     yearly.to_csv(tables / "11_part2_yearly.csv", index=False, float_format="%.6g")
     summary.to_csv(tables / "11_part2_summary.csv", index=False, float_format="%.6g")
