@@ -74,6 +74,14 @@ how training choices and retraining affect forecasts and portfolio performance.
   yearly-retrained setup, over return months 1991–2025. C = this December's refit on
   all data so far; A = last December's model, unchanged. No extra fits needed: each
   yearly model also predicts the year after its test year (saved with age = 1).
+  - `11_part2.py` (2026-12-02; saved predictions only): each December b, A (age 1) and C (age 0)
+    predict the 12 months of b+1 and trade monthly. Start portfolio, PROPOSED and pending the
+    author's decision: both start from the retrained strategy's end-November portfolio (A's own
+    running portfolio), so C pays the switch; C's chain then equals the main yearly strategy
+    (checked month by month). Sensitivity: both start from cash. Run for expanding (main), 5y,
+    10y and 15y, yearly, 30%. Per year: returns, gross/net Sharpe, turnover, costs, r2_cs, rank
+    IC, A–C prediction correlation and side overlap; summary: mean C − A with Newey–West t
+    (3 lags) on the yearly differences, and Ledoit–Wolf on the monthly returns.
 - Measures: the Sharpe ratio of the decile long–short portfolio (main); alphas against
   Fama–French 5 (+ momentum); and the cross-sectional R² as the main R² (changed 2026-12-02):
   1 − Σ(d − p)²/Σd², with the return d and the prediction p both demeaned within each month

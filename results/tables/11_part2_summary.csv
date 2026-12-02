@@ -1,0 +1,169 @@
+model,window,val_share,test,measure,years,nw_lags,mean_A,mean_C,mean_C_minus_A,nw_t,years_C_better,level,min,max,months,sharpe_A,sharpe_C,sharpe_C_minus_A,p_boot,p_hac,p_holm_windows,start_portfolio
+enet,expanding,0.3,yearly C - A,ret_annual_gross,35,3,0.134664,0.137392,0.00272816,0.536682,16,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,expanding,0.3,yearly C - A,ret_annual_net,35,3,0.023682,0.027122,0.00343999,0.691259,18,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,expanding,0.3,yearly C - A,mean_gross,35,3,0.00955583,0.00969618,0.000140344,0.328172,15,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,expanding,0.3,yearly C - A,mean_net,35,3,0.00106684,0.00129261,0.00022577,0.498336,18,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,expanding,0.3,yearly C - A,sharpe_gross,35,3,0.868407,0.862692,-0.00571444,-0.14919,18,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,expanding,0.3,yearly C - A,sharpe_net,35,3,0.044567,0.0409339,-0.0036331,-0.101741,17,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,expanding,0.3,yearly C - A,turnover,35,3,2.32637,2.31095,-0.0154229,-0.935217,16,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,expanding,0.3,yearly C - A,turnover_first,35,3,2.24749,2.29251,0.0450207,1.78435,23,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,expanding,0.3,yearly C - A,cost,35,3,0.008489,0.00840357,-8.54259e-05,-1.20971,17,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,expanding,0.3,yearly C - A,cost_first,35,3,0.00805952,0.00825448,0.000194966,1.92034,22,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,expanding,0.3,yearly C - A,r2_cs,35,3,0.000634029,0.000535495,-9.85341e-05,-1.0162,15,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,expanding,0.3,yearly C - A,ic,35,3,0.0348145,0.0348364,2.19002e-05,0.0205795,18,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,expanding,0.3,yearly C - A,mean_net_cash,35,3,0.001116,0.00135655,0.000240549,0.534342,18,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,expanding,0.3,yearly C - A,sharpe_net_cash,35,3,0.0487635,0.0468152,-0.0019483,-0.0551356,17,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,expanding,0.3,yearly A vs C,pred_pearson_AC,35,,,,,,,0.985186,0.83274,0.999571,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,expanding,0.3,yearly A vs C,pred_spearman_AC,35,,,,,,,0.984662,0.841974,0.999503,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,expanding,0.3,yearly A vs C,overlap_long_AC,35,,,,,,,0.907522,0.54048,0.974882,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,expanding,0.3,yearly A vs C,overlap_short_AC,35,,,,,,,0.909058,0.536279,0.97319,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,expanding,0.3,"Ledoit-Wolf, monthly C vs A",gross,,,,,,,,,,,420,0.676394,0.685277,0.00888218,0.823835,0.814798,1,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,expanding,0.3,"Ledoit-Wolf, monthly C vs A",net,,,,,,,,,,,420,0.0755646,0.0915415,0.0159768,0.64887,0.645309,1,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,expanding,0.3,"Ledoit-Wolf, monthly C vs A","net, cash start",,,,,,,,,,,420,0.0789955,0.0960264,0.0170309,0.627674,0.622701,1,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,5y,0.3,yearly C - A,ret_annual_gross,35,3,0.128386,0.0848548,-0.0435309,-0.861477,16,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,5y,0.3,yearly C - A,ret_annual_net,35,3,0.0204577,-0.0172573,-0.037715,-0.837804,17,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,5y,0.3,yearly C - A,mean_gross,35,3,0.00919316,0.00637952,-0.00281364,-0.777505,16,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,5y,0.3,yearly C - A,mean_net,35,3,0.00114063,-0.00183279,-0.00297343,-0.817462,17,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,5y,0.3,yearly C - A,sharpe_gross,35,3,0.892337,0.746704,-0.145633,-0.490912,17,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,5y,0.3,yearly C - A,sharpe_net,35,3,0.0546698,-0.0995752,-0.154245,-0.571627,17,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,5y,0.3,yearly C - A,turnover,35,3,2.2254,2.27479,0.049392,1.03096,15,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,5y,0.3,yearly C - A,turnover_first,35,3,2.19339,2.86827,0.674886,7.09326,33,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,5y,0.3,yearly C - A,cost,35,3,0.00805253,0.00821232,0.000159789,0.919624,16,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,5y,0.3,yearly C - A,cost_first,35,3,0.00772496,0.0100954,0.00237045,7.93384,34,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,5y,0.3,yearly C - A,r2_cs,35,3,-0.00725154,-0.00691051,0.000341029,0.201543,17,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,5y,0.3,yearly C - A,ic,35,3,0.0179703,0.016701,-0.00126928,-0.132998,18,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,5y,0.3,yearly C - A,mean_net_cash,35,3,0.00118871,-0.0015903,-0.00277901,-0.762844,17,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,5y,0.3,yearly C - A,sharpe_net_cash,35,3,0.0588386,-0.0722791,-0.131118,-0.484077,18,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,5y,0.3,yearly A vs C,pred_pearson_AC,35,,,,,,,0.692493,0.23516,0.891208,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,5y,0.3,yearly A vs C,pred_spearman_AC,35,,,,,,,0.678695,0.243767,0.885943,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,5y,0.3,yearly A vs C,overlap_long_AC,35,,,,,,,0.483072,0.151667,0.643333,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,5y,0.3,yearly A vs C,overlap_short_AC,35,,,,,,,0.479938,0.2075,0.691263,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,5y,0.3,"Ledoit-Wolf, monthly C vs A",gross,,,,,,,,,,,420,0.622609,0.445071,-0.177538,0.321136,0.302697,0.963407,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,5y,0.3,"Ledoit-Wolf, monthly C vs A",net,,,,,,,,,,,420,0.078086,-0.128276,-0.206362,0.237353,0.222415,0.741452,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,5y,0.3,"Ledoit-Wolf, monthly C vs A","net, cash start",,,,,,,,,,,420,0.081394,-0.111227,-0.192621,0.267946,0.255561,0.803839,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,10y,0.3,yearly C - A,ret_annual_gross,35,3,0.124771,0.154013,0.029242,1.28967,20,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,10y,0.3,yearly C - A,ret_annual_net,35,3,0.0290231,0.0559142,0.0268911,1.23352,20,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,10y,0.3,yearly C - A,mean_gross,35,3,0.00903953,0.0107741,0.00173458,1.14589,20,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,10y,0.3,yearly C - A,mean_net,35,3,0.00175921,0.00349217,0.00173296,1.08009,20,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,10y,0.3,yearly C - A,sharpe_gross,35,3,0.903261,0.987856,0.0845958,0.621055,19,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,10y,0.3,yearly C - A,sharpe_net,35,3,0.0459967,0.182673,0.136676,0.913876,19,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,10y,0.3,yearly C - A,turnover,35,3,2.0291,2.04836,0.0192613,0.308257,16,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,10y,0.3,yearly C - A,turnover_first,35,3,1.96628,2.53335,0.567076,4.90996,34,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,10y,0.3,yearly C - A,cost,35,3,0.00728032,0.00728195,1.62587e-06,0.00820048,15,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,10y,0.3,yearly C - A,cost_first,35,3,0.00697358,0.00895139,0.00197781,4.79057,33,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,10y,0.3,yearly C - A,r2_cs,35,3,-0.00176261,-0.00120731,0.0005553,1.05194,20,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,10y,0.3,yearly C - A,ic,35,3,0.0262231,0.0265561,0.000332983,0.0890656,21,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,10y,0.3,yearly C - A,mean_net_cash,35,3,0.00174163,0.0036381,0.00189647,1.17904,20,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,10y,0.3,yearly C - A,sharpe_net_cash,35,3,0.0472049,0.198646,0.151441,1.00351,19,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,10y,0.3,yearly A vs C,pred_pearson_AC,35,,,,,,,0.819716,0.382559,0.983494,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,10y,0.3,yearly A vs C,pred_spearman_AC,35,,,,,,,0.813354,0.40734,0.981041,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,10y,0.3,yearly A vs C,overlap_long_AC,35,,,,,,,0.609032,0.216667,0.87814,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,10y,0.3,yearly A vs C,overlap_short_AC,35,,,,,,,0.615787,0.291667,0.870623,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,10y,0.3,"Ledoit-Wolf, monthly C vs A",gross,,,,,,,,,,,420,0.708215,0.875071,0.166856,0.15237,0.134694,0.609478,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,10y,0.3,"Ledoit-Wolf, monthly C vs A",net,,,,,,,,,,,420,0.138312,0.284606,0.146295,0.185363,0.170709,0.741452,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,10y,0.3,"Ledoit-Wolf, monthly C vs A","net, cash start",,,,,,,,,,,420,0.136951,0.296537,0.159586,0.15097,0.134466,0.603879,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,15y,0.3,yearly C - A,ret_annual_gross,35,3,0.134461,0.125741,-0.00871962,-0.56042,16,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,15y,0.3,yearly C - A,ret_annual_net,35,3,0.0315265,0.0243074,-0.00721914,-0.494249,16,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,15y,0.3,yearly C - A,mean_gross,35,3,0.00952523,0.00936834,-0.000156895,-0.128264,15,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,15y,0.3,yearly C - A,mean_net,35,3,0.00169484,0.00167321,-2.16272e-05,-0.0162047,17,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,15y,0.3,yearly C - A,sharpe_gross,35,3,0.909926,0.774015,-0.135911,-0.999583,14,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,15y,0.3,yearly C - A,sharpe_net,35,3,0.0196958,-0.155726,-0.175422,-1.08533,14,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,15y,0.3,yearly C - A,turnover,35,3,2.15952,2.14005,-0.0194705,-0.350388,16,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,15y,0.3,yearly C - A,turnover_first,35,3,2.12514,2.52155,0.396412,3.55622,32,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,15y,0.3,yearly C - A,cost,35,3,0.00783039,0.00769513,-0.000135268,-0.559566,16,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,15y,0.3,yearly C - A,cost_first,35,3,0.00761389,0.00890915,0.00129526,3.64611,31,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,15y,0.3,yearly C - A,r2_cs,35,3,-0.00070309,-0.000657375,4.57149e-05,0.157299,18,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,15y,0.3,yearly C - A,ic,35,3,0.0277139,0.0264787,-0.00123518,-0.342265,14,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,15y,0.3,yearly C - A,mean_net_cash,35,3,0.00172169,0.00181051,8.88152e-05,0.0663982,17,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,15y,0.3,yearly C - A,sharpe_net_cash,35,3,0.0213218,-0.135068,-0.15639,-0.991505,14,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,15y,0.3,yearly A vs C,pred_pearson_AC,35,,,,,,,0.87751,0.172133,0.989342,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,15y,0.3,yearly A vs C,pred_spearman_AC,35,,,,,,,0.870526,0.147377,0.988386,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,15y,0.3,yearly A vs C,overlap_long_AC,35,,,,,,,0.682677,0.0834091,0.893333,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,15y,0.3,yearly A vs C,overlap_short_AC,35,,,,,,,0.701332,0.285219,0.894764,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,15y,0.3,"Ledoit-Wolf, monthly C vs A",gross,,,,,,,,,,,420,0.816742,0.838179,0.0214376,0.90222,0.897386,1,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,15y,0.3,"Ledoit-Wolf, monthly C vs A",net,,,,,,,,,,,420,0.145978,0.150122,0.0041442,0.977205,0.978044,1,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+enet,15y,0.3,"Ledoit-Wolf, monthly C vs A","net, cash start",,,,,,,,,,,420,0.148283,0.162341,0.0140585,0.924815,0.925799,1,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,expanding,0.3,yearly C - A,ret_annual_gross,35,3,0.199843,0.208579,0.00873573,1.07467,18,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,expanding,0.3,yearly C - A,ret_annual_net,35,3,0.0757302,0.0834481,0.00771789,1.0853,17,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,expanding,0.3,yearly C - A,mean_gross,35,3,0.0141999,0.0151481,0.000948193,1.38198,19,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,expanding,0.3,yearly C - A,mean_net,35,3,0.00531184,0.00625483,0.000942988,1.40938,19,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,expanding,0.3,yearly C - A,sharpe_gross,35,3,1.2343,1.3166,0.0823094,1.22504,17,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,expanding,0.3,yearly C - A,sharpe_net,35,3,0.326482,0.380653,0.0541707,0.848841,17,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,expanding,0.3,yearly C - A,turnover,35,3,2.31204,2.31292,0.000883183,0.0438348,20,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,expanding,0.3,yearly C - A,turnover_first,35,3,2.22272,2.3461,0.123377,3.85461,30,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,expanding,0.3,yearly C - A,cost,35,3,0.00888804,0.00889324,5.20427e-06,0.0682997,21,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,expanding,0.3,yearly C - A,cost_first,35,3,0.00845422,0.00900398,0.000549755,4.13465,31,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,expanding,0.3,yearly C - A,r2_cs,35,3,0.00111109,0.00108296,-2.81353e-05,-0.0852537,21,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,expanding,0.3,yearly C - A,ic,35,3,0.0433792,0.0445482,0.00116895,0.726146,22,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,expanding,0.3,yearly C - A,mean_net_cash,35,3,0.00532824,0.00631709,0.000988851,1.4817,19,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,expanding,0.3,yearly C - A,sharpe_net_cash,35,3,0.328044,0.386746,0.0587015,0.924481,17,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,expanding,0.3,yearly A vs C,pred_pearson_AC,35,,,,,,,0.93766,0.599005,0.973962,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,expanding,0.3,yearly A vs C,pred_spearman_AC,35,,,,,,,0.9363,0.734392,0.966801,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,expanding,0.3,yearly A vs C,overlap_long_AC,35,,,,,,,0.764005,0.40532,0.840589,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,expanding,0.3,yearly A vs C,overlap_short_AC,35,,,,,,,0.803144,0.530833,0.882668,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,expanding,0.3,"Ledoit-Wolf, monthly C vs A",gross,,,,,,,,,,,420,0.962288,1.01149,0.0492065,0.507299,0.472806,1,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,expanding,0.3,"Ledoit-Wolf, monthly C vs A",net,,,,,,,,,,,420,0.36208,0.421126,0.0590464,0.330734,0.318373,0.818236,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,expanding,0.3,"Ledoit-Wolf, monthly C vs A","net, cash start",,,,,,,,,,,420,0.363139,0.425153,0.0620139,0.309738,0.295845,0.683863,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,5y,0.3,yearly C - A,ret_annual_gross,35,3,0.12839,0.0609266,-0.0674638,-1.07492,16,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,5y,0.3,yearly C - A,ret_annual_net,35,3,0.0210878,-0.03683,-0.0579178,-1.06209,16,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,5y,0.3,yearly C - A,mean_gross,35,3,0.0093638,0.0049301,-0.0044337,-0.997084,16,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,5y,0.3,yearly C - A,mean_net,35,3,0.00141035,-0.00314211,-0.00455246,-1.02564,16,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,5y,0.3,yearly C - A,sharpe_gross,35,3,0.770021,0.48817,-0.28185,-1.06569,15,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,5y,0.3,yearly C - A,sharpe_net,35,3,-0.0278077,-0.292365,-0.264558,-1.09253,16,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,5y,0.3,yearly C - A,turnover,35,3,1.99502,2.04326,0.0482435,1.19943,14,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,5y,0.3,yearly C - A,turnover_first,35,3,1.91322,2.66301,0.749784,11.0316,34,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,5y,0.3,yearly C - A,cost,35,3,0.00795345,0.00807221,0.000118759,0.773913,13,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,5y,0.3,yearly C - A,cost_first,35,3,0.00747716,0.0104773,0.00300014,7.88501,34,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,5y,0.3,yearly C - A,r2_cs,35,3,-0.00775427,-0.00805233,-0.000298067,-0.123499,17,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,5y,0.3,yearly C - A,ic,35,3,0.0206268,0.017531,-0.00309582,-0.332985,18,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,5y,0.3,yearly C - A,mean_net_cash,35,3,0.00135919,-0.00294948,-0.00430868,-0.974193,16,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,5y,0.3,yearly C - A,sharpe_net_cash,35,3,-0.0312404,-0.268777,-0.237536,-0.978311,16,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,5y,0.3,yearly A vs C,pred_pearson_AC,35,,,,,,,0.603559,0.251687,0.90747,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,5y,0.3,yearly A vs C,pred_spearman_AC,35,,,,,,,0.57751,0.246345,0.834544,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,5y,0.3,yearly A vs C,overlap_long_AC,35,,,,,,,0.440591,0.222652,0.835,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,5y,0.3,yearly A vs C,overlap_short_AC,35,,,,,,,0.451292,0.151886,0.64803,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,5y,0.3,"Ledoit-Wolf, monthly C vs A",gross,,,,,,,,,,,420,0.529178,0.286405,-0.242773,0.163567,0.13702,0.654269,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,5y,0.3,"Ledoit-Wolf, monthly C vs A",net,,,,,,,,,,,420,0.0805416,-0.182886,-0.263427,0.135973,0.118562,0.543891,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,5y,0.3,"Ledoit-Wolf, monthly C vs A","net, cash start",,,,,,,,,,,420,0.0776072,-0.171615,-0.249222,0.158368,0.139594,0.633473,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,10y,0.3,yearly C - A,ret_annual_gross,35,3,0.143462,0.183739,0.040277,1.3287,22,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,10y,0.3,yearly C - A,ret_annual_net,35,3,0.0339184,0.0689942,0.0350757,1.28543,20,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,10y,0.3,yearly C - A,mean_gross,35,3,0.010373,0.0127662,0.00239319,1.08673,22,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,10y,0.3,yearly C - A,mean_net,35,3,0.00220131,0.00452824,0.00232693,1.02989,19,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,10y,0.3,yearly C - A,sharpe_gross,35,3,0.918528,1.04836,0.129828,0.706101,21,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,10y,0.3,yearly C - A,sharpe_net,35,3,-0.0222024,0.130594,0.152797,0.728733,21,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,10y,0.3,yearly C - A,turnover,35,3,2.04614,2.05867,0.0125269,0.30204,20,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,10y,0.3,yearly C - A,turnover_first,35,3,1.94432,2.54728,0.602954,6.33554,35,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,10y,0.3,yearly C - A,cost,35,3,0.00817172,0.00823798,6.62631e-05,0.496756,19,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,10y,0.3,yearly C - A,cost_first,35,3,0.00767392,0.00994374,0.00226982,5.72469,35,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,10y,0.3,yearly C - A,r2_cs,35,3,-0.00358915,-0.00362737,-3.82228e-05,-0.0497333,20,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,10y,0.3,yearly C - A,ic,35,3,0.0278309,0.0276462,-0.000184673,-0.0575861,20,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,10y,0.3,yearly C - A,mean_net_cash,35,3,0.00214096,0.00466591,0.00252495,1.12065,21,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,10y,0.3,yearly C - A,sharpe_net_cash,35,3,-0.0270268,0.146086,0.173113,0.822578,21,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,10y,0.3,yearly A vs C,pred_pearson_AC,35,,,,,,,0.700219,0.163455,0.908532,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,10y,0.3,yearly A vs C,pred_spearman_AC,35,,,,,,,0.701401,0.303313,0.885787,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,10y,0.3,yearly A vs C,overlap_long_AC,35,,,,,,,0.524567,0.186667,0.715404,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,10y,0.3,yearly A vs C,overlap_short_AC,35,,,,,,,0.561907,0.270118,0.751667,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,10y,0.3,"Ledoit-Wolf, monthly C vs A",gross,,,,,,,,,,,420,0.85237,0.946682,0.0943122,0.521296,0.511073,1,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,10y,0.3,"Ledoit-Wolf, monthly C vs A",net,,,,,,,,,,,420,0.182787,0.339585,0.156798,0.272745,0.255035,0.818236,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,10y,0.3,"Ledoit-Wolf, monthly C vs A","net, cash start",,,,,,,,,,,420,0.177801,0.349743,0.171942,0.227954,0.211873,0.683863,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,15y,0.3,yearly C - A,ret_annual_gross,35,3,0.1869,0.176386,-0.0105132,-0.957077,13,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,15y,0.3,yearly C - A,ret_annual_net,35,3,0.0670126,0.0563593,-0.0106533,-1.08257,14,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,15y,0.3,yearly C - A,mean_gross,35,3,0.0131182,0.0126225,-0.000495668,-0.676089,14,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,15y,0.3,yearly C - A,mean_net,35,3,0.00455051,0.00395126,-0.000599251,-0.804645,14,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,15y,0.3,yearly C - A,sharpe_gross,35,3,1.14926,1.31459,0.165328,1.16018,15,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,15y,0.3,yearly C - A,sharpe_net,35,3,0.148963,0.307361,0.158398,1.51898,16,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,15y,0.3,yearly C - A,turnover,35,3,2.16275,2.18545,0.0226978,0.571105,18,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,15y,0.3,yearly C - A,turnover_first,35,3,2.13044,2.54063,0.410195,5.46827,33,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,15y,0.3,yearly C - A,cost,35,3,0.00856767,0.00867126,0.000103583,0.669221,18,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,15y,0.3,yearly C - A,cost_first,35,3,0.00830098,0.00974805,0.00144707,5.96385,33,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,15y,0.3,yearly C - A,r2_cs,35,3,-0.0011416,-0.000993478,0.000148119,0.321568,20,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,15y,0.3,yearly C - A,ic,35,3,0.0344741,0.0322497,-0.00222435,-0.849116,14,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,15y,0.3,yearly C - A,mean_net_cash,35,3,0.00455718,0.0040727,-0.000484481,-0.649797,14,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,15y,0.3,yearly C - A,sharpe_net_cash,35,3,0.147264,0.319452,0.172189,1.65196,16,,,,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,15y,0.3,yearly A vs C,pred_pearson_AC,35,,,,,,,0.795216,0.542444,0.929014,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,15y,0.3,yearly A vs C,pred_spearman_AC,35,,,,,,,0.77268,0.507083,0.909827,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,15y,0.3,yearly A vs C,overlap_long_AC,35,,,,,,,0.588951,0.344764,0.811742,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,15y,0.3,yearly A vs C,overlap_short_AC,35,,,,,,,0.617216,0.39979,0.778872,,,,,,,,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,15y,0.3,"Ledoit-Wolf, monthly C vs A",gross,,,,,,,,,,,420,1.07107,1.13474,0.0636732,0.665867,0.667016,1,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,15y,0.3,"Ledoit-Wolf, monthly C vs A",net,,,,,,,,,,,420,0.378306,0.360686,-0.0176208,0.895821,0.889737,0.895821,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
+lgbm,15y,0.3,"Ledoit-Wolf, monthly C vs A","net, cash start",,,,,,,,,,,420,0.378565,0.371725,-0.00683948,0.960408,0.957093,0.960408,proposed: the retrained strategy's end-November portfolio (A's own); pending decision
