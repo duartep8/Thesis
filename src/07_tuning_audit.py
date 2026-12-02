@@ -1,4 +1,4 @@
-"""Step 7: audit of the elastic-net tuning (reads saved outputs; changes no model).
+"""Step 7: audit of the model tuning, any model (elastic net, LightGBM, neural network; reads saved outputs; changes no model).
 
 Usage:
     python src/07_tuning_audit.py [--model enet] [--panel data/panel.parquet] [--results results]
@@ -170,6 +170,29 @@ def figures(model, res):
             title = "LightGBM tuning"
             if isinstance(c.get("rule"), str) and c["rule"]:
                 rule = f" Edge rule {c['rule']}."
+        elif model.startswith("nn"):
+            # x: L1 penalty (log); one line per learning rate; labels give each point's best epoch
+            for i, (lr, g) in enumerate(t.groupby("learning_rate")):
+                g = g.sort_values("l1")
+                ax.plot(g["l1"], g["val_r2"] * 100, color=SERIES[i], linewidth=2, marker=MARKERS[i], markersize=5,
+                        markeredgecolor=SURFACE, markeredgewidth=0.6, label=f"learning rate = {lr:g}", zorder=3)
+                for r in g.itertuples():
+                    ax.annotate(f"{r.n_epochs}", (r.l1, r.val_r2 * 100), textcoords="offset points",
+                                xytext=(6, 4) if i == 0 else (6, -11), fontsize=7, color=SERIES[i], fontweight="bold")
+            dq = t[~t["passes_near_constant"].astype(bool)]
+            if len(dq):
+                ax.plot(dq["l1"], dq["val_r2"] * 100, marker="X", markersize=8, color=DISQ,
+                        markeredgecolor=SURFACE, linestyle="none", zorder=5, label="disqualified (near-constant rule)")
+            ax.plot(c["l1"], c["val_r2"] * 100, marker="o", markersize=12, markerfacecolor="none",
+                    markeredgecolor=INK, markeredgewidth=1.6, zorder=4, linestyle="none", label="chosen")
+            ax.text(0.98, 0.04, f"chosen (ring): learning rate {c['learning_rate']:g}, L1 {c['l1']:g}, "
+                    f"{int(c['n_epochs'])} epochs\nvalidation R² {c['val_r2']:.2%}",
+                    transform=ax.transAxes, ha="right", va="bottom", fontsize=8, color=INK)
+            ax.set_xscale("log")
+            ax.set_xlabel("L1 penalty, log scale (labels: best epoch by early stopping)")
+            title = f"Neural network ({model}) tuning"
+            if isinstance(c.get("rule"), str) and c["rule"]:
+                rule = f" Edge rule {c['rule']}."
         else:
             for i, (l1, g) in enumerate(t.groupby("l1_ratio")):
                 g = g.sort_values("alpha")
@@ -199,7 +222,7 @@ def figures(model, res):
                  f"month plus the training average return, against the raw target. Grey X: {n_dq} of {len(t)} grid "
                  f"points with fewer than 50 distinct validation predictions in some month (not eligible).{rule}",
                  fontsize=6.5, color=INK_2, wrap=True)
-        ax.legend(frameon=False, fontsize=8, loc="lower left" if model == "lgbm" else "upper left")
+        ax.legend(frameon=False, fontsize=8, loc="upper left" if model == "enet" else "lower left")
         fig.tight_layout(rect=(0, 0.05, 1, 1))
         path = out / f"07_{model}_tuning_{w}_val{round(v * 100)}.png"
         fig.savefig(path, facecolor=SURFACE)

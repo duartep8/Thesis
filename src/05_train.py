@@ -22,7 +22,7 @@ first fit and kept for its later refits. Fits with identical data and settings a
 once (e.g. the 15-year and expanding windows in December 1989).
 
 Each model class has tune(), fit(), predict() and save() (models: enet, lgbm, and the neural network
-nn1/nn2/nn3, sizes in NeuralNet.SIZES; the size is pending, so its grid has not been run on the full data). Outputs (an existing predictions file is not refit, only evaluated):
+nn1/nn2/nn3, sizes in NeuralNet.SIZES; all three are run, see CLAUDE.md for the main size). Outputs (an existing predictions file is not refit, only evaluated):
   results/predictions/<model>/<window>_val<share>.parquet  both frequencies, ages 0 and 1
   results/predictions/<model>/<window>_val<share>.manifest.json  its provenance
   results/models/<model>/<window>_val<share>_<build year>.*
@@ -283,19 +283,26 @@ class NeuralNet:
     target plus L1 times the sum of |weights| of the linear layers. Adam; batches of about BATCH_SIZE rows (the rows are
     shuffled each epoch by a seeded generator and split into near-equal batches). Settings: learning_rate, l1, n_epochs.
 
+    The output layer is initialised at zero (decided 2026-12-02): the network starts at the constant prediction, and
+    the hidden layers start learning once the output weights move away from zero.
+
     Tuning (first fit only): each grid point (LEARNING_RATES x L1_PENALTIES) is trained on the training part; after each
     epoch the validation R^2 (as reported: predictions demeaned within month, plus c) is computed, and training stops
     after PATIENCE epochs without a strict improvement (at most MAX_EPOCHS). The grid point with the highest validation
     R^2 at its best epoch is chosen (near-constant rule first, as for every model); its best epoch is n_epochs.
-    LightGBM's tree-count edge rule is not applied (not pre-committed for the network); the tuning rows record
-    at_cap (n_epochs = MAX_EPOCHS) and n_epochs. Refits use the training part only, with exactly n_epochs epochs and
-    the same seed (so the December tuning fit is reproduced exactly).
+    Pre-committed edge rule (CLAUDE.md, 2026-12-02), applied once: if the chosen point's best epoch is 1, the whole grid
+    is rerun with every learning rate times LR_FACTOR_ONE_EPOCH (1/10); if it reaches MAX_EPOCHS, times LR_FACTOR_AT_CAP
+    (10); the rerun's best point by validation R^2 is chosen (near-constant rule first), and the tuning rows record the
+    trigger and the first pass. Refits use the training part only, with exactly n_epochs epochs and the same seed (so
+    the December tuning fit is reproduced exactly).
     """
     SIZES = {"nn1": (32,), "nn2": (32, 16), "nn3": (32, 16, 8)}
     LEARNING_RATES = [0.001, 0.01]
     L1_PENALTIES = [1e-5, 1e-4, 1e-3]
     BATCH_SIZE = 10_000
     MAX_EPOCHS, PATIENCE = 100, 5
+    LR_FACTOR_ONE_EPOCH, LR_FACTOR_AT_CAP = 0.1, 10
+    ZERO_INIT_OUTPUT = True
     NUM_THREADS = 8  # deterministic results at a fixed thread count
     PREDICT_CHUNK = 200_000
 
@@ -315,7 +322,11 @@ class NeuralNet:
         for h in self.hidden:
             layers += [torch.nn.Linear(n_in, h), torch.nn.BatchNorm1d(h), torch.nn.ReLU()]
             n_in = h
-        layers.append(torch.nn.Linear(n_in, 1))
+        output = torch.nn.Linear(n_in, 1)
+        if self.ZERO_INIT_OUTPUT:
+            torch.nn.init.zeros_(output.weight)
+            torch.nn.init.zeros_(output.bias)
+        layers.append(output)
         return torch.nn.Sequential(*layers)
 
     def _train(self, X, y, learning_rate, l1, seed, epochs, X_va=None, val=None):
@@ -352,16 +363,35 @@ class NeuralNet:
         net.eval()
         return net, epochs, np.nan, None
 
-    def tune(self, X_tr, y_tr, X_va, y_va, seed, val):
-        """y_tr, y_va: month-demeaned targets; val: validation_scorer (R^2 as reported, distinct values)."""
+    def grid(self, X_tr, y_tr, X_va, y_va, learning_rates, seed, val):
         rows = []
-        for lr in self.LEARNING_RATES:
+        for lr in learning_rates:
             for l1 in self.L1_PENALTIES:
                 net, n_epochs, r2, f = self._train(X_tr, y_tr, lr, l1, seed, self.MAX_EPOCHS, X_va, val)
                 rows.append({"learning_rate": lr, "l1": l1, "n_epochs": n_epochs, "val_r2": val["r2"](f),
                              "min_distinct": val["min_distinct"](f), "at_cap": n_epochs >= self.MAX_EPOCHS,
                              "n_nonzero": self.n_nonzero(net)})
+        return rows
+
+    def tune(self, X_tr, y_tr, X_va, y_va, seed, val):
+        """y_tr, y_va: month-demeaned targets; val: validation_scorer (R^2 as reported, distinct values).
+        Near-constant rule first (choose), then the epoch edge rule on the chosen point."""
+        rows = self.grid(X_tr, y_tr, X_va, y_va, self.LEARNING_RATES, seed, val)
         best = choose(rows)
+        rule = ""
+        if best["n_epochs"] <= 1 or best["n_epochs"] >= self.MAX_EPOCHS:
+            factor = self.LR_FACTOR_ONE_EPOCH if best["n_epochs"] <= 1 else self.LR_FACTOR_AT_CAP
+            lrs = [float(f"{lr * factor:.6g}") for lr in self.LEARNING_RATES]
+            rule = (f"triggered: chosen point (learning_rate {best['learning_rate']:g}, l1 {best['l1']:g}) had best "
+                    f"epoch {best['n_epochs']}; retuned at learning rates {', '.join(f'{lr:g}' for lr in lrs)}")
+            first = json.dumps([[r["learning_rate"], r["l1"], r["n_epochs"], round(r["val_r2"], 8), r["min_distinct"],
+                                 r["chosen"]] for r in rows])
+            rows = self.grid(X_tr, y_tr, X_va, y_va, lrs, seed, val)
+            for r in rows:
+                r["first_pass"] = first
+            best = choose(rows)
+        for r in rows:
+            r["rule"] = rule
         return {k: best[k] for k in ("learning_rate", "l1", "n_epochs")}, rows
 
     def fit(self, X, y, settings, seed):
