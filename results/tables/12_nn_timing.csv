@@ -1,0 +1,31 @@
+size,kind,variant,window,train_rows,epochs_run_all_points,seconds,settings,val_r2,chosen_at_cap,build_year,seconds_per_epoch,microseconds_per_row_epoch,epochs_per_fit,tuning_seconds,refit_seconds,hours,fits,train_rows_all_fits
+nn1,tuning Dec 1989,protocol,5y,41787,108,3.28807,"{""l1"": 1e-05, ""learning_rate"": 0.01, ""n_epochs"": 50}",-0.011477,False,,,,,,,,,
+nn1,tuning Dec 1989,protocol,expanding,125618,223,12.3421,"{""l1"": 0.001, ""learning_rate"": 0.01, ""n_epochs"": 15}",0.00942969,False,,,,,,,,,
+nn1,"refit, 5 epochs",protocol,5y,41889,,0.0842211,,,,2024,0.0168442,0.402116,,,,,,
+nn1,"refit, 5 epochs",protocol,expanding,418381,,1.12891,,,,2024,0.225782,0.539657,,,,,,
+nn1,predict whole panel,protocol,,613000,,0.189607,,,,,,,,,,,,
+nn1,"projection, full 24-setup grid",n_epochs as chosen in the 5y probe,,,,1665.68,,,,,,,50,70.3359,1595.35,0.462689,429,5.61099e+07
+nn1,"projection, full 24-setup grid",n_epochs as chosen in the expanding probe,,,,605.878,,,,,,,15,70.3359,535.542,0.1683,429,5.61099e+07
+nn1,"projection, full 24-setup grid",n_epochs at the cap (100),,,,3179.69,,,,,,,100,70.3359,3109.35,0.883246,429,5.61099e+07
+nn1,tuning Dec 1989,diagnostic: output layer initialised at zero,15y/expanding,125618,68,3.94616,"{""l1"": 1e-05, ""learning_rate"": 0.01, ""n_epochs"": 6}",0.0110841,False,,,,,,,,,
+nn1,tuning Dec 1989,"diagnostic: batch 1,000",15y/expanding,125618,92,10.3121,"{""l1"": 0.001, ""learning_rate"": 0.001, ""n_epochs"": 14}",0.0106474,False,,,,,,,,,
+nn2,tuning Dec 1989,protocol,5y,41787,115,2.9309,"{""l1"": 1e-05, ""learning_rate"": 0.01, ""n_epochs"": 42}",-0.0218429,False,,,,,,,,,
+nn2,tuning Dec 1989,protocol,expanding,125618,214,15.123,"{""l1"": 0.001, ""learning_rate"": 0.01, ""n_epochs"": 23}",0.00936759,False,,,,,,,,,
+nn2,"refit, 5 epochs",protocol,5y,41889,,0.12497,,,,2024,0.0249941,0.596674,,,,,,
+nn2,"refit, 5 epochs",protocol,expanding,418381,,1.32894,,,,2024,0.265788,0.635277,,,,,,
+nn2,predict whole panel,protocol,,613000,,0.207929,,,,,,,,,,,,
+nn2,"projection, full 24-setup grid",n_epochs as chosen in the 5y probe,,,,1667.55,,,,,,,42,81.2426,1586.3,0.463208,429,5.61099e+07
+nn2,"projection, full 24-setup grid",n_epochs as chosen in the expanding probe,,,,990.286,,,,,,,23,81.2426,909.044,0.27508,429,5.61099e+07
+nn2,"projection, full 24-setup grid",n_epochs at the cap (100),,,,3734.98,,,,,,,100,81.2426,3653.73,1.03749,429,5.61099e+07
+nn2,tuning Dec 1989,diagnostic: output layer initialised at zero,15y/expanding,125618,76,4.60884,"{""l1"": 1e-05, ""learning_rate"": 0.01, ""n_epochs"": 4}",0.0113411,False,,,,,,,,,
+nn2,tuning Dec 1989,"diagnostic: batch 1,000",15y/expanding,125618,114,21.2648,"{""l1"": 1e-05, ""learning_rate"": 0.001, ""n_epochs"": 43}",0.00877051,False,,,,,,,,,
+nn3,tuning Dec 1989,protocol,5y,41787,99,2.2779,"{""l1"": 0.001, ""learning_rate"": 0.01, ""n_epochs"": 10}",0.00676192,False,,,,,,,,,
+nn3,tuning Dec 1989,protocol,expanding,125618,75,5.11707,"{""l1"": 1e-05, ""learning_rate"": 0.01, ""n_epochs"": 27}",0.00514853,False,,,,,,,,,
+nn3,"refit, 5 epochs",protocol,5y,41889,,0.108819,,,,2024,0.0217637,0.519557,,,,,,
+nn3,"refit, 5 epochs",protocol,expanding,418381,,1.10348,,,,2024,0.220696,0.527501,,,,,,
+nn3,predict whole panel,protocol,,613000,,0.209905,,,,,,,,,,,,
+nn3,"projection, full 24-setup grid",n_epochs as chosen in the 5y probe,,,,419.307,,,,,,,10,33.2774,386.03,0.116474,429,5.61099e+07
+nn3,"projection, full 24-setup grid",n_epochs as chosen in the expanding probe,,,,922.473,,,,,,,27,33.2774,889.196,0.256243,429,5.61099e+07
+nn3,"projection, full 24-setup grid",n_epochs at the cap (100),,,,3083.13,,,,,,,100,33.2774,3049.85,0.856424,429,5.61099e+07
+nn3,tuning Dec 1989,diagnostic: output layer initialised at zero,15y/expanding,125618,84,5.74827,"{""l1"": 0.0001, ""learning_rate"": 0.001, ""n_epochs"": 13}",0.0110985,False,,,,,,,,,
+nn3,tuning Dec 1989,"diagnostic: batch 1,000",15y/expanding,125618,112,29.7182,"{""l1"": 1e-05, ""learning_rate"": 0.01, ""n_epochs"": 12}",0.00938811,False,,,,,,,,,

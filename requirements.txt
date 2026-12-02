@@ -8,3 +8,6 @@ statsmodels==0.15.0
 matplotlib==3.11.2
 lightgbm==4.7.0
 threadpoolctl==3.7.0
+# neural network (05_train.py nn1/nn2/nn3), CPU-only wheel:
+#   pip install torch==2.14.1 --index-url https://download.pytorch.org/whl/cpu
+torch==2.14.1+cpu

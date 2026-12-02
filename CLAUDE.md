@@ -70,6 +70,18 @@ how training choices and retraining affect forecasts and portfolio performance.
     rerun the whole tuning grid at learning rate 0.01; if it reaches the 1,000 cap, rerun
     it at 0.1. The rerun's best point by validation R² is chosen. The trigger and the first
     pass are logged in `05_lgbm_tuning.csv` (`rule`, `first_pass`).
+- Neural network (`05_train.py --model nn1|nn2|nn3`; PREPARED 2026-12-02, size pending the
+  supervisor, full grid not run): GKX-style feed-forward net, sizes in `NeuralNet.SIZES`
+  (nn1 32, nn2 32-16, nn3 32-16-8); each hidden layer Linear → BatchNorm → ReLU, linear output;
+  MSE on the demeaned target + L1 on the weights; Adam, batches of ~10,000 rows, seed 42,
+  PyTorch 2.14.1 CPU, deterministic, 8 threads. Proposed grid: learning rate {0.001, 0.01} ×
+  L1 {1e-5, 1e-4, 1e-3}; early stopping on the validation R² (patience 5, at most 100 epochs);
+  near-constant rule first; best epoch = n_epochs, fixed after December 1989; refits on the
+  training part with exactly n_epochs. No edge rule (LightGBM's is not extended). Open design
+  issue (`data/reports/run_2026-12-02.md`, `12_nn_timing.py`): with default initialisation the
+  initial prediction dispersion swamps the return scale, so early stopping can end low-learning-
+  rate points after 1–2 epochs with very negative validation R²; a zero-initialised output
+  layer or smaller batches fix it in the probe. Decide before running the grid.
 - Part 2 (A vs C, value of retraining): for all three models, in the expanding,
   yearly-retrained setup, over return months 1991–2025. C = this December's refit on
   all data so far; A = last December's model, unchanged. No extra fits needed: each
@@ -130,7 +142,7 @@ how training choices and retraining affect forecasts and portfolio performance.
   yearly-vs-once tests; `06_<model>_missing_sensitivity.csv`).
 
 ## Still open (do not assume)
-- Neural network size.
+- Neural network size, and its design issue (initialisation / batch size; see the NN bullet above).
 - Optional: CRSP `MthRet` for the delisting months, to check the corrected returns value by
   value (the flag already decides which months were double counted).
 

@@ -1,7 +1,7 @@
 """Step 5: train return models over the grid of window x validation share x frequency.
 
 Usage:
-    python src/05_train.py --model enet|lgbm [--windows 5 10 15 expanding] [--val 0.30 0.25 0.35]
+    python src/05_train.py --model enet|lgbm|nn1|nn2|nn3 [--windows 5 10 15 expanding] [--val 0.30 0.25 0.35]
                            [--test-start 1990] [--test-end 2025] [--cross-fit] [--refit]
                            [--panel data/panel.parquet] [--clean data/clean.parquet] [--out results]
 
@@ -21,8 +21,8 @@ Settings are tuned by validation R^2 (Gu, Kelly & Xiu 2020, no demeaning) at a s
 first fit and kept for its later refits. Fits with identical data and settings are run
 once (e.g. the 15-year and expanding windows in December 1989).
 
-Each model class has tune(), fit(), predict() and save() (models: enet, lgbm); add the neural
-network to MODELS. Outputs (an existing predictions file is not refit, only evaluated):
+Each model class has tune(), fit(), predict() and save() (models: enet, lgbm, and the neural network
+nn1/nn2/nn3, sizes in NeuralNet.SIZES; the size is pending, so its grid has not been run on the full data). Outputs (an existing predictions file is not refit, only evaluated):
   results/predictions/<model>/<window>_val<share>.parquet  both frequencies, ages 0 and 1
   results/predictions/<model>/<window>_val<share>.manifest.json  its provenance
   results/models/<model>/<window>_val<share>_<build year>.*
@@ -276,7 +276,118 @@ class LightGBM:
                       "split": model.feature_importance("split")}).to_csv(path.with_suffix(".csv"), index=False)
 
 
-MODELS = {"enet": ElasticNet, "lgbm": LightGBM}
+class NeuralNet:
+    """Feed-forward network in the style of Gu, Kelly & Xiu (2020), CPU only and deterministic (PyTorch).
+    The size is a parameter: NeuralNet("nn1" | "nn2" | "nn3") picks hidden layers from SIZES (add a size there).
+    Each hidden layer: Linear -> BatchNorm -> ReLU; then a linear output. Loss: mean squared error on the month-demeaned
+    target plus L1 times the sum of |weights| of the linear layers. Adam; batches of about BATCH_SIZE rows (the rows are
+    shuffled each epoch by a seeded generator and split into near-equal batches). Settings: learning_rate, l1, n_epochs.
+
+    Tuning (first fit only): each grid point (LEARNING_RATES x L1_PENALTIES) is trained on the training part; after each
+    epoch the validation R^2 (as reported: predictions demeaned within month, plus c) is computed, and training stops
+    after PATIENCE epochs without a strict improvement (at most MAX_EPOCHS). The grid point with the highest validation
+    R^2 at its best epoch is chosen (near-constant rule first, as for every model); its best epoch is n_epochs.
+    LightGBM's tree-count edge rule is not applied (not pre-committed for the network); the tuning rows record
+    at_cap (n_epochs = MAX_EPOCHS) and n_epochs. Refits use the training part only, with exactly n_epochs epochs and
+    the same seed (so the December tuning fit is reproduced exactly).
+    """
+    SIZES = {"nn1": (32,), "nn2": (32, 16), "nn3": (32, 16, 8)}
+    LEARNING_RATES = [0.001, 0.01]
+    L1_PENALTIES = [1e-5, 1e-4, 1e-3]
+    BATCH_SIZE = 10_000
+    MAX_EPOCHS, PATIENCE = 100, 5
+    NUM_THREADS = 8  # deterministic results at a fixed thread count
+    PREDICT_CHUNK = 200_000
+
+    def __init__(self, size="nn1"):
+        self.name = size
+        self.hidden = tuple(self.SIZES[size])
+
+    def _torch(self):
+        import torch
+        torch.set_num_threads(self.NUM_THREADS)
+        torch.use_deterministic_algorithms(True)
+        return torch
+
+    def _network(self, torch, n_inputs, seed):
+        torch.manual_seed(seed)
+        layers, n_in = [], n_inputs
+        for h in self.hidden:
+            layers += [torch.nn.Linear(n_in, h), torch.nn.BatchNorm1d(h), torch.nn.ReLU()]
+            n_in = h
+        layers.append(torch.nn.Linear(n_in, 1))
+        return torch.nn.Sequential(*layers)
+
+    def _train(self, X, y, learning_rate, l1, seed, epochs, X_va=None, val=None):
+        """Train for `epochs` epochs; with X_va and val, early stopping on val["r2"]. Returns (net, best epoch, best
+        validation R^2, validation predictions at the best epoch)."""
+        import copy
+        torch = self._torch()
+        net = self._network(torch, X.shape[1], seed)
+        Xt = torch.from_numpy(np.ascontiguousarray(X, dtype=np.float32))
+        yt = torch.from_numpy(np.ascontiguousarray(y, dtype=np.float32)).unsqueeze(1)
+        gen = torch.Generator().manual_seed(seed)
+        opt = torch.optim.Adam(net.parameters(), lr=learning_rate)
+        weights = [m.weight for m in net if isinstance(m, torch.nn.Linear)]
+        n_batches = max(1, int(np.ceil(len(X) / self.BATCH_SIZE)))
+        best = (-np.inf, 0, None, None)  # val R^2, epoch, state, validation predictions
+        for epoch in range(1, epochs + 1):
+            net.train()
+            for idx in torch.tensor_split(torch.randperm(len(X), generator=gen), n_batches):
+                opt.zero_grad()
+                loss = torch.nn.functional.mse_loss(net(Xt[idx]), yt[idx]) + l1 * sum(w.abs().sum() for w in weights)
+                loss.backward()
+                opt.step()
+            if val is not None:
+                f = self.predict(net, X_va)
+                r2 = val["r2"](f)
+                if r2 > best[0]:
+                    best = (r2, epoch, copy.deepcopy(net.state_dict()), f)
+                elif epoch - best[1] >= self.PATIENCE:
+                    break
+        if val is not None:
+            net.load_state_dict(best[2])
+            net.eval()
+            return net, best[1], best[0], best[3]
+        net.eval()
+        return net, epochs, np.nan, None
+
+    def tune(self, X_tr, y_tr, X_va, y_va, seed, val):
+        """y_tr, y_va: month-demeaned targets; val: validation_scorer (R^2 as reported, distinct values)."""
+        rows = []
+        for lr in self.LEARNING_RATES:
+            for l1 in self.L1_PENALTIES:
+                net, n_epochs, r2, f = self._train(X_tr, y_tr, lr, l1, seed, self.MAX_EPOCHS, X_va, val)
+                rows.append({"learning_rate": lr, "l1": l1, "n_epochs": n_epochs, "val_r2": val["r2"](f),
+                             "min_distinct": val["min_distinct"](f), "at_cap": n_epochs >= self.MAX_EPOCHS,
+                             "n_nonzero": self.n_nonzero(net)})
+        best = choose(rows)
+        return {k: best[k] for k in ("learning_rate", "l1", "n_epochs")}, rows
+
+    def fit(self, X, y, settings, seed):
+        return self._train(X, y, settings["learning_rate"], settings["l1"], seed, settings["n_epochs"])[0]
+
+    def predict(self, model, X):
+        torch = self._torch()
+        model.eval()
+        out = []
+        with torch.no_grad():
+            for i in range(0, len(X), self.PREDICT_CHUNK):
+                xb = torch.from_numpy(np.ascontiguousarray(X[i:i + self.PREDICT_CHUNK], dtype=np.float32))
+                out.append(model(xb).squeeze(1).numpy().astype(np.float64))
+        return np.concatenate(out)
+
+    def n_nonzero(self, model):
+        """Characteristics with a nonzero first-layer weight (with an L1 penalty and Adam, usually all)."""
+        return int((model[0].weight.detach().abs().sum(0) > 0).sum())
+
+    def save(self, model, path, chars):
+        import torch
+        torch.save(model.state_dict(), path.with_suffix(".pt"))
+
+
+MODELS = {"enet": ElasticNet, "lgbm": LightGBM,
+          **{size: (lambda size=size: NeuralNet(size)) for size in NeuralNet.SIZES}}
 
 
 def load_data(panel, chars):
@@ -340,7 +451,8 @@ def expected_manifest(model, run, window, val, fixed_settings=None):
             "characteristics": run["chars"],
             "model_grid": {k: v for k, v in vars(type(model)).items() if k.isupper()}, "seed": SEED,
             "packages": {"numpy": np.__version__, "pandas": pd.__version__, "scikit-learn": sklearn.__version__,
-                         **({"lightgbm": __import__("lightgbm").__version__} if model.name == "lgbm" else {})},
+                         **({"lightgbm": __import__("lightgbm").__version__} if model.name == "lgbm" else {}),
+                         **({"torch": __import__("torch").__version__} if model.name in NeuralNet.SIZES else {})},
             "training_code_sha256": run["code_sha256"], "fixed_settings": fixed_settings}
 
 

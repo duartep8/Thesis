@@ -1,0 +1,73 @@
+size,variant,window,val_share,build_year,train_rows,learning_rate,l1,n_epochs,val_r2,min_distinct,at_cap,n_nonzero,passes_near_constant,chosen,near_constant_rule_failed
+nn1,protocol,5y,0.3,1989,41787,0.001,1e-05,1,-1.37424,989,False,153,True,False,False
+nn1,protocol,5y,0.3,1989,41787,0.001,0.0001,1,-1.37325,989,False,153,True,False,False
+nn1,protocol,5y,0.3,1989,41787,0.001,0.001,1,-1.35675,989,False,153,True,False,False
+nn1,protocol,5y,0.3,1989,41787,0.01,1e-05,50,-0.011477,989,False,153,True,True,False
+nn1,protocol,5y,0.3,1989,41787,0.01,0.0001,19,-0.0368696,989,False,153,True,False,False
+nn1,protocol,5y,0.3,1989,41787,0.01,0.001,6,-0.227073,989,False,153,True,False,False
+nn1,protocol,expanding,0.3,1989,125618,0.001,1e-05,63,-0.0193285,989,False,153,True,False,False
+nn1,protocol,expanding,0.3,1989,125618,0.001,0.0001,31,-0.0407953,989,False,153,True,False,False
+nn1,protocol,expanding,0.3,1989,125618,0.001,0.001,17,-0.0716529,987,False,153,True,False,False
+nn1,protocol,expanding,0.3,1989,125618,0.01,1e-05,35,0.00583612,989,False,153,True,False,False
+nn1,protocol,expanding,0.3,1989,125618,0.01,0.0001,32,0.00917756,989,False,153,True,False,False
+nn1,protocol,expanding,0.3,1989,125618,0.01,0.001,15,0.00942969,989,False,153,True,True,False
+nn1,diagnostic: output layer initialised at zero,expanding,0.3,1989,125618,0.001,1e-05,3,0.010629,989,False,153,True,False,False
+nn1,diagnostic: output layer initialised at zero,expanding,0.3,1989,125618,0.001,0.0001,6,0.0108516,989,False,153,True,False,False
+nn1,diagnostic: output layer initialised at zero,expanding,0.3,1989,125618,0.001,0.001,11,0.0107757,989,False,153,True,False,False
+nn1,diagnostic: output layer initialised at zero,expanding,0.3,1989,125618,0.01,1e-05,6,0.0110841,989,False,153,True,True,False
+nn1,diagnostic: output layer initialised at zero,expanding,0.3,1989,125618,0.01,0.0001,4,0.0103846,989,False,153,True,False,False
+nn1,diagnostic: output layer initialised at zero,expanding,0.3,1989,125618,0.01,0.001,8,0.00944815,989,False,153,True,False,False
+nn1,"diagnostic: batch 1,000",expanding,0.3,1989,125618,0.001,1e-05,8,-0.0180964,989,False,153,True,False,False
+nn1,"diagnostic: batch 1,000",expanding,0.3,1989,125618,0.001,0.0001,21,0.00936598,989,False,153,True,False,False
+nn1,"diagnostic: batch 1,000",expanding,0.3,1989,125618,0.001,0.001,14,0.0106474,989,False,153,True,True,False
+nn1,"diagnostic: batch 1,000",expanding,0.3,1989,125618,0.01,1e-05,8,0.00618063,989,False,153,True,False,False
+nn1,"diagnostic: batch 1,000",expanding,0.3,1989,125618,0.01,0.0001,4,0.00779853,989,False,153,True,False,False
+nn1,"diagnostic: batch 1,000",expanding,0.3,1989,125618,0.01,0.001,7,0.00894445,989,False,153,True,False,False
+nn2,protocol,5y,0.3,1989,41787,0.001,1e-05,1,-0.427575,989,False,153,True,False,False
+nn2,protocol,5y,0.3,1989,41787,0.001,0.0001,1,-0.425912,989,False,153,True,False,False
+nn2,protocol,5y,0.3,1989,41787,0.001,0.001,1,-0.413741,989,False,153,True,False,False
+nn2,protocol,5y,0.3,1989,41787,0.01,1e-05,42,-0.0218429,989,False,153,True,True,False
+nn2,protocol,5y,0.3,1989,41787,0.01,0.0001,23,-0.0297043,989,False,153,True,False,False
+nn2,protocol,5y,0.3,1989,41787,0.01,0.001,17,-0.0391364,988,False,153,True,False,False
+nn2,protocol,expanding,0.3,1989,125618,0.001,1e-05,66,-0.0191747,989,False,153,True,False,False
+nn2,protocol,expanding,0.3,1989,125618,0.001,0.0001,34,-0.0268684,989,False,153,True,False,False
+nn2,protocol,expanding,0.3,1989,125618,0.001,0.001,25,-0.0138259,989,False,153,True,False,False
+nn2,protocol,expanding,0.3,1989,125618,0.01,1e-05,19,-0.000106447,989,False,153,True,False,False
+nn2,protocol,expanding,0.3,1989,125618,0.01,0.0001,17,0.000995317,989,False,153,True,False,False
+nn2,protocol,expanding,0.3,1989,125618,0.01,0.001,23,0.00936759,989,False,153,True,True,False
+nn2,diagnostic: output layer initialised at zero,expanding,0.3,1989,125618,0.001,1e-05,5,0.010598,989,False,153,True,False,False
+nn2,diagnostic: output layer initialised at zero,expanding,0.3,1989,125618,0.001,0.0001,10,0.0111532,989,False,153,True,False,False
+nn2,diagnostic: output layer initialised at zero,expanding,0.3,1989,125618,0.001,0.001,11,0.0101926,989,False,153,True,False,False
+nn2,diagnostic: output layer initialised at zero,expanding,0.3,1989,125618,0.01,1e-05,4,0.0113411,989,False,153,True,True,False
+nn2,diagnostic: output layer initialised at zero,expanding,0.3,1989,125618,0.01,0.0001,6,0.0102881,989,False,153,True,False,False
+nn2,diagnostic: output layer initialised at zero,expanding,0.3,1989,125618,0.01,0.001,10,0.00941557,988,False,153,True,False,False
+nn2,"diagnostic: batch 1,000",expanding,0.3,1989,125618,0.001,1e-05,43,0.00877051,989,False,153,True,True,False
+nn2,"diagnostic: batch 1,000",expanding,0.3,1989,125618,0.001,0.0001,7,-0.00793629,989,False,153,True,False,False
+nn2,"diagnostic: batch 1,000",expanding,0.3,1989,125618,0.001,0.001,17,0.00873653,989,False,153,True,False,False
+nn2,"diagnostic: batch 1,000",expanding,0.3,1989,125618,0.01,1e-05,6,0.00542801,989,False,153,True,False,False
+nn2,"diagnostic: batch 1,000",expanding,0.3,1989,125618,0.01,0.0001,9,0.00808586,989,False,153,True,False,False
+nn2,"diagnostic: batch 1,000",expanding,0.3,1989,125618,0.01,0.001,2,0.00770298,986,False,153,True,False,False
+nn3,protocol,5y,0.3,1989,41787,0.001,1e-05,1,-0.0901157,989,False,153,True,False,False
+nn3,protocol,5y,0.3,1989,41787,0.001,0.0001,1,-0.0896279,988,False,153,True,False,False
+nn3,protocol,5y,0.3,1989,41787,0.001,0.001,1,-0.0834492,989,False,153,True,False,False
+nn3,protocol,5y,0.3,1989,41787,0.01,1e-05,30,-0.00354084,988,False,153,True,False,False
+nn3,protocol,5y,0.3,1989,41787,0.01,0.0001,26,0.00147041,989,False,153,True,False,False
+nn3,protocol,5y,0.3,1989,41787,0.01,0.001,10,0.00676192,989,False,153,True,True,False
+nn3,protocol,expanding,0.3,1989,125618,0.001,1e-05,1,-0.168261,989,False,153,True,False,False
+nn3,protocol,expanding,0.3,1989,125618,0.001,0.0001,1,-0.166049,989,False,153,True,False,False
+nn3,protocol,expanding,0.3,1989,125618,0.001,0.001,1,-0.144888,989,False,153,True,False,False
+nn3,protocol,expanding,0.3,1989,125618,0.01,1e-05,27,0.00514853,988,False,153,True,True,False
+nn3,protocol,expanding,0.3,1989,125618,0.01,0.0001,13,0.00325273,989,False,153,True,False,False
+nn3,protocol,expanding,0.3,1989,125618,0.01,0.001,2,0.00339943,989,False,153,True,False,False
+nn3,diagnostic: output layer initialised at zero,expanding,0.3,1989,125618,0.001,1e-05,5,0.00990753,989,False,153,True,False,False
+nn3,diagnostic: output layer initialised at zero,expanding,0.3,1989,125618,0.001,0.0001,13,0.0110985,989,False,153,True,True,False
+nn3,diagnostic: output layer initialised at zero,expanding,0.3,1989,125618,0.001,0.001,11,0.00992872,987,False,153,True,False,False
+nn3,diagnostic: output layer initialised at zero,expanding,0.3,1989,125618,0.01,1e-05,4,0.0106047,989,False,153,True,False,False
+nn3,diagnostic: output layer initialised at zero,expanding,0.3,1989,125618,0.01,0.0001,6,0.00963982,989,False,153,True,False,False
+nn3,diagnostic: output layer initialised at zero,expanding,0.3,1989,125618,0.01,0.001,15,0.00936356,989,False,153,True,False,False
+nn3,"diagnostic: batch 1,000",expanding,0.3,1989,125618,0.001,1e-05,23,0.00577804,989,False,153,True,False,False
+nn3,"diagnostic: batch 1,000",expanding,0.3,1989,125618,0.001,0.0001,19,0.00837793,989,False,153,True,False,False
+nn3,"diagnostic: batch 1,000",expanding,0.3,1989,125618,0.001,0.001,14,-0.00231414,988,False,153,True,False,False
+nn3,"diagnostic: batch 1,000",expanding,0.3,1989,125618,0.01,1e-05,12,0.00938811,989,False,153,True,True,False
+nn3,"diagnostic: batch 1,000",expanding,0.3,1989,125618,0.01,0.0001,7,0.00775846,989,False,153,True,False,False
+nn3,"diagnostic: batch 1,000",expanding,0.3,1989,125618,0.01,0.001,7,0.00912168,988,False,153,True,False,False
