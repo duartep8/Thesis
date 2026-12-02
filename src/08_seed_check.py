@@ -15,7 +15,9 @@ and 06_evaluate.py --model lgbm --results <that folder> evaluates it unchanged. 
 equal the main ones bit for bit (control; checked by compare).
 
 compare: seed 42 (the main results) against the others. Writes aggregates to <results>/tables/robustness/lgbm_seeds/:
-    setups.csv   per setup: R^2 (05), gross and net Sharpe ratios and turnover (06) for each seed, their range and sd
+    setups.csv   per setup: R^2 (cross-sectional r2_cs, the main R^2, recomputed from each seed's predictions; and
+                 Gu, Kelly & Xiu's oos_r2 from 05), gross and net Sharpe ratios and turnover (06) for each seed,
+                 their range and sd
     tests.csv    each tested difference (06_lgbm_sharpe_tests.csv, every missing-return version) for each seed: the
                  Sharpe difference, bootstrap p, Holm p, significance at 5% (Holm), and whether it changes across seeds
     spread_vs_tests.csv  per test group and return kind: typical seed range of the tested difference against its size
@@ -137,6 +139,22 @@ def control(results, seed=42):
     return same, n
 
 
+def r2_cs_by_setup(pred_dir, target, t):
+    """Cross-sectional R^2 (05_train.r2_cs) per setup and frequency from a predictions folder."""
+    rows = []
+    for f in sorted(Path(pred_dir).glob("*.parquet")):
+        p = pd.read_parquet(f, columns=["id", "eom", "ret_month", "pred", "window", "val_share", "freq", "age"])
+        p["eom"] = pd.to_datetime(p["eom"]).astype("datetime64[ns]")
+        p["ret_month"] = pd.to_datetime(p["ret_month"])
+        for freq in ("once", "yearly"):
+            q = p[(p["freq"] == freq) & ((p["age"] == 0) if freq == "yearly" else True)].merge(target, on=["id", "eom"])
+            q = q[q["ret_exc_lead1m"].notna()]
+            rows.append({"window": q["window"].iloc[0], "freq": freq, "val_share": round(float(q["val_share"].iloc[0]), 2),
+                         "r2_cs": t.r2_cs(q["ret_exc_lead1m"].to_numpy(float), q["pred"].to_numpy(float),
+                                          t.month_index(q["ret_month"]))})
+    return pd.DataFrame(rows)
+
+
 def compare(args):
     res = Path(args.results)
     dest = res / "tables" / "robustness" / "lgbm_seeds"
@@ -150,9 +168,15 @@ def compare(args):
         check(ctl[0] == ctl[1], "seed-42 control failed: 08's refit differs from the main predictions")
 
     # per setup
+    t = load_src("05_train")
+    target = pd.read_parquet(args.panel, columns=["id", "eom", "ret_exc_lead1m"])
+    target["eom"] = pd.to_datetime(target["eom"]).astype("datetime64[ns]")
+    pred_dirs = {42: res / "predictions" / "lgbm", **{s: seed_root(res, s) / "predictions" / "lgbm" for s in seeds[1:]}}
     rows = []
     for s in seeds:
         s05 = pd.read_csv(tables[s] / "05_lgbm_summary.csv")[KEYS + ["oos_r2"]]
+        s05["val_share"] = s05["val_share"].round(2)
+        s05 = s05.merge(r2_cs_by_setup(pred_dirs[s], target, t), on=KEYS, validate="1:1")
         s06 = pd.read_csv(tables[s] / "06_lgbm_summary.csv")[KEYS + ["gross_sharpe", "net_sharpe", "turnover"]]
         for d in (s05, s06):
             d["val_share"] = d["val_share"].round(2)
@@ -163,7 +187,7 @@ def compare(args):
                 shutil.copy2(f, dest / f"seed{s}" / f.name)
     long = pd.concat(rows, ignore_index=True)
     check(long.groupby(KEYS).size().eq(len(seeds)).all(), "setups differ between seeds")
-    measures = ["oos_r2", "gross_sharpe", "net_sharpe", "turnover"]
+    measures = ["r2_cs", "oos_r2", "gross_sharpe", "net_sharpe", "turnover"]
     wide = long.pivot_table(index=KEYS, columns="seed", values=measures)
     out = pd.DataFrame(index=wide.index)
     for m in measures:
@@ -238,6 +262,7 @@ def main():
     c = sub.add_parser("compare")
     c.add_argument("--seeds", type=int, nargs="+", required=True)
     c.add_argument("--results", default=str(ROOT / "results"))
+    c.add_argument("--panel", default=str(ROOT / "data" / "panel.parquet"), help="targets for the cross-sectional R^2")
     args = parser.parse_args()
     fit(args) if args.cmd == "fit" else compare(args)
 

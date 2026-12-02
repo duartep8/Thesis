@@ -34,9 +34,14 @@ how training choices and retraining affect forecasts and portfolio performance.
   - Predictions: the model's output minus its mean within each month (over all universe
     rows, known at t), plus c = the average raw return of the build's training rows (known at
     the December build date). The cross-sectional part is pure ranking; portfolios are
-    unaffected by the monthly shift; R² keeps its definition (1 − Σ(y − f)²/Σy², raw y).
+    unaffected by the monthly shift. The GKX R² (1 − Σ(y − f)²/Σy², raw y) is kept as a
+    secondary measure; the main R² is cross-sectional (see Measures).
   - Validation R² is computed the same way (predictions demeaned within each validation
-    month, plus c), and it ranks grid points and drives LightGBM's early stopping.
+    month, plus c), and it ranks grid points and drives LightGBM's early stopping. Tuning by it
+    is equivalent to tuning by the cross-sectional R²: within a validation month the demeaned
+    target and predictions both sum to zero, so validation R² = 1 − ((1 − R²_cs)Σd² + K)/Σy²
+    with K = Σ_m n_m(ȳ_m − c)² independent of the model (strictly increasing; checked by
+    `07c_r2cs_tuning_check.py`, 2026-12-02: same settings, order and n_trees in all 24 setups).
   - Models cannot time the market by construction (unlike Gu, Kelly & Xiu's).
 - Near-constant rule, all models, pre-committed 2026-11-16 before any run under it: a grid
   point qualifies only if its validation predictions take at least 50 distinct values in
@@ -69,9 +74,12 @@ how training choices and retraining affect forecasts and portfolio performance.
   yearly-retrained setup, over return months 1991–2025. C = this December's refit on
   all data so far; A = last December's model, unchanged. No extra fits needed: each
   yearly model also predicts the year after its test year (saved with age = 1).
-- Measures: out-of-sample R² (Gu, Kelly & Xiu, no demeaning) and, mainly, the
-  Sharpe ratio of the decile long–short portfolio; alphas against
-  Fama–French 5 (+ momentum).
+- Measures: the Sharpe ratio of the decile long–short portfolio (main); alphas against
+  Fama–French 5 (+ momentum); and the cross-sectional R² as the main R² (changed 2026-12-02):
+  1 − Σ(d − p)²/Σd², with the return d and the prediction p both demeaned within each month
+  over the rows with a target, so c plays no role (`r2_cs` in `05_train.py`). The out-of-sample
+  R² of Gu, Kelly & Xiu (no demeaning, `oos_r2`) stays as a secondary column for an appendix;
+  it also rewards c, the average return, and is about 0.4 points higher (`r2_cs_vs_gkx.csv`).
 - Evaluation (`06_evaluate.py`, any model; reads saved outputs, never refits):
   - Window, frequency and validation share are all part of the comparison: report
     every combination equally; never pick a best setup on test years; don't change

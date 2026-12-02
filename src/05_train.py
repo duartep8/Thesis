@@ -28,8 +28,10 @@ network to MODELS. Outputs (an existing predictions file is not refit, only eval
   results/models/<model>/<window>_val<share>_<build year>.*
   results/portfolios/<model>_<window>_val<share>_<freq>_{monthly,holdings}.parquet
   results/tables/05_<model>_{summary,tuning,fits}.csv      aggregates only
-The report covers return months Y_start to Y_end: out-of-sample R^2, average monthly
-rank IC, and the long-short portfolio from 04_portfolios.py (missing returns = 0).
+The report covers return months Y_start to Y_end: the cross-sectional R^2 (main: target and
+prediction demeaned within each month, r2_cs), Gu, Kelly & Xiu's out-of-sample R^2 (secondary,
+appendix: oos_r2), average monthly rank IC, and the long-short portfolio from 04_portfolios.py
+(missing returns = 0).
 
 Cache provenance: each predictions file has a manifest. A file is reused only if its
 manifest matches this run in every field that can change the predictions (MANIFEST_KEYS:
@@ -86,6 +88,14 @@ def check(ok, message):
 def r2_oos(y, f):
     """Gu, Kelly & Xiu (2020): 1 - sum (y - f)^2 / sum y^2, with no demeaning."""
     return 1.0 - np.sum((y - f) ** 2) / np.sum(y ** 2)
+
+
+def r2_cs(y, f, months):
+    """Cross-sectional R^2 (the main R^2): 1 - sum (d - p)^2 / sum d^2, with d and p the target and the prediction
+    demeaned within each month over the rows given (rows with a target), so the constant c plays no role. Tuning by
+    the validation R^2 is equivalent: it is a strictly increasing affine function of this (07c_r2cs_tuning_check.py)."""
+    d, p = demean_by_month(np.asarray(y, float), months), demean_by_month(np.asarray(f, float), months)
+    return 1.0 - np.sum((d - p) ** 2) / np.sum(d ** 2)
 
 
 # Near-constant rule (CLAUDE.md, pre-committed 2026-11-16): a grid point qualifies only if its
@@ -502,7 +512,8 @@ def run_setup(model, data, window, val, builds, test_end, out, cache, fit_log, t
 
 
 def evaluate(p04, pf_panel, preds, target, model_name, name, freq, out):
-    """R^2, rank IC and the long-short portfolio of one setup's predictions."""
+    """R^2 (r2_cs: cross-sectional, the main R^2; oos_r2: Gu, Kelly & Xiu, secondary), rank IC and the long-short
+    portfolio of one setup's predictions."""
     p = preds[preds["freq"] == freq]
     if freq == "yearly":
         p = p[p["age"] == 0]
@@ -517,7 +528,9 @@ def evaluate(p04, pf_panel, preds, target, model_name, name, freq, out):
     hold.to_parquet(f"{stem}_holdings.parquet", index=False)
     s, _ = p04.summary(monthly)
     ls = s.loc["long_short"]
-    return {"months": int(p["ret_month"].nunique()), "oos_r2": r2_oos(y, f), "ic_mean": ic.mean(),
+    months = month_index(p.loc[ok, "ret_month"])
+    return {"months": int(p["ret_month"].nunique()), "r2_cs": r2_cs(y, f, months), "oos_r2": r2_oos(y, f),
+            "ic_mean": ic.mean(),
             "ic_t": ic.mean() / (ic.std(ddof=1) / np.sqrt(len(ic))), "ls_mean": ls["mean"], "ls_sd": ls["sd"],
             "sharpe": ls["sharpe"], "t": ls["t"], "turnover": monthly["turnover"].mean(),
             "first_ret_month": p["ret_month"].min(), "last_ret_month": p["ret_month"].max()}
@@ -681,12 +694,12 @@ def main():
     s0 = summary.iloc[0]
     print(f"\nSummary{f' ({p04.RESULT_STATUS})' if p04.RESULT_STATUS else ''}, return months {s0['first_ret_month']:%Y-%m} to {s0['last_ret_month']:%Y-%m}; "
           "long-short decile portfolio, capped value weights, missing returns = 0")
-    print(f"  {'window':<10}{'freq':<7}{'val':>4} {'settings':<34}{'R2 oos':>8}{'IC':>7}{'IC t':>6}"
+    print(f"  {'window':<10}{'freq':<7}{'val':>4} {'settings':<34}{'R2 cs':>8}{'R2 gkx':>8}{'IC':>7}{'IC t':>6}"
           f"{'LS mean':>8}{'Sharpe':>7}{'t':>6}{'turnover':>9}{'pred sd':>9}{'dist md':>8}{'min':>6}{'fail':>8}  note")
     for r in summary.itertuples():
         st = ", ".join(f"{k} {v:.3g}" if isinstance(v, float) else f"{k} {v}" for k, v in json.loads(r.settings).items())
         print(f"  {r.window:<10}{r.freq:<7}{r.val_share:>4.2f} {st:<34}"
-              f"{r.oos_r2:>8.2%}{r.ic_mean:>7.3f}{r.ic_t:>6.1f}{r.ls_mean:>8.2%}{r.sharpe:>7.2f}{r.t:>6.2f}{r.turnover:>9.0%}"
+              f"{r.r2_cs:>8.2%}{r.oos_r2:>8.2%}{r.ic_mean:>7.3f}{r.ic_t:>6.1f}{r.ls_mean:>8.2%}{r.sharpe:>7.2f}{r.t:>6.2f}{r.turnover:>9.0%}"
               f"{r.pred_sd_cs:>9.4f}{r.distinct_median:>8.0f}{r.distinct_min:>6}{r.grid_failed_near_constant:>4.0f}/{r.grid_points:<3.0f}  {r.note}")
     print("  pred sd: average cross-sectional standard deviation of the predictions; distinct: distinct predictions per "
           f"test month (median, min); last: grid points failing the near-constant rule (< {MIN_DISTINCT} distinct "
