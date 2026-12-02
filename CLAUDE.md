@@ -99,6 +99,10 @@ how training choices and retraining affect forecasts and portfolio performance.
     is labelled an upper bound on costs. Break-evens: the cost multiple at which the net
     Sharpe ratio is zero, and at which yearly and once have equal net Sharpe ratios.
     Price impact comes later (add it to `COST_COMPONENTS`); no short-selling fees yet.
+  - Fixed-cost robustness (`10_fixed_costs.py`, a separate table; main tables unchanged): net
+    Sharpe and net FF5+Mom alpha at fixed one-way costs of 10, 25 and 50 bp per unit traded (06's
+    trades; delisting closures free), next to the spread-based results, the spread break-even
+    multiple, the fixed-cost break-even in bp and the implied average half-spread.
   - Main effects and model comparison (`09_main_effects.py`, reads 05/06 outputs): the average
     paired change of one choice with the others fixed (15y-once = expanding-once counted as one
     fit), the yearly − once difference per window, and LightGBM vs the elastic net (reference
