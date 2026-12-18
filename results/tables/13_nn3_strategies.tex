@@ -1,0 +1,43 @@
+\begin{table}[htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\caption{Neural network NN3 (32-16-8): long-short decile strategies, return months 1990--2025 (appendix)}
+\label{tab:strategies_nn3}
+\begin{tabular}{lllrrrrrrrrrrrrr}
+\toprule
+ & & & \multicolumn{6}{c}{Gross} & \multicolumn{6}{c}{Net} & \\
+\cmidrule(lr){4-9}\cmidrule(lr){10-15}
+Window & Freq. & Val. & Mean & Vol. & SR & $\alpha$ & $t(\alpha)$ & $p$ & Mean & Vol. & SR & $\alpha$ & $t(\alpha)$ & $p$ & Turn. \\
+\midrule
+5y & once & 25\% & 6.37 & 19.65 & 0.32 & 3.04 & 1.78 & 0.075 & $-$1.87 & 19.57 & $-$0.10 & $-$5.16 & $-$2.97 & 0.003 & 187 \\
+5y & once & 30\% & 7.35 & 19.45 & 0.38 & 4.07 & 2.16 & 0.030 & $-$1.45 & 19.34 & $-$0.07 & $-$4.70 & $-$2.48 & 0.013 & 199 \\
+5y & once & 35\% & 6.90 & 18.72 & 0.37 & 3.92 & 2.11 & 0.034 & $-$1.78 & 18.63 & $-$0.10 & $-$4.73 & $-$2.51 & 0.012 & 198 \\
+5y & yearly & 25\% & 1.68 & 12.49 & 0.13 & 3.30 & 1.57 & 0.116 & $-$7.40 & 12.60 & $-$0.59 & $-$5.81 & $-$2.69 & 0.007 & 209 \\
+5y & yearly & 30\% & 1.68 & 11.85 & 0.14 & 3.36 & 1.40 & 0.161 & $-$7.68 & 12.05 & $-$0.64 & $-$6.01 & $-$2.37 & 0.018 & 212 \\
+5y & yearly & 35\% & 1.10 & 11.66 & 0.09 & 2.75 & 1.25 & 0.211 & $-$8.18 & 11.87 & $-$0.69 & $-$6.53 & $-$2.80 & 0.005 & 212 \\
+\addlinespace
+10y & once & 25\% & 8.31 & 18.88 & 0.44 & 2.86 & 1.39 & 0.165 & $-$3.12 & 18.83 & $-$0.17 & $-$8.53 & $-$4.20 & $<$0.001 & 244 \\
+10y & once & 30\% & 12.95 & 22.33 & 0.58 & 6.61 & 3.34 & $<$0.001 & 5.04 & 22.29 & 0.23 & $-$1.29 & $-$0.66 & 0.512 & 178 \\
+10y & once & 35\% & 10.74 & 18.09 & 0.59 & 6.11 & 2.83 & 0.005 & $-$0.49 & 18.02 & $-$0.03 & $-$5.12 & $-$2.40 & 0.016 & 248 \\
+10y & yearly & 25\% & 12.03 & 11.68 & 1.03 & 12.71 & 5.30 & $<$0.001 & 2.59 & 11.67 & 0.22 & 3.21 & 1.38 & 0.167 & 207 \\
+10y & yearly & 30\% & 11.77 & 14.84 & 0.79 & 11.00 & 3.76 & $<$0.001 & 2.74 & 14.76 & 0.19 & 1.89 & 0.69 & 0.487 & 196 \\
+10y & yearly & 35\% & 8.93 & 17.49 & 0.51 & 7.26 & 2.33 & 0.020 & $-$0.54 & 17.23 & $-$0.03 & $-$2.27 & $-$0.78 & 0.434 & 208 \\
+\addlinespace
+15y\textsuperscript{\dag} & once & 25\% & 15.40 & 16.45 & 0.94 & 9.08 & 4.27 & $<$0.001 & 4.87 & 16.25 & 0.30 & $-$1.41 & $-$0.72 & 0.470 & 244 \\
+15y\textsuperscript{\dag} & once & 30\% & 11.38 & 15.48 & 0.74 & 7.61 & 4.33 & $<$0.001 & 3.11 & 15.36 & 0.20 & $-$0.63 & $-$0.38 & 0.702 & 207 \\
+15y\textsuperscript{\dag} & once & 35\% & 10.96 & 18.11 & 0.61 & 3.52 & 2.06 & 0.039 & 1.43 & 18.04 & 0.08 & $-$6.00 & $-$3.60 & $<$0.001 & 209 \\
+15y & yearly & 25\% & 12.95 & 17.07 & 0.76 & 8.32 & 2.79 & 0.005 & 3.93 & 16.94 & 0.23 & $-$0.74 & $-$0.25 & 0.800 & 204 \\
+15y & yearly & 30\% & 14.16 & 15.28 & 0.93 & 13.69 & 4.36 & $<$0.001 & 5.44 & 14.99 & 0.36 & 4.93 & 1.67 & 0.095 & 196 \\
+15y & yearly & 35\% & 6.90 & 15.22 & 0.45 & 5.36 & 2.17 & 0.030 & $-$0.95 & 15.09 & $-$0.06 & $-$2.57 & $-$1.11 & 0.268 & 177 \\
+\addlinespace
+expanding\textsuperscript{\dag} & once & 25\% & 15.40 & 16.45 & 0.94 & 9.08 & 4.27 & $<$0.001 & 4.87 & 16.25 & 0.30 & $-$1.41 & $-$0.72 & 0.470 & 244 \\
+expanding\textsuperscript{\dag} & once & 30\% & 11.38 & 15.48 & 0.74 & 7.61 & 4.33 & $<$0.001 & 3.11 & 15.36 & 0.20 & $-$0.63 & $-$0.38 & 0.702 & 207 \\
+expanding\textsuperscript{\dag} & once & 35\% & 10.96 & 18.11 & 0.61 & 3.52 & 2.06 & 0.039 & 1.43 & 18.04 & 0.08 & $-$6.00 & $-$3.60 & $<$0.001 & 209 \\
+expanding & yearly & 25\% & 9.47 & 14.09 & 0.67 & 6.06 & 2.17 & 0.030 & $-$0.12 & 14.05 & $-$0.01 & $-$3.60 & $-$1.31 & 0.190 & 214 \\
+expanding & yearly\textsuperscript{*} & 30\% & 13.02 & 16.43 & 0.79 & 7.03 & 2.34 & 0.019 & 3.77 & 16.35 & 0.23 & $-$2.29 & $-$0.78 & 0.436 & 211 \\
+expanding & yearly & 35\% & 8.00 & 17.68 & 0.45 & 5.85 & 1.88 & 0.060 & $-$0.09 & 17.64 & $-$0.01 & $-$2.36 & $-$0.78 & 0.436 & 184 \\
+\bottomrule
+\end{tabular}
+\par\smallskip\parbox{\linewidth}{\scriptsize Mean, Vol.\ and $\alpha$ in \% per year (monthly mean $\times 12$, monthly s.d.\ $\times\sqrt{12}$); SR: annualised Sharpe ratio; $\alpha$: Fama--French five factors plus momentum, Newey--West $t$ (6 lags) and two-sided $p$; Turn.: average monthly turnover, buys plus sells on both sides, in \%. \textsuperscript{\dag}15y-once and expanding-once are the same December 1989 fit. \textsuperscript{*}Reference setup (expanding, yearly, 30\%). Net returns are after half-spread costs from the Corwin--Schultz high-low estimator, an upper bound on costs.}
+\end{table}

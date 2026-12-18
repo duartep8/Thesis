@@ -173,6 +173,10 @@ how training choices and retraining affect forecasts and portfolio performance.
     distinct setups); NN appendix tables with `--tag _nn_appendix`. No best setup is reported. No
     marginal-means table (removed 2026-12-18: with 15y-once counted once, level means average over
     different windows and do not match the paired effects).
+  - Strategy tables (`13_strategy_tables.py`, 2026-12-18; reads 06 outputs): per model, 24 rows (15y-once =
+    expanding-once marked), gross and net annualised mean (×12), volatility (×√12), Sharpe, FF5+Mom alpha (×12) with
+    NW(6) t and p, turnover (buys + sells, both sides). CSV and booktabs LaTeX per model (`13_<model>_strategies`),
+    and `13_strategies.xlsx` (a sheet per model, main first, NN1/NN3 appendix, Notes) for the supervisor.
   - Scripts 07c, 09, 10 and 11 replace only the rows of the models (and 11: windows) they are run for
     (`06_evaluate.merge_rows`); 08 compare stops if the seed-42 control is missing, empty or partial.
   - Validation-share diagnostic: `05_train.py --cross-fit` refits each share's
