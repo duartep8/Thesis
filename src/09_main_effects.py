@@ -1,7 +1,11 @@
-"""Step 9: main effects of the training choices, the window x frequency interaction, and LightGBM vs the elastic net.
+"""Step 9: main effects of the training choices, the window x frequency interaction, and model comparisons.
 
 Usage:
-    python src/09_main_effects.py [--models enet lgbm] [--results results]
+    python src/09_main_effects.py [--models enet lgbm nn2] [--results results]
+    python src/09_main_effects.py --models nn1 nn3 --compare-with enet lgbm --tag _nn_appendix
+
+Main tables: the elastic net, LightGBM and the main NN size (06_evaluate.main_nn: the pre-committed rule, nn2). The
+other NN sizes go to the appendix tables (--tag _nn_appendix), compared with the elastic net and LightGBM.
 
 Reads only saved outputs: <results>/tables/05_<model>_summary.csv (r2_cs, the main R^2, and oos_r2, Gu, Kelly & Xiu's),
 06_<model>_summary.csv (gross and net Sharpe ratios), 06_<model>_sharpe_tests.csv, and the monthly gross and net
@@ -24,10 +28,12 @@ Outputs (aggregates only, in <results>/tables/):
                           min, max and the number of positive changes
   09_interaction.csv      yearly minus once for each window x validation share and the average per window, with 06's
                           yearly-vs-once p-values (bootstrap and Holm)
-  09_model_comparison_setups.csv  LightGBM minus elastic net per setup, with Ledoit-Wolf tests (gross and net;
-                          Holm over the 21 distinct setups, an addition to the three comparisons asked for)
-  09_model_comparison.csv the three comparisons: the reference setup (expanding, yearly, 30%) with its Ledoit-Wolf
-                          test; wins setup by setup (of 24 and of the 21 distinct); averages over the 21 distinct setups
+  09_model_comparison_setups.csv  per pair of models (model_b minus model_a; pairs in MODEL_ORDER: lgbm - enet,
+                          nn2 - enet, nn2 - lgbm) and setup, with Ledoit-Wolf tests (gross and net; Holm over the 21
+                          distinct setups within each pair)
+  09_model_comparison.csv per pair: the reference setup (expanding, yearly, 30%) with its Ledoit-Wolf test; wins setup
+                          by setup (of 24 and of the 21 distinct); averages over the 21 distinct setups
+Every table name takes --tag (e.g. 09_main_effects_nn_appendix.csv).
 """
 
 import argparse
@@ -106,12 +112,18 @@ def distinct_pairs(pairs):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--models", nargs="+", default=["enet", "lgbm"])
+    parser.add_argument("--models", nargs="+", default=None,
+                        help="default: enet, lgbm and the main NN size (06_evaluate.main_nn)")
+    parser.add_argument("--compare-with", nargs="*", default=[],
+                        help="models compared with --models but not reported themselves (e.g. enet lgbm for the appendix)")
+    parser.add_argument("--tag", default="", help="table name suffix, e.g. _nn_appendix")
     parser.add_argument("--results", default=str(ROOT / "results"))
     args = parser.parse_args()
     t0 = time.time()
     res = Path(args.results)
     ev = load_src("06_evaluate")
+    if args.models is None:
+        args.models = ["enet", "lgbm", ev.main_nn(res, verbose=True)]
     data = {m: load_model(res, m) for m in args.models}
     setups = [(w, f, v) for w in WINDOWS for f in FREQS for v in SHARES]
     distinct = [s for s in setups if canon(s) == s]
@@ -162,25 +174,35 @@ def main():
         inter["note"] = np.where(inter["window"].isin(["15y", "expanding"]),
                                  "once: the same Dec 1989 fit for 15y and expanding", "")
 
-    # LightGBM vs elastic net
-    comp_rows, summary_rows = [], []
-    if {"enet", "lgbm"} <= set(args.models):
-        e, g = data["enet"], data["lgbm"]
-        series = {}
-        for model in ("enet", "lgbm"):
-            for s in setups:
-                series[(model, s)] = pd.read_parquet(
-                    res / "portfolios" / f"{model}_{s[0]}_val{round(s[2] * 100)}_{s[1]}_net.parquet")
+    # model comparisons: b minus a for each pair (a before b in MODEL_ORDER) with at least one model of this run
+    comp_tables, summary_tables = [], []
+    all_models = list(dict.fromkeys(args.models + args.compare_with))
+    for m in all_models:
+        if m not in data:
+            data[m] = load_model(res, m)
+    order = {m: i for i, m in enumerate(ev.MODEL_ORDER)}
+    pairs = [(a, b) for a in all_models for b in all_models
+             if order[a] < order[b] and (a in args.models or b in args.models)]
+    series = {}
+    for model in all_models:
         for s in setups:
-            row = {"window": s[0], "freq": s[1], "val_share": s[2], "distinct": canon(s) == s}
+            series[(model, s)] = pd.read_parquet(
+                res / "portfolios" / f"{model}_{s[0]}_val{round(s[2] * 100)}_{s[1]}_net.parquet")
+    for ma, mb in pairs:
+        da, db = data[ma], data[mb]
+        comp_rows, summary_rows = [], []
+        for s in setups:
+            row = {"model_a": ma, "model_b": mb, "window": s[0], "freq": s[1], "val_share": s[2],
+                   "distinct": canon(s) == s}
             for meas in MEASURES:
-                row[f"{meas}_enet"], row[f"{meas}_lgbm"] = e[s][meas], g[s][meas]
-                row[f"{meas}_diff"] = g[s][meas] - e[s][meas]
+                row[f"{meas}_a"], row[f"{meas}_b"] = da[s][meas], db[s][meas]
+                row[f"{meas}_diff"] = db[s][meas] - da[s][meas]
             for kind in ("gross", "net"):
-                a, b = series[("lgbm", s)][kind], series[("enet", s)][kind]
-                check(a.index.equals(b.index), f"{s}: months differ between models")
-                t = ev.lw_test(a.to_numpy(), b.to_numpy())
-                check(abs(ev.sharpe(a) - g[s][f"{kind}_sharpe"]) < 1e-5, f"{s}: lgbm {kind} Sharpe differs from 06")
+                b_, a_ = series[(mb, s)][kind], series[(ma, s)][kind]
+                check(a_.index.equals(b_.index), f"{s}: months differ between models")
+                t = ev.lw_test(b_.to_numpy(), a_.to_numpy())
+                for m_, x in ((ma, a_), (mb, b_)):
+                    check(abs(ev.sharpe(x) - data[m_][s][f"{kind}_sharpe"]) < 1e-5, f"{s}: {m_} {kind} Sharpe differs from 06")
                 row.update({f"p_boot_{kind}": t["p_boot"], f"p_hac_{kind}": t["p_hac"]})
             comp_rows.append(row)
         comp = pd.DataFrame(comp_rows)
@@ -194,32 +216,32 @@ def main():
                 twin = comp[(comp["window"] == "15y") & (comp["freq"] == f) & (comp["val_share"] == v)]
                 comp.loc[i, f"p_holm_{kind}"] = twin[f"p_holm_{kind}"].iloc[0]
         ref = comp[(comp["window"] == REFERENCE[0]) & (comp["freq"] == REFERENCE[1]) & (comp["val_share"] == REFERENCE[2])].iloc[0]
+        base = {"model_a": ma, "model_b": mb}
         for meas in MEASURES:
             kind = {"gross_sharpe": "gross", "net_sharpe": "net"}.get(meas)
-            summary_rows.append({"comparison": "reference setup (expanding, yearly, 30%)", "measure": meas,
-                                 "enet": ref[f"{meas}_enet"], "lgbm": ref[f"{meas}_lgbm"], "lgbm_minus_enet": ref[f"{meas}_diff"],
+            summary_rows.append({**base, "comparison": "reference setup (expanding, yearly, 30%)", "measure": meas,
+                                 "value_a": ref[f"{meas}_a"], "value_b": ref[f"{meas}_b"], "b_minus_a": ref[f"{meas}_diff"],
                                  "p_boot_lw": ref[f"p_boot_{kind}"] if kind else np.nan,
                                  "p_hac_lw": ref[f"p_hac_{kind}"] if kind else np.nan})
         for meas in MEASURES:
+            kind = {"gross_sharpe": "gross", "net_sharpe": "net"}.get(meas)
             for label, sub in (("all 24 setups", comp), ("21 distinct setups", comp[comp["distinct"]])):
-                summary_rows.append({"comparison": f"setup by setup: LightGBM wins, {label}", "measure": meas,
-                                     "n_setups": len(sub), "lgbm_wins": int((sub[f"{meas}_diff"] > 0).sum()),
-                                     "lgbm_wins_holm_5pct": int(((sub[f"{meas}_diff"] > 0)
-                                                                 & (sub.get(f"p_holm_{meas.split('_')[0]}", pd.Series(np.nan, sub.index)) < 0.05)).sum())
-                                     if meas in ("gross_sharpe", "net_sharpe") else np.nan,
-                                     "enet_wins_holm_5pct": int(((sub[f"{meas}_diff"] < 0)
-                                                                 & (sub.get(f"p_holm_{meas.split('_')[0]}", pd.Series(np.nan, sub.index)) < 0.05)).sum())
-                                     if meas in ("gross_sharpe", "net_sharpe") else np.nan})
+                sig = (sub[f"p_holm_{kind}"] < 0.05) if kind else None
+                summary_rows.append({**base, "comparison": f"setup by setup: model_b wins, {label}", "measure": meas,
+                                     "n_setups": len(sub), "b_wins": int((sub[f"{meas}_diff"] > 0).sum()),
+                                     "b_wins_holm_5pct": int(((sub[f"{meas}_diff"] > 0) & sig).sum()) if kind else np.nan,
+                                     "a_wins_holm_5pct": int(((sub[f"{meas}_diff"] < 0) & sig).sum()) if kind else np.nan})
             sub = comp[comp["distinct"]]
-            summary_rows.append({"comparison": "average over the 21 distinct setups", "measure": meas, "n_setups": len(sub),
-                                 "enet": sub[f"{meas}_enet"].mean(), "lgbm": sub[f"{meas}_lgbm"].mean(),
-                                 "lgbm_minus_enet": sub[f"{meas}_diff"].mean(),
-                                 "median_diff": sub[f"{meas}_diff"].median()})
-        comparison = pd.DataFrame(summary_rows)
+            summary_rows.append({**base, "comparison": "average over the 21 distinct setups", "measure": meas,
+                                 "n_setups": len(sub), "value_a": sub[f"{meas}_a"].mean(), "value_b": sub[f"{meas}_b"].mean(),
+                                 "b_minus_a": sub[f"{meas}_diff"].mean(), "median_diff": sub[f"{meas}_diff"].median()})
+        comp_tables.append(comp)
+        summary_tables.append(pd.DataFrame(summary_rows))
 
     tables = res / "tables"
+    tag = args.tag
     for name, table in (("09_main_effects", eff), ("09_interaction", inter)):
-        path = tables / f"{name}.csv"
+        path = tables / f"{name}{tag}.csv"
         ev.merge_rows(path, table, ["model"]).to_csv(path, index=False, float_format="%.6g")
     pd.set_option("display.width", 250)
     pd.set_option("display.max_rows", 500)
@@ -228,12 +250,14 @@ def main():
     print("\nYearly minus once, average over validation shares:")
     print(inter[inter["val_share"] == "average"].pivot_table(index="window", columns=["measure", "model"],
                                                             values="yearly_minus_once", sort=False).round(4).to_string())
-    if comp_rows:
-        comp.to_csv(tables / "09_model_comparison_setups.csv", index=False, float_format="%.6g")
-        comparison.to_csv(tables / "09_model_comparison.csv", index=False, float_format="%.6g")
-        print("\nLightGBM vs elastic net:")
+    if comp_tables:
+        comp, comparison = pd.concat(comp_tables, ignore_index=True), pd.concat(summary_tables, ignore_index=True)
+        for name, table in (("09_model_comparison_setups", comp), ("09_model_comparison", comparison)):
+            path = tables / f"{name}{tag}.csv"
+            ev.merge_rows(path, table, ["model_a", "model_b"]).to_csv(path, index=False, float_format="%.6g")
+        print("\nModel comparisons (b minus a):")
         print(comparison.round(4).to_string(index=False))
-    print(f"\nSaved {tables}/09_*.csv; done in {time.time() - t0:,.0f}s")
+    print(f"\nSaved {tables}/09_*{tag}.csv; done in {time.time() - t0:,.0f}s")
 
 
 if __name__ == "__main__":

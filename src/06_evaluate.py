@@ -119,6 +119,28 @@ def stem(model, window, freq, val):
 
 
 MODEL_ORDER = ["enet", "lgbm", "nn1", "nn2", "nn3"]
+NN_SIZES = ["nn1", "nn2", "nn3"]  # smallest first (ties go to the smaller network)
+# The supervisor may override the main NN size (CLAUDE.md); None applies the pre-committed rule.
+MAIN_NN_OVERRIDE = None
+
+
+def main_nn(results=ROOT / "results", verbose=False):
+    """The main neural-network size by the pre-committed rule (CLAUDE.md, 2026-12-02): the highest validation R^2 of
+    the chosen point at the December 1989 tuning of the reference setup (expanding, 30%), from 05_<nn>_tuning.csv;
+    ties go to the smaller network. Never chosen by test results."""
+    if MAIN_NN_OVERRIDE:
+        return MAIN_NN_OVERRIDE
+    scores = {}
+    for size in NN_SIZES:
+        t = pd.read_csv(Path(results) / "tables" / f"05_{size}_tuning.csv")
+        c = t[(t["window"] == REFERENCE[0]) & np.isclose(t["val_share"], REFERENCE[2]) & t["chosen"].astype(bool)]
+        check(len(c) == 1, f"{size}: no unique chosen point of the reference tuning in 05_{size}_tuning.csv")
+        scores[size] = float(c["val_r2"].iloc[0])
+    best = max(NN_SIZES, key=lambda s: (scores[s], -NN_SIZES.index(s)))
+    if verbose:
+        print("Main NN size (reference December 1989 validation R^2): "
+              + ", ".join(f"{s} {v:.4%}" for s, v in scores.items()) + f" -> {best}")
+    return best
 
 
 def merge_rows(path, new, key_cols):

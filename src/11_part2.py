@@ -1,7 +1,7 @@
 """Step 11: Part 2, the value of retraining (A vs C), from the saved yearly predictions (nothing is refit).
 
 Usage:
-    python src/11_part2.py [--models enet lgbm] [--windows expanding 5 10 15] [--val 0.30]
+    python src/11_part2.py [--models enet lgbm nn2] [--windows expanding 5 10 15] [--val 0.30]
                            [--panel data/panel.parquet] [--clean data/clean.parquet] [--results results] [--tag T]
 
 Each December b (b = test_start ... test_end - 1), for the yearly-retrained setup <window>, <val>:
@@ -82,7 +82,8 @@ def run_arm(p04, ev, sig, panel, panel_spread, clean_spread, keep_months):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--models", nargs="+", default=["enet", "lgbm"])
+    parser.add_argument("--models", nargs="+", default=None,
+                        help="default: enet, lgbm and the main NN size (06_evaluate.main_nn)")
     parser.add_argument("--windows", nargs="+", default=["expanding", "5", "10", "15"])
     parser.add_argument("--val", type=float, default=0.30)
     parser.add_argument("--panel", default=str(ROOT / "data" / "panel.parquet"))
@@ -93,6 +94,8 @@ def main():
     t0 = time.time()
     t, p04, ev = load_src("05_train"), load_src("04_portfolios"), load_src("06_evaluate")
     res = Path(args.results)
+    if args.models is None:
+        args.models = ["enet", "lgbm", ev.main_nn(res, verbose=True)]
     panel = p04.load_panel(args.panel, args.clean)
     panel_spread = panel[["id", "eom", "bidaskhl_21d_raw"]]
     clean_spread = pd.read_parquet(args.clean, columns=["id", "eom", "bidaskhl_21d"])

@@ -1,25 +1,27 @@
-"""Step 8 (diagnostic, not part of the protocol): LightGBM seed noise. The main results keep seed 42.
+"""Step 8 (diagnostic, not part of the protocol): seed noise of LightGBM or a neural network. The main results keep
+seed 42.
 
 Usage:
-    python src/08_seed_check.py fit --seed 43 [--panel data/panel.parquet] [--results results]
-                                    [--test-start 1990] [--test-end 2025] [--refit]
-    python src/08_seed_check.py compare --seeds 43 44 [--results results]
+    python src/08_seed_check.py fit [--model lgbm|nn1|nn2|nn3] --seed 43 [--panel data/panel.parquet]
+                                    [--results results] [--test-start 1990] [--test-end 2025] [--refit]
+    python src/08_seed_check.py compare [--model lgbm|nn2] --seeds 43 44 [--results results]
 
-fit: refits the main LightGBM setups (each window x validation share in <results>/tables/05_lgbm_summary.csv;
-once and yearly) with another seed (LightGBM's master seed: bagging rows), keeping each setup's tuned settings
-(n_trees included) for every build; nothing is re-tuned. Fitting and predicting use 05_train.py's own run_setup,
+fit: refits the model's main setups (each window x validation share in <results>/tables/05_<model>_summary.csv;
+once and yearly) with another seed (LightGBM: its master seed, bagging rows; neural network: the initial weights and
+the batch shuffles), keeping each setup's tuned settings (n_trees, or the NN's n_steps, included) for every build;
+nothing is re-tuned. Fitting and predicting use 05_train.py's own run_setup,
 manifests and evaluation, so only the seed differs. Each seed gets a self-contained results tree inside the
 ignored predictions folder (it holds PERMNOs):
-    <results>/predictions/robustness/lgbm_seed<N>/{predictions,models,portfolios,tables}/
-and 06_evaluate.py --model lgbm --results <that folder> evaluates it unchanged. With --seed 42 the predictions must
+    <results>/predictions/robustness/<model>_seed<N>/{predictions,models,portfolios,tables}/
+and 06_evaluate.py --model <model> --results <that folder> evaluates it unchanged. With --seed 42 the predictions must
 equal the main ones bit for bit (control; checked by compare, which stops if the seed-42 folder is missing, empty or
 does not hold every main predictions file).
 
-compare: seed 42 (the main results) against the others. Writes aggregates to <results>/tables/robustness/lgbm_seeds/:
+compare: seed 42 (the main results) against the others. Writes aggregates to <results>/tables/robustness/<model>_seeds/:
     setups.csv   per setup: R^2 (cross-sectional r2_cs, the main R^2, recomputed from each seed's predictions; and
                  Gu, Kelly & Xiu's oos_r2 from 05), gross and net Sharpe ratios and turnover (06) for each seed,
                  their range and sd
-    tests.csv    each tested difference (06_lgbm_sharpe_tests.csv, every missing-return version) for each seed: the
+    tests.csv    each tested difference (06_<model>_sharpe_tests.csv, every missing-return version) for each seed: the
                  Sharpe difference, bootstrap p, Holm p, significance at 5% (Holm), and whether it changes across seeds
     spread_vs_tests.csv  per test group and return kind: typical seed range of the tested difference against its size
     seed<N>/     copies of that seed's 05/06 tables
@@ -53,19 +55,19 @@ def check(ok, message):
         raise AssertionError(message)
 
 
-def seed_root(results, seed):
-    return Path(results) / "predictions" / "robustness" / f"lgbm_seed{seed}"
+def seed_root(results, seed, model="lgbm"):
+    return Path(results) / "predictions" / "robustness" / f"{model}_seed{seed}"
 
 
 def fit(args):
     t0 = time.time()
     t = load_src("05_train")
     t.SEED = args.seed  # module global read by run_setup, the manifest and the training-code hash
-    model = t.MODELS["lgbm"]()
-    out = seed_root(args.results, args.seed)
-    for sub in ("predictions/lgbm", "models/lgbm/diagnostic", "portfolios", "tables"):
+    model = t.MODELS[args.model]()
+    out = seed_root(args.results, args.seed, args.model)
+    for sub in (f"predictions/{args.model}", f"models/{args.model}/diagnostic", "portfolios", "tables"):
         (out / sub).mkdir(parents=True, exist_ok=True)
-    main = pd.read_csv(Path(args.results) / "tables" / "05_lgbm_summary.csv")
+    main = pd.read_csv(Path(args.results) / "tables" / f"05_{args.model}_summary.csv")
     main["val_share"] = main["val_share"].round(2)
 
     chars = [l.strip() for l in t.CHARS_153_FILE.read_text().splitlines() if l.strip() and not l.startswith("#")]
@@ -89,7 +91,7 @@ def fit(args):
             check(rows["settings"].nunique() == 1, f"settings differ between once and yearly for {window} {val}")
             settings = json.loads(rows["settings"].iloc[0])
             name = t.setup_name(window, val)
-            path = out / "predictions" / "lgbm" / f"{name}.parquet"
+            path = out / "predictions" / args.model / f"{name}.parquet"
             print(f"{name}: settings {settings}", flush=True)
             preds = t.load_or_fit(
                 path, t.expected_manifest(model, run, window, val, fixed_settings=settings), args.refit, run, data,
@@ -98,10 +100,10 @@ def fit(args):
             check((preds["seed"] == args.seed).all(), f"{name}: predictions carry another seed")
             constant = preds.groupby(["freq", "build_year"])["pred"].nunique().eq(1)
             for freq in ("once", "yearly"):
-                row = {"model": "lgbm", "seed": args.seed, "window": t.window_label(window), "val_share": val,
+                row = {"model": args.model, "seed": args.seed, "window": t.window_label(window), "val_share": val,
                        "freq": freq, "n_fits": 1 if freq == "once" else preds["build_year"].nunique(),
                        "settings": json.dumps(settings, sort_keys=True), "constant_fits": int(constant.loc[freq].sum())}
-                row.update(t.evaluate(p04, pf_panel, preds, target, "lgbm", name, freq, out))
+                row.update(t.evaluate(p04, pf_panel, preds, target, args.model, name, freq, out))
                 p = preds[(preds["freq"] == freq) & ((preds["age"] == 0) if freq == "yearly" else True)]
                 row["pred_sd"] = p["pred"].std()
                 row["pred_sd_cs"] = p.groupby("ret_month")["pred"].std().mean()
@@ -118,19 +120,19 @@ def fit(args):
             summary.loc[(summary["freq"] == "once") & (summary["val_share"] == val)
                         & summary["window"].isin(["15y", "expanding"]), "note"] += "15y = expanding (same Dec 1989 fit)"
     summary["near_constant_rule_failed"] = summary["constant_fits"] > 0
-    summary.to_csv(out / "tables" / "05_lgbm_summary.csv", index=False, float_format="%.6g")
+    summary.to_csv(out / "tables" / f"05_{args.model}_summary.csv", index=False, float_format="%.6g")
     if fit_log:
-        pd.DataFrame(fit_log).to_csv(out / "tables" / "05_lgbm_fits.csv", index=False, float_format="%.6g")
+        pd.DataFrame(fit_log).to_csv(out / "tables" / f"05_{args.model}_fits.csv", index=False, float_format="%.6g")
     print(summary[KEYS + ["oos_r2", "sharpe", "turnover", "distinct_min"]].to_string(index=False))
-    print(f"Saved {out}/tables/05_lgbm_summary.csv; done in {time.time() - t0:,.0f}s")
+    print(f"Saved {out}/tables/05_{args.model}_summary.csv; done in {time.time() - t0:,.0f}s")
 
 
-def control(results, seed=42):
+def control(results, model="lgbm", seed=42):
     """Seed-42 refit through this script against the main predictions: must be bit-identical. A missing, empty or
     partial control folder (its predictions files not exactly the main folder's) is an error, not a pass."""
-    root = seed_root(results, seed) / "predictions" / "lgbm"
-    main = Path(results) / "predictions" / "lgbm"
-    check(root.is_dir(), f"seed-42 control missing: {root} does not exist (run: 08_seed_check.py fit --seed 42)")
+    root = seed_root(results, seed, model) / "predictions" / model
+    main = Path(results) / "predictions" / model
+    check(root.is_dir(), f"seed-42 control missing: {root} does not exist (run: 08_seed_check.py fit --model {model} --seed 42)")
     have = sorted(f.name for f in root.glob("*.parquet"))
     want = sorted(f.name for f in main.glob("*.parquet"))
     check(len(have) > 0, f"seed-42 control empty: no predictions in {root}")
@@ -140,7 +142,7 @@ def control(results, seed=42):
     for f in sorted(root.glob("*.parquet")):
         keys = ["freq", "build_year", "age", "eom", "id"]
         a = pd.read_parquet(f).sort_values(keys, ignore_index=True)
-        b = pd.read_parquet(Path(results) / "predictions" / "lgbm" / f.name).sort_values(keys, ignore_index=True)
+        b = pd.read_parquet(main / f.name).sort_values(keys, ignore_index=True)
         n += 1
         same += int(len(a) == len(b) and a[keys].equals(b[keys]) and a["pred"].to_numpy().tobytes() == b["pred"].to_numpy().tobytes())
     return same, n
@@ -164,12 +166,13 @@ def r2_cs_by_setup(pred_dir, target, t):
 
 def compare(args):
     res = Path(args.results)
-    dest = res / "tables" / "robustness" / "lgbm_seeds"
+    mdl = args.model
+    dest = res / "tables" / "robustness" / f"{mdl}_seeds"
     dest.mkdir(parents=True, exist_ok=True)
     seeds = [42] + [s for s in args.seeds if s != 42]
-    tables = {42: res / "tables", **{s: seed_root(res, s) / "tables" for s in seeds[1:]}}
+    tables = {42: res / "tables", **{s: seed_root(res, s, mdl) / "tables" for s in seeds[1:]}}
 
-    ctl = control(res)
+    ctl = control(res, mdl)
     print(f"Control: seed 42 through 08 reproduces the main predictions bit for bit in {ctl[0]}/{ctl[1]} files")
     check(ctl[0] == ctl[1], "seed-42 control failed: 08's refit differs from the main predictions")
 
@@ -177,18 +180,18 @@ def compare(args):
     t = load_src("05_train")
     target = pd.read_parquet(args.panel, columns=["id", "eom", "ret_exc_lead1m"])
     target["eom"] = pd.to_datetime(target["eom"]).astype("datetime64[ns]")
-    pred_dirs = {42: res / "predictions" / "lgbm", **{s: seed_root(res, s) / "predictions" / "lgbm" for s in seeds[1:]}}
+    pred_dirs = {42: res / "predictions" / mdl, **{s: seed_root(res, s, mdl) / "predictions" / mdl for s in seeds[1:]}}
     rows = []
     for s in seeds:
-        s05 = pd.read_csv(tables[s] / "05_lgbm_summary.csv")[KEYS + ["oos_r2"]]
+        s05 = pd.read_csv(tables[s] / f"05_{mdl}_summary.csv")[KEYS + ["oos_r2"]]
         s05["val_share"] = s05["val_share"].round(2)
         s05 = s05.merge(r2_cs_by_setup(pred_dirs[s], target, t), on=KEYS, validate="1:1")
-        s06 = pd.read_csv(tables[s] / "06_lgbm_summary.csv")[KEYS + ["gross_sharpe", "net_sharpe", "turnover"]]
+        s06 = pd.read_csv(tables[s] / f"06_{mdl}_summary.csv")[KEYS + ["gross_sharpe", "net_sharpe", "turnover"]]
         for d in (s05, s06):
             d["val_share"] = d["val_share"].round(2)
         rows.append(s05.merge(s06, on=KEYS, validate="1:1").assign(seed=s))
         if s != 42:
-            for f in list(tables[s].glob("05_lgbm_*.csv")) + list(tables[s].glob("06_lgbm_*.csv")):
+            for f in list(tables[s].glob(f"05_{mdl}_*.csv")) + list(tables[s].glob(f"06_{mdl}_*.csv")):
                 (dest / f"seed{s}").mkdir(exist_ok=True)
                 shutil.copy2(f, dest / f"seed{s}" / f.name)
     long = pd.concat(rows, ignore_index=True)
@@ -207,7 +210,7 @@ def compare(args):
     # tests
     trows = []
     for s in seeds:
-        tt = pd.read_csv(tables[s] / "06_lgbm_sharpe_tests.csv")
+        tt = pd.read_csv(tables[s] / f"06_{mdl}_sharpe_tests.csv")
         tt[["a_val", "b_val"]] = tt[["a_val", "b_val"]].round(2)
         trows.append(tt[TEST_KEYS + ["duplicate", "diff", "p_boot", "p_holm"]].assign(seed=s))
     tl = pd.concat(trows, ignore_index=True)
@@ -258,6 +261,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="cmd", required=True)
     f = sub.add_parser("fit")
+    f.add_argument("--model", default="lgbm", help="lgbm or a neural network size (nn1, nn2, nn3)")
     f.add_argument("--seed", type=int, required=True)
     f.add_argument("--panel", default=str(ROOT / "data" / "panel.parquet"))
     f.add_argument("--clean", default=str(ROOT / "data" / "clean.parquet"))
@@ -266,6 +270,7 @@ def main():
     f.add_argument("--test-end", type=int, default=2025)
     f.add_argument("--refit", action="store_true")
     c = sub.add_parser("compare")
+    c.add_argument("--model", default="lgbm")
     c.add_argument("--seeds", type=int, nargs="+", required=True)
     c.add_argument("--results", default=str(ROOT / "results"))
     c.add_argument("--panel", default=str(ROOT / "data" / "panel.parquet"), help="targets for the cross-sectional R^2")

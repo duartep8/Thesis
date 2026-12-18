@@ -281,7 +281,8 @@ class NeuralNet:
     The size is a parameter: NeuralNet("nn1" | "nn2" | "nn3") picks hidden layers from SIZES (add a size there).
     Each hidden layer: Linear -> BatchNorm -> ReLU; then a linear output. Loss: mean squared error on the month-demeaned
     target plus L1 times the sum of |weights| of the linear layers. Adam; batches of about BATCH_SIZE rows (the rows are
-    shuffled each epoch by a seeded generator and split into near-equal batches). Settings: learning_rate, l1, n_epochs.
+    shuffled each epoch by a seeded generator and split into near-equal batches). Settings: learning_rate, l1, n_epochs
+    (the tuned best epoch, a record) and n_steps (the number of Adam steps every fit takes).
 
     The output layer is initialised at zero (decided 2026-12-02): the network starts at the constant prediction, and
     the hidden layers start learning once the output weights move away from zero.
@@ -293,8 +294,13 @@ class NeuralNet:
     Pre-committed edge rule (CLAUDE.md, 2026-12-02), applied once: if the chosen point's best epoch is 1, the whole grid
     is rerun with every learning rate times LR_FACTOR_ONE_EPOCH (1/10); if it reaches MAX_EPOCHS, times LR_FACTOR_AT_CAP
     (10); the rerun's best point by validation R^2 is chosen (near-constant rule first), and the tuning rows record the
-    trigger and the first pass. Refits use the training part only, with exactly n_epochs epochs and the same seed (so
-    the December tuning fit is reproduced exactly).
+    trigger and the first pass.
+
+    Fixed number of optimiser steps (pre-committed 2026-12-18, CLAUDE.md): n_steps = n_epochs x the batches per epoch of
+    the December 1989 training part (n_batches). Every fit (refits use the training part only, same seed) takes exactly
+    n_steps Adam steps whatever its sample size: epochs are reshuffled as in the tuning and the last one may be partial.
+    The December 1989 fit takes n_epochs full epochs, so it reproduces the tuning fit exactly. (Before 2026-12-18 every
+    fit took n_epochs epochs, so an expanding-window refit took more steps as its sample grew.)
     """
     SIZES = {"nn1": (32,), "nn2": (32, 16), "nn3": (32, 16, 8)}
     LEARNING_RATES = [0.001, 0.01]
@@ -329,11 +335,16 @@ class NeuralNet:
         layers.append(output)
         return torch.nn.Sequential(*layers)
 
-    def _train(self, X, y, learning_rate, l1, seed, epochs, X_va=None, val=None):
-        """Train for `epochs` epochs; with X_va and val, early stopping on val["r2"]. Returns (net, best epoch, best
-        validation R^2, validation predictions at the best epoch). A non-finite validation R^2 (NaN, e.g. diverged
-        weights) counts as worse than any finite one; if no epoch has a finite value, the best epoch is 0 (grid() skips
-        the point)."""
+    def n_batches(self, n_rows):
+        """Batches per epoch: the rows are split into ceil(n_rows / BATCH_SIZE) near-equal batches."""
+        return max(1, int(np.ceil(n_rows / self.BATCH_SIZE)))
+
+    def _train(self, X, y, learning_rate, l1, seed, epochs, X_va=None, val=None, steps=None):
+        """Train for `epochs` epochs, or, with `steps`, for exactly that many optimiser steps (epochs reshuffled as
+        usual, the last one possibly partial; no validation). With X_va and val, early stopping on val["r2"]. Returns
+        (net, best epoch, best validation R^2, validation predictions at the best epoch). A non-finite validation R^2
+        (NaN, e.g. diverged weights) counts as worse than any finite one; if no epoch has a finite value, the best epoch
+        is 0 (grid() skips the point)."""
         import copy
         torch = self._torch()
         net = self._network(torch, X.shape[1], seed)
@@ -342,15 +353,21 @@ class NeuralNet:
         gen = torch.Generator().manual_seed(seed)
         opt = torch.optim.Adam(net.parameters(), lr=learning_rate)
         weights = [m.weight for m in net if isinstance(m, torch.nn.Linear)]
-        n_batches = max(1, int(np.ceil(len(X) / self.BATCH_SIZE)))
+        n_batches = self.n_batches(len(X))
+        check(steps is None or (val is None and steps >= 1), "steps: a positive count, without early stopping")
         best = (-np.inf, 0, None, None)  # val R^2, epoch, state, validation predictions
-        for epoch in range(1, epochs + 1):
+        done = 0  # optimiser steps taken
+        n_epochs = epochs if steps is None else -(-steps // n_batches)  # epochs started (the last may be partial)
+        for epoch in range(1, n_epochs + 1):
             net.train()
             for idx in torch.tensor_split(torch.randperm(len(X), generator=gen), n_batches):
+                if steps is not None and done >= steps:
+                    break
                 opt.zero_grad()
                 loss = torch.nn.functional.mse_loss(net(Xt[idx]), yt[idx]) + l1 * sum(w.abs().sum() for w in weights)
                 loss.backward()
                 opt.step()
+                done += 1
             if val is not None:
                 f = self.predict(net, X_va)
                 r2 = val["r2"](f)
@@ -365,6 +382,7 @@ class NeuralNet:
             net.load_state_dict(best[2])
             net.eval()
             return net, best[1], best[0], best[3]
+        check(steps is None or done == steps, f"took {done} optimiser steps, expected {steps}")
         net.eval()
         return net, epochs, np.nan, None
 
@@ -405,6 +423,7 @@ class NeuralNet:
         Near-constant rule first (choose), then the epoch edge rule on the chosen point."""
         rows = self.grid(X_tr, y_tr, X_va, y_va, self.LEARNING_RATES, seed, val)
         best = self.choose_nn(rows)
+        nb = self.n_batches(len(X_tr))  # batches per epoch of this (the December 1989) training part
         rule = ""
         if best["n_epochs"] <= 1 or best["n_epochs"] >= self.MAX_EPOCHS:
             factor = self.LR_FACTOR_ONE_EPOCH if best["n_epochs"] <= 1 else self.LR_FACTOR_AT_CAP
@@ -419,9 +438,14 @@ class NeuralNet:
             best = self.choose_nn(rows)
         for r in rows:
             r["rule"] = rule
-        return {k: best[k] for k in ("learning_rate", "l1", "n_epochs")}, rows
+            r["n_steps"] = int(r["n_epochs"]) * nb
+        return {k: best[k] for k in ("learning_rate", "l1", "n_epochs", "n_steps")}, rows
 
     def fit(self, X, y, settings, seed):
+        """Exactly settings["n_steps"] optimiser steps; settings without n_steps (before 2026-12-18, e.g. the
+        12_nn_timing.py probe) train for n_epochs epochs."""
+        if "n_steps" in settings:
+            return self._train(X, y, settings["learning_rate"], settings["l1"], seed, None, steps=int(settings["n_steps"]))[0]
         return self._train(X, y, settings["learning_rate"], settings["l1"], seed, settings["n_epochs"])[0]
 
     def predict(self, model, X):
