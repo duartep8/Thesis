@@ -109,11 +109,22 @@ how training choices and retraining affect forecasts and portfolio performance.
   - Non-finite validation R² (2026-12-18, independent review; no result changes, none was ever NaN): an epoch with a
     NaN validation R² counts as worse than any finite one; a grid point with no finite value at any epoch is logged
     (`skipped` in `05_<nn>_tuning.csv`) and left out of the choice; if every point is skipped, 05 stops with an error.
-  - Seed 42 only for now (CLAUDE.md allows 1–2 seeds). Part 2 and the main-effects tables are not
-    extended to the NN until the author decides, after seeing the results.
-  - Full grid run 2026-12-02 for nn1, nn2 and nn3 (05/06/07 tables `*_nn{1,2,3}_*`; report
-    `data/reports/run_2026-12-02b.md`). Edge rule fired in 0/36 tunings, near-constant rule never
-    failed. Main size under the rule: nn2 (reference validation R² 1.134% vs nn3 1.110%, nn1 1.108%).
+  - Seed 42 for the main results (CLAUDE.md allows 1–2 seeds). The main size (nn2) is in Part 2 (11) and the
+    main-effects tables (09) since 2026-12-18 (the author's decision); nn1 and nn3 go to the `*_nn_appendix.csv`
+    tables. `06_evaluate.main_nn()` applies the size rule (override slot `MAIN_NN_OVERRIDE` for the supervisor).
+  - Full grid run 2026-12-02 for nn1, nn2 and nn3 (fixed n_epochs; archived in
+    `results/tables/archive/nn_v1_fixed_epochs/`; report `data/reports/run_2026-12-02b.md`). Edge rule fired in
+    0/36 tunings, near-constant rule never failed. Main size under the rule: nn2 (reference validation R² 1.134% vs
+    nn3 1.110%, nn1 1.108%).
+  - Rerun 2026-12-18 under the fixed number of optimiser steps (report `data/reports/run_2026-12-18.md`): tuning,
+    and so the main size (nn2), unchanged; once and rolling-window results bit-identical (their batch counts equal
+    December 1989's); only expanding yearly results changed. The rising prediction dispersion of later expanding
+    refits is gone for nn2/nn3, and their reference r2_cs is now positive.
+  - NN seed check (`08_seed_check.py --model nn2`, seeds 42/43/44, settings fixed; 2026-12-18): seed noise is large,
+    about 4–6 times LightGBM's. The median seed range of a tested Sharpe difference (gross: yearly vs once 0.30,
+    shares 0.31, vs reference 0.41) is as large as the median difference; every Holm-significant nn2 result holds
+    under one seed only; the reference gross Sharpe is 1.03/0.54/0.80. Single-seed NN setup differences are
+    therefore not interpreted (the author to decide on more seeds or a seed ensemble).
 - Part 2 (A vs C, value of retraining): for all three models, in the expanding,
   yearly-retrained setup, over return months 1991–2025. C = this December's refit on
   all data so far; A = last December's model, unchanged. No extra fits needed: each
@@ -157,9 +168,13 @@ how training choices and retraining affect forecasts and portfolio performance.
     multiple, the fixed-cost break-even in bp and the implied average half-spread.
   - Main effects and model comparison (`09_main_effects.py`, reads 05/06 outputs): the average
     paired change of one choice with the others fixed (15y-once = expanding-once counted as one
-    fit), the yearly − once difference per window, and LightGBM vs the elastic net (reference
-    setup with its Ledoit–Wolf test, wins setup by setup, averages over the 21 distinct setups).
-    No best setup is reported.
+    fit), the yearly − once difference per window, and model comparisons for each pair of enet, lgbm and
+    the main NN (reference setup with its Ledoit–Wolf test, wins setup by setup, averages over the 21
+    distinct setups); NN appendix tables with `--tag _nn_appendix`. No best setup is reported. No
+    marginal-means table (removed 2026-12-18: with 15y-once counted once, level means average over
+    different windows and do not match the paired effects).
+  - Scripts 07c, 09, 10 and 11 replace only the rows of the models (and 11: windows) they are run for
+    (`06_evaluate.merge_rows`); 08 compare stops if the seed-42 control is missing, empty or partial.
   - Validation-share diagnostic: `05_train.py --cross-fit` refits each share's
     training part with each other share's settings (diagnostic only, no reported setup
     changes), to separate the training-data effect from the tuning effect.
@@ -181,9 +196,9 @@ how training choices and retraining affect forecasts and portfolio performance.
   vs-reference differences otherwise are 4–7 times the seed range and never flip sign.
 
 ## Still open (do not assume)
-- Neural network: the supervisor may override the main-size rule (see the NN bullet above). Also
-  open (run_2026-12-02b.md): a second NN seed; the rising prediction dispersion of later yearly
-  refits (negative r2_cs with a good rank IC); extending Part 2 and 09 to the NN.
+- Neural network: the supervisor may override the main-size rule (see the NN bullet above). Open
+  (run_2026-12-18.md): what to do about the NN's large seed noise (e.g. average predictions over several seeds,
+  as Gu, Kelly & Xiu do with ensembles); the rule fixes seed 42 for now.
 - Optional: CRSP `MthRet` for the delisting months, to check the corrected returns value by
   value (the flag already decides which months were double counted).
 
