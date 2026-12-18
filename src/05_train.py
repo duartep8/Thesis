@@ -331,7 +331,9 @@ class NeuralNet:
 
     def _train(self, X, y, learning_rate, l1, seed, epochs, X_va=None, val=None):
         """Train for `epochs` epochs; with X_va and val, early stopping on val["r2"]. Returns (net, best epoch, best
-        validation R^2, validation predictions at the best epoch)."""
+        validation R^2, validation predictions at the best epoch). A non-finite validation R^2 (NaN, e.g. diverged
+        weights) counts as worse than any finite one; if no epoch has a finite value, the best epoch is 0 (grid() skips
+        the point)."""
         import copy
         torch = self._torch()
         net = self._network(torch, X.shape[1], seed)
@@ -352,11 +354,14 @@ class NeuralNet:
             if val is not None:
                 f = self.predict(net, X_va)
                 r2 = val["r2"](f)
-                if r2 > best[0]:
+                if np.isfinite(r2) and r2 > best[0]:
                     best = (r2, epoch, copy.deepcopy(net.state_dict()), f)
                 elif epoch - best[1] >= self.PATIENCE:
                     break
         if val is not None:
+            if best[2] is None:  # no finite validation R^2 at any epoch
+                net.eval()
+                return net, 0, np.nan, None
             net.load_state_dict(best[2])
             net.eval()
             return net, best[1], best[0], best[3]
@@ -364,20 +369,42 @@ class NeuralNet:
         return net, epochs, np.nan, None
 
     def grid(self, X_tr, y_tr, X_va, y_va, learning_rates, seed, val):
+        """Every grid point; a point whose validation R^2 is never finite is kept in the log with `skipped` set and
+        left out of the choice (choose_nn)."""
         rows = []
         for lr in learning_rates:
             for l1 in self.L1_PENALTIES:
                 net, n_epochs, r2, f = self._train(X_tr, y_tr, lr, l1, seed, self.MAX_EPOCHS, X_va, val)
+                if f is None:
+                    print(f"  WARNING: {self.name} grid point learning_rate {lr:g}, l1 {l1:g}: validation R^2 never "
+                          "finite; skipped", flush=True)
+                    rows.append({"learning_rate": lr, "l1": l1, "n_epochs": 0, "val_r2": np.nan, "min_distinct": 0,
+                                 "at_cap": False, "n_nonzero": self.n_nonzero(net),
+                                 "skipped": "validation R^2 never finite"})
+                    continue
                 rows.append({"learning_rate": lr, "l1": l1, "n_epochs": n_epochs, "val_r2": val["r2"](f),
                              "min_distinct": val["min_distinct"](f), "at_cap": n_epochs >= self.MAX_EPOCHS,
-                             "n_nonzero": self.n_nonzero(net)})
+                             "n_nonzero": self.n_nonzero(net), "skipped": ""})
         return rows
+
+    def choose_nn(self, rows):
+        """choose() over the points not skipped; skipped points are marked not chosen and not passing."""
+        live = [r for r in rows if not r["skipped"]]
+        if not live:
+            raise AssertionError(f"{self.name}: no grid point has a finite validation R^2 at any epoch "
+                                 f"({len(rows)} points, all skipped); nothing to choose")
+        best = choose(live)
+        for r in rows:
+            if r["skipped"]:
+                r.update({"passes_near_constant": False, "chosen": False,
+                          "near_constant_rule_failed": live[0]["near_constant_rule_failed"]})
+        return best
 
     def tune(self, X_tr, y_tr, X_va, y_va, seed, val):
         """y_tr, y_va: month-demeaned targets; val: validation_scorer (R^2 as reported, distinct values).
         Near-constant rule first (choose), then the epoch edge rule on the chosen point."""
         rows = self.grid(X_tr, y_tr, X_va, y_va, self.LEARNING_RATES, seed, val)
-        best = choose(rows)
+        best = self.choose_nn(rows)
         rule = ""
         if best["n_epochs"] <= 1 or best["n_epochs"] >= self.MAX_EPOCHS:
             factor = self.LR_FACTOR_ONE_EPOCH if best["n_epochs"] <= 1 else self.LR_FACTOR_AT_CAP
@@ -389,7 +416,7 @@ class NeuralNet:
             rows = self.grid(X_tr, y_tr, X_va, y_va, lrs, seed, val)
             for r in rows:
                 r["first_pass"] = first
-            best = choose(rows)
+            best = self.choose_nn(rows)
         for r in rows:
             r["rule"] = rule
         return {k: best[k] for k in ("learning_rate", "l1", "n_epochs")}, rows

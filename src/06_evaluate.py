@@ -118,6 +118,28 @@ def stem(model, window, freq, val):
     return f"{model}_{window}_val{round(val * 100)}_{freq}"
 
 
+MODEL_ORDER = ["enet", "lgbm", "nn1", "nn2", "nn3"]
+
+
+def merge_rows(path, new, key_cols):
+    """Write `new` to the CSV at `path`, keeping the rows of an existing table whose key (key_cols) is not recomputed,
+    so a partial run (e.g. --models lgbm) does not drop the other models' rows. Rows are ordered by model (MODEL_ORDER)
+    when there is a model column, the order within a model as computed."""
+    path = Path(path)
+    out = new
+    if path.exists():
+        old = pd.read_csv(path)
+        if set(key_cols) <= set(old.columns):
+            done = set(map(tuple, new[key_cols].astype(str).to_numpy()))
+            keep = ~old[key_cols].astype(str).apply(tuple, axis=1).isin(done)
+            out = pd.concat([old[keep], new], ignore_index=True)
+    order_col = next((c for c in ("model", "model_b") if c in out.columns), None)
+    if order_col is not None:
+        rank = out[order_col].map({m: i for i, m in enumerate(MODEL_ORDER)}).fillna(len(MODEL_ORDER))
+        out = out.iloc[np.argsort(rank.to_numpy(), kind="stable")].reset_index(drop=True)
+    return out
+
+
 # ---------------------------------------------------------------- Fama-French factors
 
 def download_ff(ff_dir):

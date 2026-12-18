@@ -92,6 +92,9 @@ how training choices and retraining affect forecasts and portfolio performance.
       NN is the size with the highest validation R² at the December 1989 tuning of the reference
       setup (expanding, yearly, 30%; the chosen point after the edge rule), ties to the smaller
       network. Never chosen by test results. The supervisor may still override this.
+  - Non-finite validation R² (2026-12-18, independent review; no result changes, none was ever NaN): an epoch with a
+    NaN validation R² counts as worse than any finite one; a grid point with no finite value at any epoch is logged
+    (`skipped` in `05_<nn>_tuning.csv`) and left out of the choice; if every point is skipped, 05 stops with an error.
   - Seed 42 only for now (CLAUDE.md allows 1–2 seeds). Part 2 and the main-effects tables are not
     extended to the NN until the author decides, after seeing the results.
   - Full grid run 2026-12-02 for nn1, nn2 and nn3 (05/06/07 tables `*_nn{1,2,3}_*`; report

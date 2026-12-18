@@ -12,7 +12,7 @@ cost per month is bp x sum |trade|, computed with 06's spread_cost and a constan
 Also: the fixed cost at which the net mean is zero (break-even, in bp per unit traded = gross mean / mean traded) and
 the implied average half-spread of 06's costs (mean spread cost / mean traded, in bp).
 Reads <results>/portfolios/<model>_<setup>_{holdings,net}.parquet and 06_<model>_summary.csv; writes
-<results>/tables/10_fixed_costs.csv (aggregates only).
+<results>/tables/10_fixed_costs.csv (aggregates only; a run with --models replaces only those models' rows).
 """
 
 import argparse
@@ -89,7 +89,7 @@ def main():
                            "15y = expanding (same Dec 1989 fit)", "")
     out["cost_measure"] = "fixed one-way bp per unit traded; spread_*: bidaskhl_21d half-spread, an upper bound on costs"
     path = res / "tables" / "10_fixed_costs.csv"
-    out.to_csv(path, index=False, float_format="%.6g")
+    ev.merge_rows(path, out, ["model"]).to_csv(path, index=False, float_format="%.6g")  # other models' rows kept
     pd.set_option("display.width", 250)
     cols = (["model", "window", "freq", "val_share", "gross_sharpe", "spread_net_sharpe"]
             + [f"net_sharpe_{bp:g}bp" for bp in args.bp] + ["spread_breakeven_k", "fixed_breakeven_bp", "implied_half_spread_bp"])

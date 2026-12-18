@@ -7,6 +7,12 @@ Reads only saved outputs: <results>/tables/05_<model>_summary.csv (r2_cs, the ma
 06_<model>_summary.csv (gross and net Sharpe ratios), 06_<model>_sharpe_tests.csv, and the monthly gross and net
 long-short returns in <results>/portfolios/<model>_<setup>_net.parquet (for the Ledoit-Wolf tests). Nothing is refit,
 nothing is ranked, and no best setup is picked: every number is an average or a count over the whole grid.
+A run with --models replaces only those models' rows in the tables; the others are kept.
+
+No table of marginal means (removed 2026-12-18, independent review): with 15y-once = expanding-once counted once, the
+levels of a choice average over different sets of windows (once: 3 distinct windows, yearly: 4), so differences of
+marginal means do not match the paired effects, and no single weighting matches all of them. The paired effects below
+are the measure; 09_interaction.csv shows the yearly and once levels per window.
 
 15y-once and expanding-once are the same December 1989 fit. They count as one fit: a paired comparison whose two
 setups are the same fits as another pair's (e.g. 15y once 25% vs 30% and expanding once 25% vs 30%) counts once, and
@@ -16,7 +22,6 @@ Outputs (aggregates only, in <results>/tables/):
   09_main_effects.csv     per model, measure and step of one choice (once -> yearly; 5y -> 10y -> 15y -> expanding;
                           25% -> 30% -> 35%), with the other choices held fixed: n distinct pairs, mean, median, sd,
                           min, max and the number of positive changes
-  09_marginal_means.csv   per model, measure, choice and level: the mean over the distinct setups at that level
   09_interaction.csv      yearly minus once for each window x validation share and the average per window, with 06's
                           yearly-vs-once p-values (bootstrap and Holm)
   09_model_comparison_setups.csv  LightGBM minus elastic net per setup, with Ledoit-Wolf tests (gross and net;
@@ -112,8 +117,8 @@ def main():
     distinct = [s for s in setups if canon(s) == s]
     check(len(distinct) == 21, "expected 21 distinct fits")
 
-    # main effects and marginal means
-    eff, marg = [], []
+    # main effects
+    eff = []
     for model in args.models:
         d = data[model]
         for choice, label, pairs in steps():
@@ -124,14 +129,7 @@ def main():
                             "identical_pairs_left_out": n_ident, "mean": diff.mean(), "median": np.median(diff),
                             "sd": diff.std(ddof=1) if len(diff) > 1 else np.nan, "min": diff.min(), "max": diff.max(),
                             "n_positive": int((diff > 0).sum())})
-        for choice, idx, levels in (("frequency", 1, FREQS), ("window", 0, WINDOWS), ("val_share", 2, SHARES)):
-            for lev in levels:
-                sel = [s for s in setups if s[idx] == lev]
-                sel = list(dict.fromkeys(canon(s) for s in sel))  # each fit once within the level
-                for meas in MEASURES:
-                    marg.append({"model": model, "choice": choice, "level": lev, "measure": meas,
-                                 "n_setups": len(sel), "mean": np.mean([d[s][meas] for s in sel])})
-    eff, marg = pd.DataFrame(eff), pd.DataFrame(marg)
+    eff = pd.DataFrame(eff)
 
     # window x frequency interaction: yearly - once
     inter = []
@@ -220,9 +218,9 @@ def main():
         comparison = pd.DataFrame(summary_rows)
 
     tables = res / "tables"
-    eff.to_csv(tables / "09_main_effects.csv", index=False, float_format="%.6g")
-    marg.to_csv(tables / "09_marginal_means.csv", index=False, float_format="%.6g")
-    inter.to_csv(tables / "09_interaction.csv", index=False, float_format="%.6g")
+    for name, table in (("09_main_effects", eff), ("09_interaction", inter)):
+        path = tables / f"{name}.csv"
+        ev.merge_rows(path, table, ["model"]).to_csv(path, index=False, float_format="%.6g")
     pd.set_option("display.width", 250)
     pd.set_option("display.max_rows", 500)
     print("Main effects (mean paired change; distinct pairs):")

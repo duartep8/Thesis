@@ -1,3 +1,6 @@
+# pip install -r requirements.txt
+# torch's CPU-only wheel (2.14.1+cpu) is not on PyPI; it comes from PyTorch's index:
+--extra-index-url https://download.pytorch.org/whl/cpu
 duckdb==2.0.0
 pandas==3.1.0
 pyarrow==26.0.0
@@ -8,6 +11,7 @@ statsmodels==0.15.0
 matplotlib==3.11.2
 lightgbm==4.7.0
 threadpoolctl==3.7.0
-# neural network (05_train.py nn1/nn2/nn3), CPU-only wheel:
-#   pip install torch==2.14.1 --index-url https://download.pytorch.org/whl/cpu
+# neural network (05_train.py nn1/nn2/nn3), CPU-only wheel from the index above
 torch==2.14.1+cpu
+# Excel workbook of the strategy tables (13_strategy_tables.py)
+openpyxl==3.1.5

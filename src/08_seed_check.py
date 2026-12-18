@@ -12,7 +12,8 @@ manifests and evaluation, so only the seed differs. Each seed gets a self-contai
 ignored predictions folder (it holds PERMNOs):
     <results>/predictions/robustness/lgbm_seed<N>/{predictions,models,portfolios,tables}/
 and 06_evaluate.py --model lgbm --results <that folder> evaluates it unchanged. With --seed 42 the predictions must
-equal the main ones bit for bit (control; checked by compare).
+equal the main ones bit for bit (control; checked by compare, which stops if the seed-42 folder is missing, empty or
+does not hold every main predictions file).
 
 compare: seed 42 (the main results) against the others. Writes aggregates to <results>/tables/robustness/lgbm_seeds/:
     setups.csv   per setup: R^2 (cross-sectional r2_cs, the main R^2, recomputed from each seed's predictions; and
@@ -125,10 +126,16 @@ def fit(args):
 
 
 def control(results, seed=42):
-    """Seed-42 refit through this script against the main predictions: must be bit-identical."""
+    """Seed-42 refit through this script against the main predictions: must be bit-identical. A missing, empty or
+    partial control folder (its predictions files not exactly the main folder's) is an error, not a pass."""
     root = seed_root(results, seed) / "predictions" / "lgbm"
-    if not root.exists():
-        return None
+    main = Path(results) / "predictions" / "lgbm"
+    check(root.is_dir(), f"seed-42 control missing: {root} does not exist (run: 08_seed_check.py fit --seed 42)")
+    have = sorted(f.name for f in root.glob("*.parquet"))
+    want = sorted(f.name for f in main.glob("*.parquet"))
+    check(len(have) > 0, f"seed-42 control empty: no predictions in {root}")
+    check(have == want, f"seed-42 control partial: {len(have)} files, the main folder has {len(want)} "
+          f"(missing {sorted(set(want) - set(have))[:5]}, extra {sorted(set(have) - set(want))[:5]})")
     same, n = 0, 0
     for f in sorted(root.glob("*.parquet")):
         keys = ["freq", "build_year", "age", "eom", "id"]
@@ -163,9 +170,8 @@ def compare(args):
     tables = {42: res / "tables", **{s: seed_root(res, s) / "tables" for s in seeds[1:]}}
 
     ctl = control(res)
-    if ctl is not None:
-        print(f"Control: seed 42 through 08 reproduces the main predictions bit for bit in {ctl[0]}/{ctl[1]} files")
-        check(ctl[0] == ctl[1], "seed-42 control failed: 08's refit differs from the main predictions")
+    print(f"Control: seed 42 through 08 reproduces the main predictions bit for bit in {ctl[0]}/{ctl[1]} files")
+    check(ctl[0] == ctl[1], "seed-42 control failed: 08's refit differs from the main predictions")
 
     # per setup
     t = load_src("05_train")

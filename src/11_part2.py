@@ -2,7 +2,7 @@
 
 Usage:
     python src/11_part2.py [--models enet lgbm] [--windows expanding 5 10 15] [--val 0.30]
-                           [--panel data/panel.parquet] [--clean data/clean.parquet] [--results results]
+                           [--panel data/panel.parquet] [--clean data/clean.parquet] [--results results] [--tag T]
 
 Each December b (b = test_start ... test_end - 1), for the yearly-retrained setup <window>, <val>:
   A = the model built in December b-1, unchanged (yearly predictions with age 1, build_year b-1)
@@ -28,6 +28,8 @@ Summary (11_part2_summary.csv): per measure, the mean of A, of C and of C - A ov
 t-statistic on the yearly differences (NW_LAGS = floor(4 (T/100)^(2/9)) = 3 for 35 years); and a Ledoit-Wolf test
 (06: bootstrap and HAC p-values) on the monthly returns of C against A, gross, net and net under the cash start, with
 Holm across the windows within each model and return kind (an addition).
+Tables: <results>/tables/11_part2_{yearly,summary}<tag>.csv (main: enet, lgbm and the main NN size; --tag _nn_appendix
+for the other NN sizes). A run replaces only the rows of its models and windows; the others are kept.
 """
 
 import argparse
@@ -86,6 +88,7 @@ def main():
     parser.add_argument("--panel", default=str(ROOT / "data" / "panel.parquet"))
     parser.add_argument("--clean", default=str(ROOT / "data" / "clean.parquet"))
     parser.add_argument("--results", default=str(ROOT / "results"))
+    parser.add_argument("--tag", default="", help="table name suffix, e.g. _nn_appendix for the NN sizes other than the main one")
     args = parser.parse_args()
     t0 = time.time()
     t, p04, ev = load_src("05_train"), load_src("04_portfolios"), load_src("06_evaluate")
@@ -203,14 +206,23 @@ def main():
                          "measure": label, "months": len(ra), "sharpe_A": ann_sharpe(ra), "sharpe_C": ann_sharpe(rc),
                          "sharpe_C_minus_A": ann_sharpe(rc) - ann_sharpe(ra), "p_boot": lw["p_boot"], "p_hac": lw["p_hac"]})
     summary = pd.DataFrame(rows)
-    lw_rows = summary["test"] == "Ledoit-Wolf, monthly C vs A"
-    summary["p_holm_windows"] = np.nan
-    for _, idx in summary[lw_rows].groupby(["model", "measure"]).groups.items():
-        summary.loc[idx, "p_holm_windows"] = multipletests(summary.loc[idx, "p_boot"], method="holm")[1]
     summary["start_portfolio"] = "main: the retrained strategy's end-November portfolio (A's own)"
     tables = res / "tables"
-    yearly.to_csv(tables / "11_part2_yearly.csv", index=False, float_format="%.6g")
-    summary.to_csv(tables / "11_part2_summary.csv", index=False, float_format="%.6g")
+    # a partial run (some models or windows) replaces only its own rows; Holm across the windows is then recomputed
+    # over every window in the merged table
+    keys = ["model", "window"]
+    yearly = ev.merge_rows(tables / f"11_part2_yearly{args.tag}.csv", yearly, keys)
+    summary = ev.merge_rows(tables / f"11_part2_summary{args.tag}.csv", summary, keys)
+    lw_rows = summary["test"] == "Ledoit-Wolf, monthly C vs A"
+    if "p_holm_windows" not in summary:
+        summary["p_holm_windows"] = np.nan
+    # recomputed for this run's models only (kept models keep their values, computed from unrounded p-values)
+    for _, idx in summary[lw_rows & summary["model"].isin(args.models)].groupby(["model", "measure"]).groups.items():
+        summary.loc[idx, "p_holm_windows"] = multipletests(summary.loc[idx, "p_boot"], method="holm")[1]
+    yearly.to_csv(tables / f"11_part2_yearly{args.tag}.csv", index=False, float_format="%.6g")
+    summary.to_csv(tables / f"11_part2_summary{args.tag}.csv", index=False, float_format="%.6g")
+    summary = summary[summary["model"].isin(args.models)]  # print this run's models only
+    lw_rows = summary["test"] == "Ledoit-Wolf, monthly C vs A"
     pd.set_option("display.width", 250)
     pd.set_option("display.max_rows", 500)
     y = summary[summary["test"] == "yearly C - A"]
@@ -223,7 +235,7 @@ def main():
     print("\nA vs C agreement (mean over years):")
     print(summary[summary["test"] == "yearly A vs C"].pivot_table(index="measure", columns=["model", "window"],
                                                                   values="level", sort=False).round(3).to_string())
-    print(f"\nSaved {tables}/11_part2_{{yearly,summary}}.csv; done in {time.time() - t0:,.0f}s")
+    print(f"\nSaved {tables}/11_part2_{{yearly,summary}}{args.tag}.csv; done in {time.time() - t0:,.0f}s")
 
 
 if __name__ == "__main__":

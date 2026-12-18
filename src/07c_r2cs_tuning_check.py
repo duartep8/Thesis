@@ -18,10 +18,12 @@ tree-count edge rule are the same under both. The near-constant rule does not us
 
 This script checks it empirically with 05's own tune(), at the first build (December test_start - 1), for every
 distinct tuning window of each model: once with 05's scorer and once with the cross-sectional scorer (LightGBM's
-early stopping follows the scorer passed). Per tuning it records whether the chosen settings (n_trees and the
-edge-rule trigger included) are identical, whether the grid points have the same n_trees and the same order, the
+early stopping follows the scorer passed; the neural network's too). Per tuning it records whether the chosen settings
+(n_trees or n_epochs and the edge-rule trigger included) are identical, whether the grid points (keyed by every grid
+setting, GRID_SETTINGS) have the same early-stopping count (n_trees or n_epochs) and the same order, the
 largest violation of the affine identity over the grid points, and whether the choice matches 05's summary.
-Writes <results>/tables/07c_r2cs_tuning_check.csv (aggregates only).
+Writes <results>/tables/07c_r2cs_tuning_check.csv (aggregates only; a run with --models replaces only those models'
+rows). The column same_n_trees_all_points holds the comparison of the early-stopping count (n_trees or n_epochs).
 
 --r2-table: no tuning; writes <results>/tables/r2_cs_vs_gkx.csv from the 05 summaries (after 05 has added r2_cs):
 per model and setup, the cross-sectional R^2 (main) next to Gu, Kelly & Xiu's (secondary) and their difference.
@@ -47,8 +49,19 @@ def load_src(name):
     return module
 
 
+# every setting that identifies a grid point, for any model (enet: l1_ratio, alpha; lgbm: learning_rate, num_leaves,
+# min_child_samples; nn: learning_rate, l1)
+GRID_SETTINGS = ("l1_ratio", "alpha", "learning_rate", "num_leaves", "min_child_samples", "l1")
+# the early-stopping count of a grid point (lgbm: trees, nn: epochs; enet has none)
+STOP_COUNTS = ("n_trees", "n_epochs")
+
+
 def grid_key(r):
-    return tuple((k, r[k]) for k in ("l1_ratio", "alpha", "learning_rate", "num_leaves", "min_child_samples") if k in r)
+    return tuple((k, r[k]) for k in GRID_SETTINGS if k in r)
+
+
+def stop_count(r):
+    return tuple(r.get(k) for k in STOP_COUNTS)
 
 
 def r2_table(args):
@@ -62,7 +75,7 @@ def r2_table(args):
         rows.append(s)
     out = pd.concat(rows, ignore_index=True)
     path = Path(args.results) / "tables" / "r2_cs_vs_gkx.csv"
-    out.to_csv(path, index=False, float_format="%.6g")
+    load_src("06_evaluate").merge_rows(path, out, ["model"]).to_csv(path, index=False, float_format="%.6g")
     pd.set_option("display.width", 200)
     print(out.drop(columns="note").to_string(index=False, float_format=lambda x: f"{x:.5f}"))
     print(f"Saved {path}")
@@ -116,7 +129,8 @@ def main():
                     syy, sdd = float(np.sum(yv ** 2)), float(np.sum(d ** 2))
                     by_c = {grid_key(r): r for r in rows_c}
                     same_points = len(rows_g) == len(rows_c) and all(grid_key(r) in by_c for r in rows_g)
-                    same_trees = same_points and all(r.get("n_trees") == by_c[grid_key(r)].get("n_trees") for r in rows_g)
+                    same_points = same_points and len(by_c) == len(rows_c)  # grid keys identify every point
+                    same_trees = same_points and all(stop_count(r) == stop_count(by_c[grid_key(r)]) for r in rows_g)
                     gap = max(abs(r["val_r2"] - (1 - ((1 - by_c[grid_key(r)]["val_r2"]) * sdd + K) / syy))
                               for r in rows_g) if same_points else np.nan
                     order = lambda rows: [grid_key(r) for r in sorted(rows, key=lambda r: -r["val_r2"])]
@@ -142,7 +156,8 @@ def main():
                 out_rows.append({"model": name, "window": t.window_label(window), "val_share": val, "build_year": b, **r})
     out = pd.DataFrame(out_rows)
     path = Path(args.results) / "tables" / "07c_r2cs_tuning_check.csv"
-    out.to_csv(path, index=False, float_format="%.10g")
+    # other models' rows are kept (a run with --models replaces only those models' rows)
+    load_src("06_evaluate").merge_rows(path, out, ["model"]).to_csv(path, index=False, float_format="%.10g")
     ok = (out["same_settings"] & out["same_order"] & out["same_n_trees_all_points"] & out["same_rule"]
           & (out["max_affine_gap"] < 1e-10)).all()
     pd.set_option("display.width", 250)
