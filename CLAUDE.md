@@ -182,6 +182,9 @@ how training choices and retraining affect forecasts and portfolio performance.
     bootstrap as 06's, the robustness p, which matters: the χ² test over-rejects with 20 highly correlated series);
     pairwise NW(6) t on the monthly difference, Holm within each family (06's three Sharpe families plus adjacent
     windows, which has no Sharpe-ratio counterpart in 06); all 210 pairs with Holm as an appendix table.
+  - Factor-adjusted differences (`15_alpha_diff_tests.py`, 2026-12-18): for 14's pairs, each monthly difference
+    regressed on FF5+Mom (NW(6)): alpha of the difference with t, p and Holm per family, the six loadings, R²; joint
+    NW Wald test that the 21 strategies' alphas are equal (alpha influence functions, χ²(20); no bootstrap yet).
   - Scripts 07c, 09, 10 and 11 replace only the rows of the models (and 11: windows) they are run for
     (`06_evaluate.merge_rows`); 08 compare stops if the seed-42 control is missing, empty or partial.
   - Validation-share diagnostic: `05_train.py --cross-fit` refits each share's
