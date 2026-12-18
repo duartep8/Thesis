@@ -75,8 +75,22 @@ how training choices and retraining affect forecasts and portfolio performance.
   linear output; MSE on the demeaned target + L1 on the weights; Adam, batches of ~10,000 rows,
   seed 42, PyTorch 2.14.1 CPU, deterministic, 8 threads. Grid: learning rate {0.001, 0.01} ×
   L1 {1e-5, 1e-4, 1e-3}; early stopping on the validation R² (patience 5, at most 100 epochs);
-  near-constant rule first; best epoch = n_epochs, fixed after December 1989; refits on the
-  training part with exactly n_epochs.
+  near-constant rule first; best epoch = n_epochs; settings fixed after December 1989; refits on the
+  training part with exactly n_steps optimiser steps (below; until 2026-12-18: exactly n_epochs).
+  - Fixed number of optimiser steps (the author's decision, pre-committed 2026-12-18 before any run under it;
+    independent review of d2b77b6): a fixed n_epochs does not fix training, because the steps per epoch grow with
+    the training set (batches of ~10,000 rows), so an expanding-window refit in 2024 took about 3× the Adam steps of
+    the December 1989 model; that mixed "more data" with "more optimisation" in yearly vs once and in Part 2.
+    - The December 1989 tuning is unchanged (early stopping per epoch, edge rule, near-constant rule).
+    - n_steps = best epoch × batches per epoch of the December 1989 training part (ceil(rows / 10,000)); it is saved
+      in the settings next to n_epochs (kept as a record).
+    - Every fit, December 1989 included, trains for exactly n_steps Adam steps, whatever the sample size: epochs
+      are reshuffled as before (seeded) and split into ~10,000-row batches; the last epoch may be partial. The
+      December 1989 fit is therefore unchanged (so are all trained-once results), mirroring LightGBM's fixed trees.
+    - The main-size rule is unchanged (December 1989 validation R² of the reference setup); since tuning does
+      not change, it must again choose nn2.
+    - The full nn1/nn2/nn3 grid is rerun under it; the old results are archived in
+      `results/tables/archive/nn_v1_fixed_epochs/` for comparison.
   - Decisions of 2026-12-02 (the author's), pre-committed before any full-panel NN run:
     - The output layer is initialised at zero (the network starts at the constant prediction).
       With default initialisation the initial prediction dispersion swamped the return scale,
