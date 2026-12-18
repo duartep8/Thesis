@@ -1,0 +1,3 @@
+model,table,returns,strategies,months,df,wald,p_chi2,p_boot,boot_blocks,cond_restricted_cov,mean_min_ann,mean_max_ann,mean_avg_ann
+nn1,appendix,gross,21,432,20,89.497,9.07571e-11,0.00139972,86,441.2,0.0550643,0.153077,0.112905
+nn1,appendix,net,21,432,20,66.1532,7.63499e-07,0.0175965,86,449.549,-0.0305443,0.0542357,0.0179325

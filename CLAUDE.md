@@ -177,6 +177,11 @@ how training choices and retraining affect forecasts and portfolio performance.
     expanding-once marked), gross and net annualised mean (×12), volatility (×√12), Sharpe, FF5+Mom alpha (×12) with
     NW(6) t and p, turnover (buys + sells, both sides). CSV and booktabs LaTeX per model (`13_<model>_strategies`),
     and `13_strategies.xlsx` (a sheet per model, main first, NN1/NN3 appendix, Notes) for the supervisor.
+  - Mean-return tests (`14_mean_tests.py`, 2026-12-18; reads 06 outputs), gross and net per model: joint Wald
+    test that the 21 distinct strategies' means are equal (NW(6) covariance, χ²(20); studentized circular block
+    bootstrap as 06's, the robustness p, which matters: the χ² test over-rejects with 20 highly correlated series);
+    pairwise NW(6) t on the monthly difference, Holm within each family (06's three Sharpe families plus adjacent
+    windows, which has no Sharpe-ratio counterpart in 06); all 210 pairs with Holm as an appendix table.
   - Scripts 07c, 09, 10 and 11 replace only the rows of the models (and 11: windows) they are run for
     (`06_evaluate.merge_rows`); 08 compare stops if the seed-42 control is missing, empty or partial.
   - Validation-share diagnostic: `05_train.py --cross-fit` refits each share's
