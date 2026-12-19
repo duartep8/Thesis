@@ -5,6 +5,8 @@ Usage:
     python src/08_seed_check.py fit [--model lgbm|nn1|nn2|nn3] --seed 43 [--panel data/panel.parquet]
                                     [--results results] [--test-start 1990] [--test-end 2025] [--refit]
     python src/08_seed_check.py compare [--model lgbm|nn2] --seeds 43 44 [--results results]
+    python src/08_seed_check.py halves --model nn2 [--panel data/panel.parquet] [--results results] [--refit]
+    python src/08_seed_check.py compare-halves --model nn2 [--results results]
 
 fit: refits the model's main setups (each window x validation share in <results>/tables/05_<model>_summary.csv;
 once and yearly) with another seed (LightGBM: its master seed, bagging rows; neural network: the initial weights and
@@ -25,6 +27,27 @@ compare: seed 42 (the main results) against the others. Writes aggregates to <re
                  Sharpe difference, bootstrap p, Holm p, significance at 5% (Holm), and whether it changes across seeds
     spread_vs_tests.csv  per test group and return kind: typical seed range of the tested difference against its size
     seed<N>/     copies of that seed's 05/06 tables
+
+Neural networks are 10-member ensembles since 2026-12-19 (05_train.NeuralNet.N_MEMBERS): fit --seed N then refits the
+ensemble of seeds N .. N + 9. The NN noise check of the ensemble (pre-committed 2026-12-19) is halves / compare-halves:
+
+halves: two disjoint 5-member ensembles per setup, members 0-4 (seeds 42-46) and 5-9 (seeds 47-51), averaged from the
+main run's saved members (<results>/models/<model>/<setup>_<build>.pt); nothing is trained. Predictions go through
+05_train.run_setup itself (c, demeaning within the month, frames, coverage checks), so only the member set differs;
+each half gets a results tree <results>/predictions/robustness/<model>_members<first seed>-<last seed>/ like a seed
+folder, for 06_evaluate.py and 14_mean_tests.py (--results <tree>). Checks: the 10 members through this path equal
+the main predictions of the reference setup bit for bit, and the mean of the two halves equals the main predictions
+of every setup (float32 rounding).
+compare-halves: per setup and per tested difference (06's Sharpe-ratio tests, 14's mean-return tests, baseline
+missing returns, distinct tests), the two halves against each other and against the 10-member ensemble, written to
+<results>/tables/robustness/<model>_ensemble_halves/:
+    setups.csv        r2_cs, gross and net Sharpe ratios of each half and of the ensemble; the gap between the halves
+    sharpe_tests.csv  each Sharpe-ratio test: difference and Holm p in each half and in the ensemble
+    mean_tests.csv    each mean-return test (14), the same
+    spread.csv        per test family and return kind: median |difference| (ensemble), median and largest gap between
+                      the halves, the implied seed-noise sd of the 10-member ensemble (rms gap / 2: two independent
+                      5-member means differ with variance 2 s^2 / 5, a 10-member mean has variance s^2 / 10), sign
+                      changes, tests Holm-significant in the ensemble and in both halves with the same sign (hold)
 """
 
 import argparse
@@ -59,12 +82,43 @@ def seed_root(results, seed, model="lgbm"):
     return Path(results) / "predictions" / "robustness" / f"{model}_seed{seed}"
 
 
-def fit(args):
+class SavedMembers:
+    """A NeuralNet stand-in for 05_train.run_setup that trains nothing: fit() returns a handle, save() (called by
+    run_setup with <setup>_<build> before predicting) loads members `members` of that fit's saved ensemble from
+    `model_dir`, predict() averages them with NeuralNet.predict."""
+
+    def __init__(self, nn, members, model_dir):
+        self.nn, self.members, self.model_dir, self.name = nn, list(members), Path(model_dir), nn.name
+
+    def fit(self, X, y, settings, seed):
+        return {}
+
+    def save(self, handle, path, chars):
+        torch = self.nn._torch()
+        states = torch.load(self.model_dir / f"{path.name}.pt")
+        check(isinstance(states, list) and len(states) == self.nn.N_MEMBERS,
+              f"{path.name}.pt: not a {self.nn.N_MEMBERS}-member ensemble")
+        nets = []
+        for k in self.members:
+            net = self.nn._network(torch, len(chars), 0)  # the architecture; the weights are loaded
+            net.load_state_dict(states[k])
+            net.eval()
+            nets.append(net)
+        handle["nets"] = nets
+
+    def predict(self, handle, X):
+        return self.nn.predict(handle["nets"], X)
+
+    def n_nonzero(self, handle):
+        return self.nn.n_nonzero(handle["nets"])
+
+
+def build_tree(args, t, model, out, label, extra=None, nn=None):
+    """Refit (or, for SavedMembers, re-average) the main setups of args.model with their tuned settings into the results
+    tree `out` (predictions with manifests, portfolios, 05 summary and fit log), as 05 does. extra: added to the fixed
+    settings (recorded in the manifest and the predictions); nn: the NeuralNet behind a SavedMembers."""
     t0 = time.time()
-    t = load_src("05_train")
-    t.SEED = args.seed  # module global read by run_setup, the manifest and the training-code hash
-    model = t.MODELS[args.model]()
-    out = seed_root(args.results, args.seed, args.model)
+    base = nn or model
     for sub in (f"predictions/{args.model}", f"models/{args.model}/diagnostic", "portfolios", "tables"):
         (out / sub).mkdir(parents=True, exist_ok=True)
     main = pd.read_csv(Path(args.results) / "tables" / f"05_{args.model}_summary.csv")
@@ -75,9 +129,9 @@ def fit(args):
     target = df[["id", "eom", "ret_exc_lead1m"]]
     commit, dirty = t.git_version()
     run = {"test_start": args.test_start, "test_end": args.test_end, "panel_sha256": t.file_sha256(args.panel),
-           "chars": chars, "code_sha256": t.training_code_sha256(model), "git_commit": commit, "git_dirty": dirty,
+           "chars": chars, "code_sha256": t.training_code_sha256(base), "git_commit": commit, "git_dirty": dirty,
            "panel": str(args.panel)}
-    print(f"Seed {args.seed}: panel {len(df):,} rows; training code sha256 {run['code_sha256'][:12]}...; out {out}")
+    print(f"{args.model} {label}: panel {len(df):,} rows; training code sha256 {run['code_sha256'][:12]}...; out {out}")
 
     p04 = t.load_src("04_portfolios")
     pf_panel = p04.load_panel(args.panel, args.clean)
@@ -89,18 +143,18 @@ def fit(args):
             if rows.empty:
                 continue
             check(rows["settings"].nunique() == 1, f"settings differ between once and yearly for {window} {val}")
-            settings = json.loads(rows["settings"].iloc[0])
+            settings = json.loads(rows["settings"].iloc[0]) | (extra or {})
             name = t.setup_name(window, val)
             path = out / "predictions" / args.model / f"{name}.parquet"
             print(f"{name}: settings {settings}", flush=True)
             preds = t.load_or_fit(
-                path, t.expected_manifest(model, run, window, val, fixed_settings=settings), args.refit, run, data,
+                path, t.expected_manifest(base, run, window, val, fixed_settings=settings), args.refit, run, data,
                 lambda: t.run_setup(model, data, window, val, builds, args.test_end, out, cache, fit_log, [],
                                     fixed_settings=settings))
-            check((preds["seed"] == args.seed).all(), f"{name}: predictions carry another seed")
+            check((preds["seed"] == t.SEED).all(), f"{name}: predictions carry another seed")
             constant = preds.groupby(["freq", "build_year"])["pred"].nunique().eq(1)
             for freq in ("once", "yearly"):
-                row = {"model": args.model, "seed": args.seed, "window": t.window_label(window), "val_share": val,
+                row = {"model": args.model, "seed": label, "window": t.window_label(window), "val_share": val,
                        "freq": freq, "n_fits": 1 if freq == "once" else preds["build_year"].nunique(),
                        "settings": json.dumps(settings, sort_keys=True), "constant_fits": int(constant.loc[freq].sum())}
                 row.update(t.evaluate(p04, pf_panel, preds, target, args.model, name, freq, out))
@@ -123,8 +177,149 @@ def fit(args):
     summary.to_csv(out / "tables" / f"05_{args.model}_summary.csv", index=False, float_format="%.6g")
     if fit_log:
         pd.DataFrame(fit_log).to_csv(out / "tables" / f"05_{args.model}_fits.csv", index=False, float_format="%.6g")
-    print(summary[KEYS + ["oos_r2", "sharpe", "turnover", "distinct_min"]].to_string(index=False))
+    print(summary[KEYS + ["r2_cs", "oos_r2", "sharpe", "turnover", "distinct_min"]].to_string(index=False))
     print(f"Saved {out}/tables/05_{args.model}_summary.csv; done in {time.time() - t0:,.0f}s")
+    return data
+
+
+def fit(args):
+    t = load_src("05_train")
+    t.SEED = args.seed  # module global read by run_setup, the manifest and the training-code hash
+    model = t.MODELS[args.model]()
+    build_tree(args, t, model, seed_root(args.results, args.seed, args.model), args.seed)
+
+
+HALVES = [range(0, 5), range(5, 10)]  # member indices: seeds SEED + 0..4 and SEED + 5..9
+
+
+def half_root(results, model, members, seed=42):
+    return Path(results) / "predictions" / "robustness" / f"{model}_members{seed + members[0]}-{seed + members[-1]}"
+
+
+def halves(args):
+    t = load_src("05_train")
+    nn = t.MODELS[args.model]()
+    check(isinstance(nn, t.NeuralNet), "halves: neural networks only")
+    check(t.SEED == 42 and nn.N_MEMBERS == 10, "halves: written for the 10-member ensemble of seeds 42-51")
+    model_dir = Path(args.results) / "models" / args.model
+    main_dir = Path(args.results) / "predictions" / args.model
+    keys = ["freq", "build_year", "age", "eom", "id"]
+    half_preds = []
+    for members in HALVES:
+        seeds = [t.SEED + k for k in members]
+        out = half_root(args.results, args.model, members)
+        data = build_tree(args, t, SavedMembers(nn, members, model_dir), out, f"members {seeds[0]}-{seeds[-1]}",
+                          extra={"members": seeds}, nn=nn)
+        half_preds.append(out / "predictions" / args.model)
+    # checks: the two halves average to the main predictions; all 10 members through this path = main, bit for bit
+    worst = 0.0
+    for f in sorted(main_dir.glob("*.parquet")):
+        m = pd.read_parquet(f).sort_values(keys, ignore_index=True)
+        a, b = (pd.read_parquet(d / f.name).sort_values(keys, ignore_index=True) for d in half_preds)
+        check(m[keys].equals(a[keys]) and m[keys].equals(b[keys]), f"{f.name}: rows differ between the halves and main")
+        gap = np.abs((a["pred"].to_numpy(np.float64) + b["pred"].to_numpy(np.float64)) / 2 - m["pred"].to_numpy(np.float64))
+        worst = max(worst, float(gap.max()))
+    check(worst < 1e-7, f"mean of the halves differs from the main predictions by up to {worst:.2e}")
+    print(f"Check: mean of the two halves = main predictions in every setup (largest gap {worst:.1e}, float32 rounding)")
+    main = pd.read_csv(Path(args.results) / "tables" / f"05_{args.model}_summary.csv")
+    ref = main[(main["window"] == "expanding") & np.isclose(main["val_share"], 0.30)]
+    settings = json.loads(ref["settings"].iloc[0])
+    full = t.run_setup(SavedMembers(nn, range(nn.N_MEMBERS), model_dir), data, "expanding", 0.30,
+                       list(range(args.test_start - 1, args.test_end)), args.test_end,
+                       half_root(args.results, args.model, HALVES[0]), {}, [], [], fixed_settings=settings)
+    full = full.sort_values(keys, ignore_index=True)
+    m = pd.read_parquet(main_dir / "expanding_val30.parquet").sort_values(keys, ignore_index=True)
+    norm = lambda d: [pd.to_datetime(d[c]).astype("datetime64[ns]").to_numpy() if c == "eom" else d[c].to_numpy(np.int64)
+                      if c != "freq" else d[c].to_numpy() for c in keys]  # in memory vs parquet: dtypes differ
+    same = (len(full) == len(m) and all(np.array_equal(x, y) for x, y in zip(norm(full), norm(m)))
+            and full["pred"].to_numpy().tobytes() == m["pred"].to_numpy().tobytes())
+    check(same, "the 10 saved members do not reproduce the main expanding_val30 predictions bit for bit")
+    print("Check: the 10 saved members through 05's run_setup reproduce the main expanding_val30 predictions bit for bit")
+
+
+def compare_halves(args):
+    res, mdl = Path(args.results), args.model
+    dest = res / "tables" / "robustness" / f"{mdl}_ensemble_halves"
+    dest.mkdir(parents=True, exist_ok=True)
+    trees = {"A": half_root(res, mdl, HALVES[0]) / "tables", "B": half_root(res, mdl, HALVES[1]) / "tables",
+             "full": res / "tables"}
+    labels = {"A": "members 42-46", "B": "members 47-51", "full": "10 members"}
+    print(f"{mdl}: half A = {labels['A']}, half B = {labels['B']}, full = the 10-member ensemble (main results)")
+    t = load_src("05_train")
+    target = pd.read_parquet(args.panel, columns=["id", "eom", "ret_exc_lead1m"])
+    target["eom"] = pd.to_datetime(target["eom"]).astype("datetime64[ns]")
+    pred_dirs = {"A": half_root(res, mdl, HALVES[0]) / "predictions" / mdl,
+                 "B": half_root(res, mdl, HALVES[1]) / "predictions" / mdl, "full": res / "predictions" / mdl}
+
+    # per setup
+    parts = []
+    for k, tab in trees.items():
+        r2 = r2_cs_by_setup(pred_dirs[k], target, t)
+        s06 = pd.read_csv(tab / f"06_{mdl}_summary.csv")[KEYS + ["gross_sharpe", "net_sharpe"]]
+        s06["val_share"] = s06["val_share"].round(2)
+        parts.append(r2.merge(s06, on=KEYS, validate="1:1").set_index(KEYS).add_suffix(f"_{k}"))
+    setups = pd.concat(parts, axis=1).reset_index()
+    for m in ("r2_cs", "gross_sharpe", "net_sharpe"):
+        setups[f"{m}_gap"] = setups[f"{m}_A"] - setups[f"{m}_B"]
+    setups.to_csv(dest / "setups.csv", index=False, float_format="%.6g")
+
+    def tests_table(fname, keys, dcol, pcol, filt):
+        frames = []
+        for k, tab in trees.items():
+            d = filt(pd.read_csv(tab / fname))
+            for c in ("a_val", "b_val"):
+                d[c] = d[c].round(2)
+            frames.append(d.set_index(keys))
+        common = frames[0].index.intersection(frames[1].index).intersection(frames[2].index)
+        out = frames[2].loc[common, ["identical", "duplicate"]].copy()
+        for k, d in zip(trees, frames):
+            out[f"diff_{k}"] = d.loc[common, dcol]
+            out[f"p_holm_{k}"] = d.loc[common, pcol]
+        out["gap"] = out["diff_A"] - out["diff_B"]
+        sig = {k: out[f"p_holm_{k}"] < 0.05 for k in trees}
+        same_sign = (np.sign(out["diff_A"]) == np.sign(out["diff_full"])) & (np.sign(out["diff_B"]) == np.sign(out["diff_full"]))
+        out["sign_change_halves"] = np.sign(out["diff_A"]) != np.sign(out["diff_B"])
+        out["sig_full"] = sig["full"]
+        out["holds_in_both_halves"] = sig["full"] & sig["A"] & sig["B"] & same_sign
+        return out.reset_index()
+
+    sharpe = tests_table(f"06_{mdl}_sharpe_tests.csv", ["group", "returns", "a_window", "a_freq", "a_val", "b_window",
+                                                        "b_freq", "b_val"], "diff", "p_holm",
+                         lambda d: d[d["missing_version"] == "baseline"].drop(columns=["missing_version"]))
+    sharpe = sharpe.rename(columns={"group": "family"})
+    mean = tests_table(f"14_{mdl}_pairs.csv", ["family", "returns", "a_window", "a_freq", "a_val", "b_window", "b_freq",
+                                               "b_val"], "mean_diff_ann", "p_holm", lambda d: d)
+    sharpe.to_csv(dest / "sharpe_tests.csv", index=False, float_format="%.6g")
+    mean.to_csv(dest / "mean_tests.csv", index=False, float_format="%.6g")
+
+    rows = []
+    for kind, tt in (("sharpe", sharpe), ("mean_ann", mean)):
+        live = tt[~tt["identical"].astype(bool) & ~tt["duplicate"].astype(bool)]
+        for (fam, ret), g in live.groupby(["family", "returns"]):
+            rows.append({"measure": kind, "family": fam, "returns": ret, "tests": len(g),
+                         "median_abs_diff_full": g["diff_full"].abs().median(),
+                         "median_abs_gap_halves": g["gap"].abs().median(), "max_abs_gap_halves": g["gap"].abs().max(),
+                         "implied_sd_full": float(np.sqrt((g["gap"] ** 2).mean()) / 2),
+                         "sign_changes_halves": int(g["sign_change_halves"].sum()),
+                         "sig_holm_full": int(g["sig_full"].sum()), "sig_holm_A": int((g["p_holm_A"] < .05).sum()),
+                         "sig_holm_B": int((g["p_holm_B"] < .05).sum()),
+                         "hold_in_both_halves": int(g["holds_in_both_halves"].sum())})
+    spread = pd.DataFrame(rows)
+    spread.to_csv(dest / "spread.csv", index=False, float_format="%.6g")
+
+    pd.set_option("display.width", 250)
+    print("\nPer setup, gap between the halves (A - B):")
+    print(setups[KEYS + ["r2_cs_gap", "gross_sharpe_gap", "net_sharpe_gap"]].round(4).to_string(index=False))
+    print("\nTested differences (distinct tests): ensemble size of the difference against the gap between the halves")
+    print(spread.round(3).to_string(index=False))
+    for kind, tt in (("Sharpe-ratio", sharpe), ("mean-return", mean)):
+        sig = tt[tt["sig_full"] & ~tt["duplicate"].astype(bool)]
+        print(f"\n{kind} tests Holm-significant in the 10-member ensemble ({len(sig)}); hold = also in both halves, same sign:")
+        if len(sig):
+            print(sig[["family", "returns", "a_window", "a_freq", "a_val", "b_window", "b_freq", "b_val", "diff_full",
+                       "p_holm_full", "diff_A", "p_holm_A", "diff_B", "p_holm_B", "holds_in_both_halves"]]
+                  .round(4).to_string(index=False))
+    print(f"\nSaved {dest}/setups.csv, sharpe_tests.csv, mean_tests.csv, spread.csv")
 
 
 def control(results, model="lgbm", seed=42):
@@ -214,6 +409,8 @@ def compare(args):
         tt[["a_val", "b_val"]] = tt[["a_val", "b_val"]].round(2)
         trows.append(tt[TEST_KEYS + ["duplicate", "diff", "p_boot", "p_holm"]].assign(seed=s))
     tl = pd.concat(trows, ignore_index=True)
+    common = set.intersection(*(set(tl.loc[tl["seed"] == s, "group"]) for s in seeds))
+    tl = tl[tl["group"].isin(common)]  # a test family added to 06 later (e.g. adjacent windows) may be missing
     check(tl.groupby(TEST_KEYS).size().eq(len(seeds)).all(), "tests differ between seeds")
     tw = tl.pivot_table(index=TEST_KEYS, columns="seed", values=["diff", "p_boot", "p_holm"])
     tests = pd.DataFrame(index=tw.index)
@@ -274,8 +471,20 @@ def main():
     c.add_argument("--seeds", type=int, nargs="+", required=True)
     c.add_argument("--results", default=str(ROOT / "results"))
     c.add_argument("--panel", default=str(ROOT / "data" / "panel.parquet"), help="targets for the cross-sectional R^2")
+    h = sub.add_parser("halves")
+    h.add_argument("--model", required=True, help="a neural network size (nn1, nn2, nn3)")
+    h.add_argument("--panel", default=str(ROOT / "data" / "panel.parquet"))
+    h.add_argument("--clean", default=str(ROOT / "data" / "clean.parquet"))
+    h.add_argument("--results", default=str(ROOT / "results"))
+    h.add_argument("--test-start", type=int, default=1990)
+    h.add_argument("--test-end", type=int, default=2025)
+    h.add_argument("--refit", action="store_true")
+    ch = sub.add_parser("compare-halves")
+    ch.add_argument("--model", required=True)
+    ch.add_argument("--results", default=str(ROOT / "results"))
+    ch.add_argument("--panel", default=str(ROOT / "data" / "panel.parquet"), help="targets for the cross-sectional R^2")
     args = parser.parse_args()
-    fit(args) if args.cmd == "fit" else compare(args)
+    {"fit": fit, "compare": compare, "halves": halves, "compare-halves": compare_halves}[args.cmd](args)
 
 
 if __name__ == "__main__":

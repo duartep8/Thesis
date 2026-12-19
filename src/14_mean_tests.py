@@ -255,7 +255,13 @@ def self_check(frames, canon):
 
 
 def table_role(model, ev, res):
-    return "main" if model in ("enet", "lgbm", ev.main_nn(res)) else "appendix"
+    """main (enet, lgbm, the main NN size) or appendix; in a diagnostic results tree without every NN size's fit log
+    (e.g. 08_seed_check.py's sub-ensembles) the role is not defined: "diagnostic"."""
+    if model in ("enet", "lgbm"):
+        return "main"
+    if not ev.has_main_nn_tables(res):
+        return "diagnostic"
+    return "main" if model == ev.main_nn(res) else "appendix"
 
 
 def main():

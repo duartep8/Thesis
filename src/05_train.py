@@ -22,7 +22,7 @@ first fit and kept for its later refits. Fits with identical data and settings a
 once (e.g. the 15-year and expanding windows in December 1989).
 
 Each model class has tune(), fit(), predict() and save() (models: enet, lgbm, and the neural network
-nn1/nn2/nn3, sizes in NeuralNet.SIZES; all three are run, see CLAUDE.md for the main size). Outputs (an existing predictions file is not refit, only evaluated):
+nn1/nn2/nn3, sizes in NeuralNet.SIZES, each a 10-member ensemble of seeds 42-51 since 2026-12-19; all three are run, see CLAUDE.md for the main size). Outputs (an existing predictions file is not refit, only evaluated):
   results/predictions/<model>/<window>_val<share>.parquet  both frequencies, ages 0 and 1
   results/predictions/<model>/<window>_val<share>.manifest.json  its provenance
   results/models/<model>/<window>_val<share>_<build year>.*
@@ -301,6 +301,13 @@ class NeuralNet:
     n_steps Adam steps whatever its sample size: epochs are reshuffled as in the tuning and the last one may be partial.
     The December 1989 fit takes n_epochs full epochs, so it reproduces the tuning fit exactly. (Before 2026-12-18 every
     fit took n_epochs epochs, so an expanding-window refit took more steps as its sample grew.)
+
+    Ensemble (pre-committed 2026-12-19, CLAUDE.md): every fit trains N_MEMBERS networks, member k with seed `seed` + k
+    (initial weights and batch shuffles; seeds 42-51 in the main run), each with the tuned settings and n_steps; the
+    fitted model is the list of members and predict() averages their outputs (in member order). The tuning is
+    unchanged (one network, seed 42), so member 0 of the December 1989 fit is the tuned network. save() writes the
+    members' state dicts as one list (<setup>_<build>.pt), so sub-ensembles can be formed later without refitting
+    (08_seed_check.py halves).
     """
     SIZES = {"nn1": (32,), "nn2": (32, 16), "nn3": (32, 16, 8)}
     LEARNING_RATES = [0.001, 0.01]
@@ -309,6 +316,7 @@ class NeuralNet:
     MAX_EPOCHS, PATIENCE = 100, 5
     LR_FACTOR_ONE_EPOCH, LR_FACTOR_AT_CAP = 0.1, 10
     ZERO_INIT_OUTPUT = True
+    N_MEMBERS = 10  # ensemble members per fit (seeds seed .. seed + 9)
     NUM_THREADS = 8  # deterministic results at a fixed thread count
     PREDICT_CHUNK = 200_000
 
@@ -442,13 +450,18 @@ class NeuralNet:
         return {k: best[k] for k in ("learning_rate", "l1", "n_epochs", "n_steps")}, rows
 
     def fit(self, X, y, settings, seed):
-        """Exactly settings["n_steps"] optimiser steps; settings without n_steps (before 2026-12-18, e.g. the
-        12_nn_timing.py probe) train for n_epochs epochs."""
+        """The ensemble: N_MEMBERS networks (seeds seed .. seed + N_MEMBERS - 1), each exactly settings["n_steps"]
+        optimiser steps; returns the list of members. Settings without n_steps (before 2026-12-18, e.g. the
+        12_nn_timing.py probe) train one network for n_epochs epochs."""
         if "n_steps" in settings:
-            return self._train(X, y, settings["learning_rate"], settings["l1"], seed, None, steps=int(settings["n_steps"]))[0]
+            return [self._train(X, y, settings["learning_rate"], settings["l1"], seed + k, None,
+                                steps=int(settings["n_steps"]))[0] for k in range(self.N_MEMBERS)]
         return self._train(X, y, settings["learning_rate"], settings["l1"], seed, settings["n_epochs"])[0]
 
     def predict(self, model, X):
+        """One network's output, or for an ensemble (a list of networks) the mean of the members' outputs."""
+        if isinstance(model, list):
+            return np.mean(np.stack([self.predict(m, X) for m in model]), axis=0)
         torch = self._torch()
         model.eval()
         out = []
@@ -459,12 +472,17 @@ class NeuralNet:
         return np.concatenate(out)
 
     def n_nonzero(self, model):
-        """Characteristics with a nonzero first-layer weight (with an L1 penalty and Adam, usually all)."""
-        return int((model[0].weight.detach().abs().sum(0) > 0).sum())
+        """Characteristics with a nonzero first-layer weight (with an L1 penalty and Adam, usually all; an ensemble:
+        in any member)."""
+        members = model if isinstance(model, list) else [model]
+        used = sum(m[0].weight.detach().abs().sum(0) for m in members)
+        return int((used > 0).sum())
 
     def save(self, model, path, chars):
+        """An ensemble: the list of the members' state dicts, in member order; one network: its state dict."""
         import torch
-        torch.save(model.state_dict(), path.with_suffix(".pt"))
+        state = [m.state_dict() for m in model] if isinstance(model, list) else model.state_dict()
+        torch.save(state, path.with_suffix(".pt"))
 
 
 MODELS = {"enet": ElasticNet, "lgbm": LightGBM,

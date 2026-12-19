@@ -165,7 +165,7 @@ PCT = {"val_share", "gross_mean_ann", "gross_vol_ann", "gross_alpha_ann", "net_m
        "net_alpha_ann", "turnover"}
 
 
-def workbook(tables, path):
+def workbook(tables, path, main_nn):
     from openpyxl.styles import Alignment, Font
     from openpyxl.utils import get_column_letter
     with pd.ExcelWriter(path, engine="openpyxl") as xw:
@@ -201,9 +201,11 @@ def workbook(tables, path):
             COST_NOTE,
             "15y-once and expanding-once are the same December 1989 fit (identical returns), marked in the Note column.",
             "Reference setup (fixed in advance as the main design): expanding window, retrained yearly, 30% validation.",
-            "Main tables: elastic net, LightGBM and the main neural network (NN2, chosen by the pre-committed rule: "
-            "highest December 1989 validation R2 of the reference setup); NN1 and NN3 are appendix tables.",
-            "Neural networks: refits train for a fixed number of optimiser steps (pre-committed 2026-12-18).",
+            f"Main tables: elastic net, LightGBM and the main neural network ({SHEET[main_nn]}, chosen by the "
+            "pre-committed rule: highest December 1989 validation R2 of the reference setup's ensemble); the other "
+            "sizes are appendix tables.",
+            "Neural networks: each prediction is the average of a 10-member ensemble (seeds 42-51, pre-committed "
+            "2026-12-19); every member trains for a fixed number of optimiser steps (pre-committed 2026-12-18).",
         ]
         pd.DataFrame({"Notes": notes}).to_excel(xw, sheet_name="Notes", index=False)
         xw.sheets["Notes"].column_dimensions["A"].width = 130
@@ -242,7 +244,7 @@ def main():
             t = pd.read_csv(f, keep_default_na=False, na_values=[""])
             t["same_fit"] = t["same_fit"].astype(str).eq("True")
             book[model] = (t, "main" if model in ("enet", "lgbm", main_nn) else "appendix")
-    workbook(book, res / "tables" / "13_strategies.xlsx")
+    workbook(book, res / "tables" / "13_strategies.xlsx", main_nn)
     print(f"\nSaved {res}/tables/13_<model>_strategies.{{csv,tex}} and 13_strategies.xlsx; done in {time.time() - t0:,.0f}s")
 
 

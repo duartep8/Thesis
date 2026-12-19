@@ -4,7 +4,7 @@ Usage:
     python src/09_main_effects.py [--models enet lgbm nn2] [--results results]
     python src/09_main_effects.py --models nn1 nn3 --compare-with enet lgbm --tag _nn_appendix
 
-Main tables: the elastic net, LightGBM and the main NN size (06_evaluate.main_nn: the pre-committed rule, nn2). The
+Main tables: the elastic net, LightGBM and the main NN size (06_evaluate.main_nn: the pre-committed rule, applied to the 10-member ensemble). The
 other NN sizes go to the appendix tables (--tag _nn_appendix), compared with the elastic net and LightGBM.
 
 Reads only saved outputs: <results>/tables/05_<model>_summary.csv (r2_cs, the main R^2, and oos_r2, Gu, Kelly & Xiu's),
@@ -161,7 +161,9 @@ def main():
                     if kind:
                         t = tests[(tests["returns"] == kind) & (tests["a_window"] == w) & (tests["a_val"] == v)]
                         check(len(t) == 1, f"{model} {w} {v}: no unique yearly-vs-once test")
-                        check(abs(t["diff"].iloc[0] - (y - o)) < 1e-5, f"{model} {w} {v}: 06 difference differs")  # %.6g tables
+                        # 06's tables hold 6 significant digits: relative rounding error <= 5e-6 in each value
+                        check(abs(t["diff"].iloc[0] - (y - o)) <= 1e-5 * (abs(y) + abs(o) + abs(y - o)) + 1e-12,
+                              f"{model} {w} {v}: 06 difference differs")
                         row.update({"p_boot": t["p_boot"].iloc[0], "p_holm": t["p_holm"].iloc[0]})
                     inter.append(row)
                     diffs.append(y - o)
