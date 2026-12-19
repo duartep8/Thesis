@@ -15,35 +15,35 @@ enet,lgbm,average over the 21 distinct setups,r2_cs,-0.000900057,-0.000912527,-1
 enet,lgbm,"setup by setup: model_b wins, all 24 setups",r2_gkx,,,,,,24,14,,,
 enet,lgbm,"setup by setup: model_b wins, 21 distinct setups",r2_gkx,,,,,,21,12,,,
 enet,lgbm,average over the 21 distinct setups,r2_gkx,0.00273453,0.0027266,-7.92952e-06,,,21,,,,0.00023608
-enet,nn2,"reference setup (expanding, yearly, 30%)",gross_sharpe,0.663084,1.02615,0.363066,0.0127974,0.00461732,,,,,
-enet,nn2,"reference setup (expanding, yearly, 30%)",net_sharpe,0.0683208,0.428784,0.360463,0.0129974,0.00415216,,,,,
-enet,nn2,"reference setup (expanding, yearly, 30%)",r2_cs,0.000760605,0.00138125,0.000620645,,,,,,,
-enet,nn2,"reference setup (expanding, yearly, 30%)",r2_gkx,0.00512012,0.00561789,0.00049777,,,,,,,
-enet,nn2,"setup by setup: model_b wins, all 24 setups",gross_sharpe,,,,,,24,18,4,0,
-enet,nn2,"setup by setup: model_b wins, 21 distinct setups",gross_sharpe,,,,,,21,15,3,0,
-enet,nn2,average over the 21 distinct setups,gross_sharpe,0.578198,0.69291,0.114712,,,21,,,,0.135853
-enet,nn2,"setup by setup: model_b wins, all 24 setups",net_sharpe,,,,,,24,19,6,0,
-enet,nn2,"setup by setup: model_b wins, 21 distinct setups",net_sharpe,,,,,,21,16,4,0,
-enet,nn2,average over the 21 distinct setups,net_sharpe,-0.0191694,0.125206,0.144375,,,21,,,,0.134194
-enet,nn2,"setup by setup: model_b wins, all 24 setups",r2_cs,,,,,,24,18,,,
-enet,nn2,"setup by setup: model_b wins, 21 distinct setups",r2_cs,,,,,,21,15,,,
-enet,nn2,average over the 21 distinct setups,r2_cs,-0.000900057,-0.000206177,0.00069388,,,21,,,,0.000620645
-enet,nn2,"setup by setup: model_b wins, all 24 setups",r2_gkx,,,,,,24,18,,,
-enet,nn2,"setup by setup: model_b wins, 21 distinct setups",r2_gkx,,,,,,21,15,,,
-enet,nn2,average over the 21 distinct setups,r2_gkx,0.00273453,0.00328743,0.000552902,,,21,,,,0.00049777
-lgbm,nn2,"reference setup (expanding, yearly, 30%)",gross_sharpe,0.990505,1.02615,0.035645,0.794441,0.785254,,,,,
-lgbm,nn2,"reference setup (expanding, yearly, 30%)",net_sharpe,0.397698,0.428784,0.031086,0.803639,0.794517,,,,,
-lgbm,nn2,"reference setup (expanding, yearly, 30%)",r2_cs,0.00199003,0.00138125,-0.00060878,,,,,,,
-lgbm,nn2,"reference setup (expanding, yearly, 30%)",r2_gkx,0.00609723,0.00561789,-0.00047934,,,,,,,
-lgbm,nn2,"setup by setup: model_b wins, all 24 setups",gross_sharpe,,,,,,24,13,0,0,
-lgbm,nn2,"setup by setup: model_b wins, 21 distinct setups",gross_sharpe,,,,,,21,10,0,0,
-lgbm,nn2,average over the 21 distinct setups,gross_sharpe,0.716027,0.69291,-0.0231169,,,21,,,,-0.01054
-lgbm,nn2,"setup by setup: model_b wins, all 24 setups",net_sharpe,,,,,,24,14,2,0,
-lgbm,nn2,"setup by setup: model_b wins, 21 distinct setups",net_sharpe,,,,,,21,11,1,0,
-lgbm,nn2,average over the 21 distinct setups,net_sharpe,0.125454,0.125206,-0.000247848,,,21,,,,0.0005538
-lgbm,nn2,"setup by setup: model_b wins, all 24 setups",r2_cs,,,,,,24,14,,,
-lgbm,nn2,"setup by setup: model_b wins, 21 distinct setups",r2_cs,,,,,,21,11,,,
-lgbm,nn2,average over the 21 distinct setups,r2_cs,-0.000912527,-0.000206177,0.00070635,,,21,,,,0.000114988
-lgbm,nn2,"setup by setup: model_b wins, all 24 setups",r2_gkx,,,,,,24,14,,,
-lgbm,nn2,"setup by setup: model_b wins, 21 distinct setups",r2_gkx,,,,,,21,11,,,
-lgbm,nn2,average over the 21 distinct setups,r2_gkx,0.0027266,0.00328743,0.000560832,,,21,,,,9.585e-05
+enet,nn2,"reference setup (expanding, yearly, 30%)",gross_sharpe,0.663084,0.962818,0.299734,0.00879824,0.00268562,,,,,
+enet,nn2,"reference setup (expanding, yearly, 30%)",net_sharpe,0.0683208,0.388282,0.319961,0.00359928,0.000588244,,,,,
+enet,nn2,"reference setup (expanding, yearly, 30%)",r2_cs,0.000760605,0.00163871,0.000878105,,,,,,,
+enet,nn2,"reference setup (expanding, yearly, 30%)",r2_gkx,0.00512012,0.00582056,0.00070044,,,,,,,
+enet,nn2,"setup by setup: model_b wins, all 24 setups",gross_sharpe,,,,,,24,20,4,0,
+enet,nn2,"setup by setup: model_b wins, 21 distinct setups",gross_sharpe,,,,,,21,17,3,0,
+enet,nn2,average over the 21 distinct setups,gross_sharpe,0.578198,0.74908,0.170882,,,21,,,,0.165041
+enet,nn2,"setup by setup: model_b wins, all 24 setups",net_sharpe,,,,,,24,23,6,0,
+enet,nn2,"setup by setup: model_b wins, 21 distinct setups",net_sharpe,,,,,,21,20,5,0,
+enet,nn2,average over the 21 distinct setups,net_sharpe,-0.0191694,0.187194,0.206364,,,21,,,,0.220667
+enet,nn2,"setup by setup: model_b wins, all 24 setups",r2_cs,,,,,,24,24,,,
+enet,nn2,"setup by setup: model_b wins, 21 distinct setups",r2_cs,,,,,,21,21,,,
+enet,nn2,average over the 21 distinct setups,r2_cs,-0.000900057,0.00053835,0.00143841,,,21,,,,0.000920828
+enet,nn2,"setup by setup: model_b wins, all 24 setups",r2_gkx,,,,,,24,24,,,
+enet,nn2,"setup by setup: model_b wins, 21 distinct setups",r2_gkx,,,,,,21,21,,,
+enet,nn2,average over the 21 distinct setups,r2_gkx,0.00273453,0.00387713,0.0011426,,,21,,,,0.00073315
+lgbm,nn2,"reference setup (expanding, yearly, 30%)",gross_sharpe,0.990505,0.962818,-0.027687,0.762847,0.746076,,,,,
+lgbm,nn2,"reference setup (expanding, yearly, 30%)",net_sharpe,0.397698,0.388282,-0.009416,0.909418,0.906668,,,,,
+lgbm,nn2,"reference setup (expanding, yearly, 30%)",r2_cs,0.00199003,0.00163871,-0.00035132,,,,,,,
+lgbm,nn2,"reference setup (expanding, yearly, 30%)",r2_gkx,0.00609723,0.00582056,-0.00027667,,,,,,,
+lgbm,nn2,"setup by setup: model_b wins, all 24 setups",gross_sharpe,,,,,,24,14,0,0,
+lgbm,nn2,"setup by setup: model_b wins, 21 distinct setups",gross_sharpe,,,,,,21,11,0,0,
+lgbm,nn2,average over the 21 distinct setups,gross_sharpe,0.716027,0.74908,0.0330535,,,21,,,,0.02944
+lgbm,nn2,"setup by setup: model_b wins, all 24 setups",net_sharpe,,,,,,24,20,0,0,
+lgbm,nn2,"setup by setup: model_b wins, 21 distinct setups",net_sharpe,,,,,,21,17,0,0,
+lgbm,nn2,average over the 21 distinct setups,net_sharpe,0.125454,0.187194,0.0617408,,,21,,,,0.0621654
+lgbm,nn2,"setup by setup: model_b wins, all 24 setups",r2_cs,,,,,,24,20,,,
+lgbm,nn2,"setup by setup: model_b wins, 21 distinct setups",r2_cs,,,,,,21,17,,,
+lgbm,nn2,average over the 21 distinct setups,r2_cs,-0.000912527,0.00053835,0.00145088,,,21,,,,0.000944065
+lgbm,nn2,"setup by setup: model_b wins, all 24 setups",r2_gkx,,,,,,24,20,,,
+lgbm,nn2,"setup by setup: model_b wins, 21 distinct setups",r2_gkx,,,,,,21,17,,,
+lgbm,nn2,average over the 21 distinct setups,r2_gkx,0.0027266,0.00387713,0.00115053,,,21,,,,0.00074834

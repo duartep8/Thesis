@@ -125,9 +125,9 @@ how training choices and retraining affect forecasts and portfolio performance.
       them, and which ensemble results hold in both halves.
     - Rerun for the ensemble: 05, 06, 07, 09, 11, 13, 14 and 15. The single-seed results (seed 42, 2026-12-18) are
       archived in `results/tables/archive/nn_v2_single_seed/` with a README.
-  - Seed 42 for the main results until 2026-12-19 (CLAUDE.md allows 1–2 seeds). The main size (nn2) is in Part 2 (11) and the
-    main-effects tables (09) since 2026-12-18 (the author's decision); nn1 and nn3 go to the `*_nn_appendix.csv`
-    tables. `06_evaluate.main_nn()` applies the size rule (override slot `MAIN_NN_OVERRIDE` for the supervisor).
+  - Seed 42 for the main results until 2026-12-19 (CLAUDE.md allows 1–2 seeds); since then the 10-member ensemble.
+    The main size (nn2) is in Part 2 (11) and the main-effects tables (09) since 2026-12-18 (the author's decision);
+    nn1 and nn3 go to the `*_nn_appendix.csv` tables. `06_evaluate.main_nn()` applies the size rule (override slot `MAIN_NN_OVERRIDE` for the supervisor).
   - Full grid run 2026-12-02 for nn1, nn2 and nn3 (fixed n_epochs; archived in
     `results/tables/archive/nn_v1_fixed_epochs/`; report `data/reports/run_2026-12-02b.md`). Edge rule fired in
     0/36 tunings, near-constant rule never failed. Main size under the rule: nn2 (reference validation R² 1.134% vs
@@ -141,6 +141,17 @@ how training choices and retraining affect forecasts and portfolio performance.
     shares 0.31, vs reference 0.41) is as large as the median difference; every Holm-significant nn2 result holds
     under one seed only; the reference gross Sharpe is 1.03/0.54/0.80. Single-seed NN setup differences are
     therefore not interpreted (the author to decide on more seeds or a seed ensemble).
+  - Ensemble run 2026-12-19 (10 members; report `data/reports/run_2026-12-19.md`; single-seed tables archived in
+    `results/tables/archive/nn_v2_single_seed/`): tuning unchanged; main size under the ensemble rule still nn2
+    (ensemble reference validation R² 1.133% vs nn1 1.111%, nn3 1.096%). Reference gross/net Sharpe nn2 0.96/0.39
+    (single seed 1.03/0.43), nn1 1.01/0.41, nn3 0.86/0.33; average over the 21 distinct setups up for every size,
+    r2_cs positive in 16–19 of 24 setups. Noise check (`08_seed_check.py halves`, tables in
+    `results/tables/robustness/<nn>_ensemble_halves/`): the median gap between the two 5-member halves in a tested
+    nn2 Sharpe difference is 0.06 (yearly vs once), 0.10 (shares) and 0.17 (vs reference) gross, so the implied sd
+    of a 10-member difference is about 0.05–0.10; single seeds 43 vs 44 differed 1.5–2.8 times as much (√5 ≈ 2.2
+    expected). Holm-significant in the ensemble and in both halves with the same sign: only nn1's 5y-once-25% vs
+    the reference (gross and net Sharpe, net mean); no nn2 or nn3 result. No yearly-vs-once difference is
+    Holm-significant for any size; Part 2 C − A is not significant for any size or window.
 - Part 2 (A vs C, value of retraining): for all three models, in the expanding,
   yearly-retrained setup, over return months 1991–2025. C = this December's refit on
   all data so far; A = last December's model, unchanged. No extra fits needed: each
@@ -224,9 +235,9 @@ how training choices and retraining affect forecasts and portfolio performance.
   vs-reference differences otherwise are 4–7 times the seed range and never flip sign.
 
 ## Still open (do not assume)
-- Neural network: the supervisor may override the main-size rule (see the NN bullet above). Open
-  (run_2026-12-18.md): what to do about the NN's large seed noise (e.g. average predictions over several seeds,
-  as Gu, Kelly & Xiu do with ensembles); the rule fixes seed 42 for now.
+- Neural network: the supervisor may override the main-size rule (see the NN bullet above; the 10-member ensemble
+  since 2026-12-19). Open (run_2026-12-19.md): whether a 5-member-half noise of about 0.05–0.10 Sharpe per tested
+  difference is small enough, or more members are wanted.
 - Optional: CRSP `MthRet` for the delisting months, to check the corrected returns value by
   value (the flag already decides which months were double counted).
 

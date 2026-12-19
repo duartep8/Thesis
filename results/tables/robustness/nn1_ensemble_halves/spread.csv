@@ -1,0 +1,15 @@
+measure,family,returns,tests,median_abs_diff_full,median_abs_gap_halves,max_abs_gap_halves,implied_sd_full,sign_changes_halves,sig_holm_full,sig_holm_A,sig_holm_B,hold_in_both_halves
+sharpe,val_shares,gross,21,0.0953812,0.113548,0.344061,0.0728608,9,1,1,1,0
+sharpe,val_shares,net,21,0.0968456,0.0953201,0.314057,0.062749,3,0,0,0,0
+sharpe,vs_reference,gross,20,0.155458,0.095519,0.4367,0.0761614,4,4,1,5,1
+sharpe,vs_reference,net,20,0.168984,0.0819369,0.226572,0.0544593,3,2,1,2,1
+sharpe,yearly_vs_once,gross,12,0.145309,0.132491,0.546056,0.114064,4,0,0,0,0
+sharpe,yearly_vs_once,net,12,0.0684007,0.124597,0.2383,0.0658167,4,0,0,0,0
+mean_ann,adjacent_windows,gross,15,0.0169871,0.0164221,0.0346519,0.00997979,3,0,0,0,0
+mean_ann,adjacent_windows,net,15,0.013523,0.0162002,0.036931,0.00989914,4,0,0,0,0
+mean_ann,val_shares,gross,21,0.016196,0.0145305,0.0459521,0.010006,5,0,0,0,0
+mean_ann,val_shares,net,21,0.0175278,0.0163839,0.0448001,0.0102773,3,0,0,0,0
+mean_ann,vs_reference,gross,20,0.0337191,0.0127566,0.0323872,0.00864487,1,2,0,2,0
+mean_ann,vs_reference,net,20,0.0298998,0.0129068,0.0331014,0.00807372,2,2,1,2,1
+mean_ann,yearly_vs_once,gross,12,0.0146973,0.0196511,0.0433148,0.0116365,4,0,0,0,0
+mean_ann,yearly_vs_once,net,12,0.0106777,0.0172692,0.0277593,0.00919657,4,0,0,0,0
