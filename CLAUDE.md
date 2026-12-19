@@ -127,7 +127,8 @@ how training choices and retraining affect forecasts and portfolio performance.
       archived in `results/tables/archive/nn_v2_single_seed/` with a README.
   - Seed 42 for the main results until 2026-12-19 (CLAUDE.md allows 1–2 seeds); since then the 10-member ensemble.
     The main size (nn2) is in Part 2 (11) and the main-effects tables (09) since 2026-12-18 (the author's decision);
-    nn1 and nn3 go to the `*_nn_appendix.csv` tables. `06_evaluate.main_nn()` applies the size rule (override slot `MAIN_NN_OVERRIDE` for the supervisor).
+    nn1 and nn3 go to the `*_nn_appendix.csv` tables. `06_evaluate.main_nn()` applies the size rule (override slot
+    `MAIN_NN_OVERRIDE` for the supervisor).
   - Full grid run 2026-12-02 for nn1, nn2 and nn3 (fixed n_epochs; archived in
     `results/tables/archive/nn_v1_fixed_epochs/`; report `data/reports/run_2026-12-02b.md`). Edge rule fired in
     0/36 tunings, near-constant rule never failed. Main size under the rule: nn2 (reference validation R² 1.134% vs
@@ -203,9 +204,15 @@ how training choices and retraining affect forecasts and portfolio performance.
     marginal-means table (removed 2026-12-18: with 15y-once counted once, level means average over
     different windows and do not match the paired effects).
   - Strategy tables (`13_strategy_tables.py`, 2026-12-18; reads 06 outputs): per model, 24 rows (15y-once =
-    expanding-once marked), gross and net annualised mean (×12), volatility (×√12), Sharpe, FF5+Mom alpha (×12) with
-    NW(6) t and p, turnover (buys + sells, both sides). CSV and booktabs LaTeX per model (`13_<model>_strategies`),
-    and `13_strategies.xlsx` (a sheet per model, main first, NN1/NN3 appendix, Notes) for the supervisor.
+    expanding-once marked), gross and net annualised mean (×12), volatility (×√12), Sharpe, gross FF5+Mom alpha
+    (×12) with NW(6) t and p, the break-even cost multiple (06) and turnover (buys + sells, both sides). CSV and booktabs
+    LaTeX per model (`13_<model>_strategies`), and `13_strategies.xlsx` (a sheet per model, main first, the other NN
+    sizes as appendix, a net-alpha appendix sheet, Notes) for the supervisor.
+  - Alpha presentation (the author's decision, 2026-12-19): main tables show the gross alpha; net alphas go to
+    appendix tables (`13_<model>_net_alpha.{csv,tex}`, with the mean cost). The FF5 + momentum factors are gross of
+    trading costs, so a net alpha compares a cost-paying strategy with costless factors and is biased downward (about
+    the gross alpha minus the mean cost); net performance is judged by the net Sharpe ratio and the break-even cost.
+    The tables carry this note.
   - Mean-return tests (`14_mean_tests.py`, 2026-12-18; reads 06 outputs), gross and net per model: joint Wald
     test that the 21 distinct strategies' means are equal (NW(6) covariance). Main p-value since 2026-12-19 (the
     author's decision): the studentized circular block bootstrap as 06's (block 5, 5,000 draws, seed 42); the χ²(20)

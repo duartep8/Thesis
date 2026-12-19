@@ -4,40 +4,40 @@
 \setlength{\tabcolsep}{3pt}
 \caption{LightGBM: long-short decile strategies, return months 1990--2025}
 \label{tab:strategies_lgbm}
-\begin{tabular}{lllrrrrrrrrrrrrr}
+\begin{tabular}{lllrrrrrrrrrrr}
 \toprule
- & & & \multicolumn{6}{c}{Gross} & \multicolumn{6}{c}{Net} & \\
-\cmidrule(lr){4-9}\cmidrule(lr){10-15}
-Window & Freq. & Val. & Mean & Vol. & SR & $\alpha$ & $t(\alpha)$ & $p$ & Mean & Vol. & SR & $\alpha$ & $t(\alpha)$ & $p$ & Turn. \\
+ & & & \multicolumn{6}{c}{Gross} & \multicolumn{4}{c}{Net} & \\
+\cmidrule(lr){4-9}\cmidrule(lr){10-13}
+Window & Freq. & Val. & Mean & Vol. & SR & $\alpha$ & $t(\alpha)$ & $p$ & Mean & Vol. & SR & BE & Turn. \\
 \midrule
-5y & once & 25\% & 10.62 & 18.65 & 0.57 & 6.38 & 2.65 & 0.008 & $-$1.02 & 18.47 & $-$0.06 & $-$5.20 & $-$2.21 & 0.027 & 262 \\
-5y & once & 30\% & 12.05 & 17.50 & 0.69 & 7.34 & 3.01 & 0.003 & 0.07 & 17.33 & 0.00 & $-$4.57 & $-$1.93 & 0.053 & 273 \\
-5y & once & 35\% & 10.64 & 18.03 & 0.59 & 6.23 & 2.81 & 0.005 & $-$0.98 & 17.91 & $-$0.05 & $-$5.32 & $-$2.44 & 0.015 & 263 \\
-5y & yearly & 25\% & 7.20 & 20.38 & 0.35 & 9.40 & 2.66 & 0.008 & $-$2.76 & 20.30 & $-$0.14 & $-$0.62 & $-$0.17 & 0.865 & 214 \\
-5y & yearly & 30\% & 6.20 & 20.45 & 0.30 & 8.22 & 2.41 & 0.016 & $-$3.48 & 20.41 & $-$0.17 & $-$1.51 & $-$0.43 & 0.667 & 206 \\
-5y & yearly & 35\% & 6.41 & 22.46 & 0.29 & 7.61 & 2.15 & 0.032 & $-$2.93 & 22.39 & $-$0.13 & $-$1.79 & $-$0.49 & 0.627 & 198 \\
+5y & once & 25\% & 10.62 & 18.65 & 0.57 & 6.38 & 2.65 & 0.008 & $-$1.02 & 18.47 & $-$0.06 & 0.91 & 262 \\
+5y & once & 30\% & 12.05 & 17.50 & 0.69 & 7.34 & 3.01 & 0.003 & 0.07 & 17.33 & 0.00 & 1.01 & 273 \\
+5y & once & 35\% & 10.64 & 18.03 & 0.59 & 6.23 & 2.81 & 0.005 & $-$0.98 & 17.91 & $-$0.05 & 0.92 & 263 \\
+5y & yearly & 25\% & 7.20 & 20.38 & 0.35 & 9.40 & 2.66 & 0.008 & $-$2.76 & 20.30 & $-$0.14 & 0.72 & 214 \\
+5y & yearly & 30\% & 6.20 & 20.45 & 0.30 & 8.22 & 2.41 & 0.016 & $-$3.48 & 20.41 & $-$0.17 & 0.64 & 206 \\
+5y & yearly & 35\% & 6.41 & 22.46 & 0.29 & 7.61 & 2.15 & 0.032 & $-$2.93 & 22.39 & $-$0.13 & 0.69 & 198 \\
 \addlinespace
-10y & once & 25\% & 14.39 & 23.09 & 0.62 & 7.65 & 3.80 & $<$0.001 & 3.70 & 23.02 & 0.16 & $-$2.98 & $-$1.49 & 0.136 & 234 \\
-10y & once & 30\% & 12.08 & 25.99 & 0.46 & 5.75 & 2.68 & 0.007 & 2.44 & 25.94 & 0.09 & $-$3.86 & $-$1.79 & 0.074 & 214 \\
-10y & once & 35\% & 13.97 & 24.84 & 0.56 & 7.57 & 3.68 & $<$0.001 & 3.24 & 24.79 & 0.13 & $-$3.12 & $-$1.53 & 0.126 & 242 \\
-10y & yearly & 25\% & 13.51 & 15.02 & 0.90 & 12.33 & 4.07 & $<$0.001 & 3.00 & 14.83 & 0.20 & 1.85 & 0.65 & 0.514 & 216 \\
-10y & yearly & 30\% & 15.19 & 16.04 & 0.95 & 13.72 & 4.40 & $<$0.001 & 5.34 & 15.86 & 0.34 & 3.86 & 1.33 & 0.182 & 207 \\
-10y & yearly & 35\% & 13.84 & 17.21 & 0.80 & 11.94 & 3.64 & $<$0.001 & 4.27 & 17.05 & 0.25 & 2.31 & 0.77 & 0.443 & 208 \\
+10y & once & 25\% & 14.39 & 23.09 & 0.62 & 7.65 & 3.80 & $<$0.001 & 3.70 & 23.02 & 0.16 & 1.35 & 234 \\
+10y & once & 30\% & 12.08 & 25.99 & 0.46 & 5.75 & 2.68 & 0.007 & 2.44 & 25.94 & 0.09 & 1.25 & 214 \\
+10y & once & 35\% & 13.97 & 24.84 & 0.56 & 7.57 & 3.68 & $<$0.001 & 3.24 & 24.79 & 0.13 & 1.30 & 242 \\
+10y & yearly & 25\% & 13.51 & 15.02 & 0.90 & 12.33 & 4.07 & $<$0.001 & 3.00 & 14.83 & 0.20 & 1.29 & 216 \\
+10y & yearly & 30\% & 15.19 & 16.04 & 0.95 & 13.72 & 4.40 & $<$0.001 & 5.34 & 15.86 & 0.34 & 1.54 & 207 \\
+10y & yearly & 35\% & 13.84 & 17.21 & 0.80 & 11.94 & 3.64 & $<$0.001 & 4.27 & 17.05 & 0.25 & 1.45 & 208 \\
 \addlinespace
-15y\textsuperscript{\dag} & once & 25\% & 13.39 & 19.81 & 0.68 & 6.21 & 2.98 & 0.003 & 2.66 & 19.66 & 0.14 & $-$4.50 & $-$2.28 & 0.022 & 240 \\
-15y\textsuperscript{\dag} & once & 30\% & 12.64 & 18.87 & 0.67 & 5.38 & 2.39 & 0.017 & 1.76 & 18.75 & 0.09 & $-$5.49 & $-$2.61 & 0.009 & 246 \\
-15y\textsuperscript{\dag} & once & 35\% & 11.16 & 16.68 & 0.67 & 4.88 & 2.35 & 0.019 & $-$0.31 & 16.54 & $-$0.02 & $-$6.56 & $-$3.33 & $<$0.001 & 257 \\
-15y & yearly & 25\% & 15.16 & 14.22 & 1.07 & 10.98 & 4.24 & $<$0.001 & 4.35 & 14.00 & 0.31 & 0.18 & 0.08 & 0.939 & 221 \\
-15y & yearly & 30\% & 14.73 & 13.32 & 1.11 & 11.65 & 4.68 & $<$0.001 & 4.35 & 13.12 & 0.33 & 1.33 & 0.58 & 0.559 & 219 \\
-15y & yearly & 35\% & 12.52 & 13.65 & 0.92 & 9.54 & 3.42 & $<$0.001 & 2.29 & 13.39 & 0.17 & $-$0.63 & $-$0.25 & 0.805 & 215 \\
+15y\textsuperscript{\dag} & once & 25\% & 13.39 & 19.81 & 0.68 & 6.21 & 2.98 & 0.003 & 2.66 & 19.66 & 0.14 & 1.25 & 240 \\
+15y\textsuperscript{\dag} & once & 30\% & 12.64 & 18.87 & 0.67 & 5.38 & 2.39 & 0.017 & 1.76 & 18.75 & 0.09 & 1.16 & 246 \\
+15y\textsuperscript{\dag} & once & 35\% & 11.16 & 16.68 & 0.67 & 4.88 & 2.35 & 0.019 & $-$0.31 & 16.54 & $-$0.02 & 0.97 & 257 \\
+15y & yearly & 25\% & 15.16 & 14.22 & 1.07 & 10.98 & 4.24 & $<$0.001 & 4.35 & 14.00 & 0.31 & 1.40 & 221 \\
+15y & yearly & 30\% & 14.73 & 13.32 & 1.11 & 11.65 & 4.68 & $<$0.001 & 4.35 & 13.12 & 0.33 & 1.42 & 219 \\
+15y & yearly & 35\% & 12.52 & 13.65 & 0.92 & 9.54 & 3.42 & $<$0.001 & 2.29 & 13.39 & 0.17 & 1.22 & 215 \\
 \addlinespace
-expanding\textsuperscript{\dag} & once & 25\% & 13.39 & 19.81 & 0.68 & 6.21 & 2.98 & 0.003 & 2.66 & 19.66 & 0.14 & $-$4.50 & $-$2.28 & 0.022 & 240 \\
-expanding\textsuperscript{\dag} & once & 30\% & 12.64 & 18.87 & 0.67 & 5.38 & 2.39 & 0.017 & 1.76 & 18.75 & 0.09 & $-$5.49 & $-$2.61 & 0.009 & 246 \\
-expanding\textsuperscript{\dag} & once & 35\% & 11.16 & 16.68 & 0.67 & 4.88 & 2.35 & 0.019 & $-$0.31 & 16.54 & $-$0.02 & $-$6.56 & $-$3.33 & $<$0.001 & 257 \\
-expanding & yearly & 25\% & 16.16 & 15.61 & 1.04 & 9.72 & 4.31 & $<$0.001 & 5.20 & 15.48 & 0.34 & $-$1.23 & $-$0.58 & 0.561 & 236 \\
-expanding & yearly\textsuperscript{*} & 30\% & 17.67 & 17.84 & 0.99 & 10.38 & 4.26 & $<$0.001 & 7.04 & 17.69 & 0.40 & $-$0.25 & $-$0.11 & 0.912 & 232 \\
-expanding & yearly & 35\% & 15.13 & 18.52 & 0.82 & 7.49 & 2.84 & 0.005 & 4.53 & 18.37 & 0.25 & $-$3.08 & $-$1.24 & 0.217 & 230 \\
+expanding\textsuperscript{\dag} & once & 25\% & 13.39 & 19.81 & 0.68 & 6.21 & 2.98 & 0.003 & 2.66 & 19.66 & 0.14 & 1.25 & 240 \\
+expanding\textsuperscript{\dag} & once & 30\% & 12.64 & 18.87 & 0.67 & 5.38 & 2.39 & 0.017 & 1.76 & 18.75 & 0.09 & 1.16 & 246 \\
+expanding\textsuperscript{\dag} & once & 35\% & 11.16 & 16.68 & 0.67 & 4.88 & 2.35 & 0.019 & $-$0.31 & 16.54 & $-$0.02 & 0.97 & 257 \\
+expanding & yearly & 25\% & 16.16 & 15.61 & 1.04 & 9.72 & 4.31 & $<$0.001 & 5.20 & 15.48 & 0.34 & 1.47 & 236 \\
+expanding & yearly\textsuperscript{*} & 30\% & 17.67 & 17.84 & 0.99 & 10.38 & 4.26 & $<$0.001 & 7.04 & 17.69 & 0.40 & 1.66 & 232 \\
+expanding & yearly & 35\% & 15.13 & 18.52 & 0.82 & 7.49 & 2.84 & 0.005 & 4.53 & 18.37 & 0.25 & 1.43 & 230 \\
 \bottomrule
 \end{tabular}
-\par\smallskip\parbox{\linewidth}{\scriptsize Mean, Vol.\ and $\alpha$ in \% per year (monthly mean $\times 12$, monthly s.d.\ $\times\sqrt{12}$); SR: annualised Sharpe ratio; $\alpha$: Fama--French five factors plus momentum, Newey--West $t$ (6 lags) and two-sided $p$; Turn.: average monthly turnover, buys plus sells on both sides, in \%. \textsuperscript{\dag}15y-once and expanding-once are the same December 1989 fit. \textsuperscript{*}Reference setup (expanding, yearly, 30\%). Net returns are after half-spread costs from the Corwin--Schultz high-low estimator, an upper bound on costs.}
+\par\smallskip\parbox{\linewidth}{\scriptsize Mean, Vol.\ and $\alpha$ in \% per year (monthly mean $\times 12$, monthly s.d.\ $\times\sqrt{12}$); SR: annualised Sharpe ratio; $\alpha$: gross alpha on the Fama--French five factors plus momentum, Newey--West $t$ (6 lags) and two-sided $p$; BE: break-even cost, the multiple of the estimated costs at which the net Sharpe ratio is zero; Turn.: average monthly turnover, buys plus sells on both sides, in \%. \textsuperscript{\dag}15y-once and expanding-once are the same December 1989 fit. \textsuperscript{*}Reference setup (expanding, yearly, 30\%). Net returns are after half-spread costs from the Corwin--Schultz high-low estimator, an upper bound on costs. The Fama--French factors and momentum are gross of trading costs, so a net alpha compares a cost-paying strategy with costless factors and is biased downward; net performance is judged by the net Sharpe ratio and the break-even cost. Net alphas: Table~\ref{tab:net_alpha_lgbm}.}
 \end{table}

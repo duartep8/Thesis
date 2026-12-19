@@ -1,0 +1,41 @@
+\begin{table}[htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\caption{Neural network NN1 (32): net alphas of the long-short decile strategies, return months 1990--2025 (appendix)}
+\label{tab:net_alpha_nn1}
+\begin{tabular}{lllrrrrrr}
+\toprule
+Window & Freq. & Val. & Net mean & Cost & Net SR & Net $\alpha$ & $t(\alpha)$ & $p$ \\
+\midrule
+5y & once & 25\% & $-$1.27 & 10.57 & $-$0.06 & $-$5.79 & $-$2.44 & 0.015 \\
+5y & once & 30\% & 2.09 & 9.82 & 0.11 & $-$3.77 & $-$1.83 & 0.068 \\
+5y & once & 35\% & $-$0.85 & 10.54 & $-$0.05 & $-$5.26 & $-$2.27 & 0.023 \\
+5y & yearly & 25\% & 0.56 & 10.12 & 0.03 & 1.76 & 0.56 & 0.572 \\
+5y & yearly & 30\% & 0.75 & 8.54 & 0.04 & 2.64 & 0.74 & 0.462 \\
+5y & yearly & 35\% & $-$1.65 & 9.79 & $-$0.09 & 0.32 & 0.10 & 0.923 \\
+\addlinespace
+10y & once & 25\% & 3.88 & 10.04 & 0.18 & $-$3.28 & $-$1.60 & 0.110 \\
+10y & once & 30\% & 2.16 & 8.05 & 0.09 & $-$3.43 & $-$1.75 & 0.080 \\
+10y & once & 35\% & 4.96 & 9.73 & 0.26 & $-$1.41 & $-$0.72 & 0.473 \\
+10y & yearly & 25\% & 3.28 & 9.80 & 0.24 & 3.39 & 1.18 & 0.238 \\
+10y & yearly & 30\% & 6.42 & 7.94 & 0.40 & 5.11 & 1.87 & 0.062 \\
+10y & yearly & 35\% & 4.84 & 9.47 & 0.32 & 3.00 & 1.04 & 0.301 \\
+\addlinespace
+15y\textsuperscript{\dag} & once & 25\% & 5.23 & 10.13 & 0.32 & $-$1.32 & $-$0.74 & 0.458 \\
+15y\textsuperscript{\dag} & once & 30\% & 3.48 & 10.16 & 0.24 & $-$1.82 & $-$0.97 & 0.331 \\
+15y\textsuperscript{\dag} & once & 35\% & 3.77 & 9.98 & 0.23 & $-$1.48 & $-$0.82 & 0.414 \\
+15y & yearly & 25\% & 7.22 & 9.85 & 0.48 & 3.78 & 1.49 & 0.136 \\
+15y & yearly & 30\% & 5.90 & 9.95 & 0.42 & 2.44 & 1.05 & 0.295 \\
+15y & yearly & 35\% & 4.11 & 9.52 & 0.28 & 0.78 & 0.28 & 0.780 \\
+\addlinespace
+expanding\textsuperscript{\dag} & once & 25\% & 5.23 & 10.13 & 0.32 & $-$1.32 & $-$0.74 & 0.458 \\
+expanding\textsuperscript{\dag} & once & 30\% & 3.48 & 10.16 & 0.24 & $-$1.82 & $-$0.97 & 0.331 \\
+expanding\textsuperscript{\dag} & once & 35\% & 3.77 & 9.98 & 0.23 & $-$1.48 & $-$0.82 & 0.414 \\
+expanding & yearly & 25\% & 5.82 & 10.13 & 0.37 & $-$0.92 & $-$0.45 & 0.649 \\
+expanding & yearly\textsuperscript{*} & 30\% & 6.81 & 10.19 & 0.41 & $-$0.23 & $-$0.11 & 0.915 \\
+expanding & yearly & 35\% & 3.89 & 9.57 & 0.27 & $-$1.92 & $-$0.94 & 0.346 \\
+\bottomrule
+\end{tabular}
+\par\smallskip\parbox{\linewidth}{\scriptsize Net mean, Cost (mean trading cost) and net $\alpha$ in \% per year (monthly $\times 12$); Net SR: annualised net Sharpe ratio; net $\alpha$: alpha of the net returns on the Fama--French five factors plus momentum, Newey--West $t$ (6 lags) and two-sided $p$. The Fama--French factors and momentum are gross of trading costs, so a net alpha compares a cost-paying strategy with costless factors and is biased downward; net performance is judged by the net Sharpe ratio and the break-even cost. \textsuperscript{\dag}15y-once and expanding-once are the same December 1989 fit. \textsuperscript{*}Reference setup (expanding, yearly, 30\%). Net returns are after half-spread costs from the Corwin--Schultz high-low estimator, an upper bound on costs.}
+\end{table}
