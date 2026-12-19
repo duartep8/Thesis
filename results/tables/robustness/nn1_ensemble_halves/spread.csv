@@ -1,4 +1,6 @@
 measure,family,returns,tests,median_abs_diff_full,median_abs_gap_halves,max_abs_gap_halves,implied_sd_full,sign_changes_halves,sig_holm_full,sig_holm_A,sig_holm_B,hold_in_both_halves
+sharpe,adjacent_windows,gross,15,0.213553,0.123613,0.423129,0.0829365,4,0,1,0,0
+sharpe,adjacent_windows,net,15,0.142261,0.109773,0.232046,0.0627895,4,0,0,0,0
 sharpe,val_shares,gross,21,0.0953812,0.113548,0.344061,0.0728608,9,1,1,1,0
 sharpe,val_shares,net,21,0.0968456,0.0953201,0.314057,0.062749,3,0,0,0,0
 sharpe,vs_reference,gross,20,0.155458,0.095519,0.4367,0.0761614,4,4,1,5,1

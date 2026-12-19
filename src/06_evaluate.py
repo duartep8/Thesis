@@ -34,7 +34,9 @@ p-value (prewhitened QS kernel, Andrews automatic bandwidth) alongside; Holm-adj
 bootstrap p-values within each group (gross and net separately). Groups: yearly vs once
 for each window and validation share; the validation shares against each other for each
 window and frequency; every setup against the reference (expanding, yearly, 30%), fixed
-in advance as the main design. Identical series (15-year and expanding trained once) are
+in advance as the main design; adjacent windows (5y vs 10y, 10y vs 15y, 15y vs expanding,
+for each frequency and validation share; added 2026-12-19, after the other groups, so their
+rows and p-values are unchanged). Identical series (15-year and expanding trained once) are
 marked and not tested; a test that repeats another under the other name (e.g. 15y once 25%
 vs 30% = expanding once 25% vs 30%) is kept in the table, enters its Holm family once, and
 shares that test's adjusted p-value (column duplicate).
@@ -92,6 +94,7 @@ K_MAX = 5.0
 WINDOW_ORDER = ["5y", "10y", "15y", "expanding"]
 FREQS = ["once", "yearly"]
 VAL_PAIRS = [(0.25, 0.30), (0.30, 0.35), (0.25, 0.35)]
+ADJACENT = [("5y", "10y"), ("10y", "15y"), ("15y", "expanding")]  # adjacent windows, shorter minus longer
 REFERENCE = ("expanding", "yearly", 0.30)
 SIZE_COLUMN = {"enet": "n_nonzero", "lgbm": "n_nonzero",  # model size in 05_<model>_fits.csv (lgbm: characteristics used)
                "nn1": "n_nonzero", "nn2": "n_nonzero", "nn3": "n_nonzero"}  # nn: inputs with a nonzero first-layer weight
@@ -612,6 +615,11 @@ def main():
         for s in setups:
             if s != REFERENCE:
                 add_test("vs_reference", s, REFERENCE)
+    for f in FREQS:  # same order as 14_mean_tests.family_pairs
+        for v in sorted(s05["val_share"].unique()):
+            for wa, wb in ADJACENT:
+                if (wa, f, v) in have and (wb, f, v) in have:
+                    add_test("adjacent_windows", (wa, f, v), (wb, f, v))
     tests = pd.DataFrame(tests)
     # Setups with identical return series (15y and expanding trained once: the same December 1989 fit)
     # map to the first such setup, so a test repeated under another name enters each Holm family once.
@@ -818,7 +826,8 @@ def main():
         print(f"  {w:<10}{v:>5.2f}" + "".join(f"{c:>24}" for c in cells))
 
     for g, title in (("yearly_vs_once", "Yearly vs once"), ("val_shares", "Validation shares"),
-                     ("vs_reference", "Each setup vs the reference (expanding, yearly, 0.30)")):
+                     ("vs_reference", "Each setup vs the reference (expanding, yearly, 0.30)"),
+                     ("adjacent_windows", "Adjacent windows (shorter - longer)")):
         t = tests[(tests["group"] == g) & (tests["missing_version"] == "baseline")]
         print(f"\n{title} (missing returns = 0): Ledoit-Wolf, difference of annualized Sharpe ratios (A - B); p bootstrap / HAC / Holm")
         print(f"  {'A':<21}  {'B':<21}{'gross diff':>11}{'p boot':>7}{'p hac':>7}{'p holm':>7}"

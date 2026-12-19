@@ -178,7 +178,9 @@ how training choices and retraining affect forecasts and portfolio performance.
     (block 5, 5,000 draws, seed 42) as the main p-value, HAC (prewhitened QS) alongside,
     Holm within each group. Groups: yearly vs once (each window × share); the three
     shares against each other (each window × frequency); each setup against the
-    reference expanding, yearly, 30% (fixed in advance as the main design).
+    reference expanding, yearly, 30% (fixed in advance as the main design); adjacent windows
+    (5y–10y, 10y–15y, 15y–expanding, each frequency × share; added 2026-12-19, the author's decision,
+    for all models; rows appended, so the other groups' rows and p-values are unchanged).
     15y-once and expanding-once are the same fit, so a test that repeats another under the
     other name (shares of once, and once vs the reference) is listed but counts once in its
     Holm family and shares that test's adjusted p-value (`duplicate` column).
@@ -207,9 +209,10 @@ how training choices and retraining affect forecasts and portfolio performance.
   - Mean-return tests (`14_mean_tests.py`, 2026-12-18; reads 06 outputs), gross and net per model: joint Wald
     test that the 21 distinct strategies' means are equal (NW(6) covariance). Main p-value since 2026-12-19 (the
     author's decision): the studentized circular block bootstrap as 06's (block 5, 5,000 draws, seed 42); the χ²(20)
-    p is secondary, as it over-rejects with 20 highly correlated series (a small simulated null, 40 samples: χ² rejected 20% at 5%, the bootstrap 5%);
-    pairwise NW(6) t on the monthly difference, Holm within each family (06's three Sharpe families plus adjacent
-    windows, which has no Sharpe-ratio counterpart in 06); all 210 pairs with Holm as an appendix table.
+    p is secondary, as it over-rejects with 20 highly correlated series (a small simulated null, 40 samples: χ²
+    rejected 20% at 5%, the bootstrap 5%);
+    pairwise NW(6) t on the monthly difference, Holm within each family (06's four Sharpe families; adjacent
+    windows is also a Sharpe family in 06 since 2026-12-19); all 210 pairs with Holm as an appendix table.
   - Factor-adjusted differences (`15_alpha_diff_tests.py`, 2026-12-18): for 14's pairs, each monthly difference
     regressed on FF5+Mom (NW(6)): alpha of the difference with t, p and Holm per family, the six loadings, R²; joint
     NW Wald test that the 21 strategies' alphas are equal (alpha influence functions). Main p-value (2026-12-19): a

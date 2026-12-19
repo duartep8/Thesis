@@ -22,8 +22,8 @@ a model has 21 distinct strategies.
    constant with Newey-West standard errors (6 lags); mean difference (monthly and x 12), t, two-sided normal p, and
    Holm within each family and return kind. Families: 06's three for the Sharpe ratio (yearly vs once per window x
    share; the validation shares against each other per window x frequency; every setup against the reference,
-   expanding, yearly, 30%) and adjacent windows (5y vs 10y, 10y vs 15y, 15y vs expanding per frequency x share; not a
-   Sharpe-ratio family in 06). A pair of identical series is listed and not tested; a test that repeats another under
+   expanding, yearly, 30%) and adjacent windows (5y vs 10y, 10y vs 15y, 15y vs expanding per frequency x share; also a
+   Sharpe-ratio family in 06 since 2026-12-19). A pair of identical series is listed and not tested; a test that repeats another under
    the other name of the same fit is listed, enters its Holm family once and shares that test's adjusted p (duplicate).
 3. All pairs (14_<model>_all_pairs.csv, appendix): every pair of the 21 distinct strategies (210), Holm over the 210
    within each return kind (once-trained 15y/expanding named 15y).
