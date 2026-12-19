@@ -9,15 +9,15 @@ Nothing is refit, ranked or picked. 15y-once and expanding-once are the same Dec
 a model has 21 distinct strategies.
 
 1. Joint test (14_<model>_joint.csv): are the mean monthly returns of all 21 distinct strategies equal?
-   - Wald test of the 20 restrictions mu_i - mu_1 = 0 (any contrast basis gives the same statistic), with the
-     Newey-West (Bartlett, NW_LAGS = 6) long-run covariance of the 21 return series (no small-sample factor, as
-     statsmodels' HAC); chi-square with 20 degrees of freedom. Self-check: with two strategies the Wald statistic equals
-     the square of the paired Newey-West t below.
-   - Robustness: studentized circular block bootstrap as in 06 (block 5, 5,000 draws, seed 42): each draw resamples
-     blocks of months (all strategies together), recomputes the Wald statistic of the draw's means centred at the
-     sample means, with the draw's own block covariance; p = (#{W* >= W} + 1) / (draws + 1). Needs more blocks than
-     strategies (full data: 86 blocks of 5 months); otherwise p_boot is empty.
-   - The condition number of the restricted covariance is reported (the strategies are highly correlated).
+   - Statistic: Wald test of the 20 restrictions mu_i - mu_1 = 0 (any contrast basis gives the same statistic), with
+     the Newey-West (Bartlett, NW_LAGS = 6) long-run covariance of the 21 return series (no small-sample factor, as
+     statsmodels' HAC). Self-check: with two strategies it equals the square of the paired Newey-West t below.
+   - Main p-value (p_boot; decided 2026-12-19): studentized circular block bootstrap as in 06 (block 5, 5,000 draws,
+     seed 42): each draw resamples blocks of months (all strategies together), recomputes the Wald statistic of the
+     draw's means centred at the sample means, with the draw's own block covariance; p = (#{W* >= W} + 1) /
+     (draws + 1). Needs more blocks than strategies (full data: 86 blocks of 5 months); otherwise p_boot is empty.
+   - Secondary: the asymptotic chi-square(20) p of the same statistic (p_chi2). It over-rejects here: 20 restrictions
+     on highly correlated series (the condition number of the restricted covariance is reported) with 432 months.
 2. Pairwise tests (14_<model>_pairs.csv): for each pair (a, b), the monthly difference d = r_a - r_b regressed on a
    constant with Newey-West standard errors (6 lags); mean difference (monthly and x 12), t, two-sided normal p, and
    Holm within each family and return kind. Families: 06's three for the Sharpe ratio (yearly vs once per window x
@@ -160,8 +160,9 @@ def joint_test(frame, canon, boot=True):
     mu = x.mean(0)
     V = nw_lrcov(x - mu) / T
     W, cond = wald(mu, V)
-    return {"strategies": k, "months": T, "df": k - 1, "wald": W, "p_chi2": float(chi2.sf(W, k - 1)),
-            "p_boot": boot_wald_p(x, W) if boot else np.nan, "boot_blocks": T // BLOCK, "cond_restricted_cov": cond,
+    return {"strategies": k, "months": T, "df": k - 1, "wald": W,
+            "p_boot": boot_wald_p(x, W) if boot else np.nan, "p_chi2": float(chi2.sf(W, k - 1)),
+            "boot_blocks": T // BLOCK, "cond_restricted_cov": cond,
             "mean_min_ann": 12 * mu.min(), "mean_max_ann": 12 * mu.max(), "mean_avg_ann": 12 * mu.mean()}
 
 
@@ -295,8 +296,9 @@ def main():
         joint.to_csv(tables / f"14_{model}_joint.csv", index=False, float_format="%.6g")
         pairs.to_csv(tables / f"14_{model}_pairs.csv", index=False, float_format="%.6g")
         allp.to_csv(tables / f"14_{model}_all_pairs.csv", index=False, float_format="%.6g")
-        print(f"\n{model} ({role}): joint test of equal means over 21 strategies")
-        print(joint[["returns", "wald", "df", "p_chi2", "p_boot", "cond_restricted_cov", "mean_min_ann",
+        print(f"\n{model} ({role}): joint test of equal means over 21 strategies (main p: block bootstrap; "
+              "chi-square secondary)")
+        print(joint[["returns", "wald", "df", "p_boot", "p_chi2", "cond_restricted_cov", "mean_min_ann",
                      "mean_max_ann"]].round(4).to_string(index=False))
         live = pairs[~pairs["identical"] & ~pairs["duplicate"]]
         print("  pairwise (distinct tests): significant at 5% after Holm, per family and returns")

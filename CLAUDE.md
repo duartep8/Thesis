@@ -205,13 +205,17 @@ how training choices and retraining affect forecasts and portfolio performance.
     NW(6) t and p, turnover (buys + sells, both sides). CSV and booktabs LaTeX per model (`13_<model>_strategies`),
     and `13_strategies.xlsx` (a sheet per model, main first, NN1/NN3 appendix, Notes) for the supervisor.
   - Mean-return tests (`14_mean_tests.py`, 2026-12-18; reads 06 outputs), gross and net per model: joint Wald
-    test that the 21 distinct strategies' means are equal (NW(6) covariance, χ²(20); studentized circular block
-    bootstrap as 06's, the robustness p, which matters: the χ² test over-rejects with 20 highly correlated series);
+    test that the 21 distinct strategies' means are equal (NW(6) covariance). Main p-value since 2026-12-19 (the
+    author's decision): the studentized circular block bootstrap as 06's (block 5, 5,000 draws, seed 42); the χ²(20)
+    p is secondary, as it over-rejects with 20 highly correlated series (a small simulated null, 40 samples: χ² rejected 20% at 5%, the bootstrap 5%);
     pairwise NW(6) t on the monthly difference, Holm within each family (06's three Sharpe families plus adjacent
     windows, which has no Sharpe-ratio counterpart in 06); all 210 pairs with Holm as an appendix table.
   - Factor-adjusted differences (`15_alpha_diff_tests.py`, 2026-12-18): for 14's pairs, each monthly difference
     regressed on FF5+Mom (NW(6)): alpha of the difference with t, p and Holm per family, the six loadings, R²; joint
-    NW Wald test that the 21 strategies' alphas are equal (alpha influence functions, χ²(20); no bootstrap yet).
+    NW Wald test that the 21 strategies' alphas are equal (alpha influence functions). Main p-value (2026-12-19): a
+    matching block bootstrap (same draws as 14; returns and factors resampled together, the 21 regressions rerun on
+    each draw, studentized by the draw's own influence functions); χ²(20) secondary. With no factors it reproduces
+    14's bootstrap p (self-check).
   - Scripts 07c, 09, 10 and 11 replace only the rows of the models (and 11: windows) they are run for
     (`06_evaluate.merge_rows`); 08 compare stops if the seed-42 control is missing, empty or partial.
   - Validation-share diagnostic: `05_train.py --cross-fit` refits each share's
