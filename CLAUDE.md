@@ -9,7 +9,8 @@ how training choices and retraining affect forecasts and portfolio performance.
 - Use: each month, sort stocks by predicted return; long the top 10%, short the bottom 10%.
 
 ## Current plan (agreed with supervisor; details may change)
-- Models: elastic net, boosted trees (LightGBM), small neural network (1–2 seeds).
+- Models: elastic net, boosted trees (LightGBM), small neural network (1–2 seeds; since 2026-12-19 a 10-seed
+  ensemble, see the NN bullet).
 - Part 1: for each model, a grid of window × training frequency.
   - Windows: rolling 5, 10 and 15 years of training + validation, plus expanding
     (from January 1975, the start of the data). Windows are defined by the month of
@@ -109,7 +110,22 @@ how training choices and retraining affect forecasts and portfolio performance.
   - Non-finite validation R² (2026-12-18, independent review; no result changes, none was ever NaN): an epoch with a
     NaN validation R² counts as worse than any finite one; a grid point with no finite value at any epoch is logged
     (`skipped` in `05_<nn>_tuning.csv`) and left out of the choice; if every point is skipped, 05 stops with an error.
-  - Seed 42 for the main results (CLAUDE.md allows 1–2 seeds). The main size (nn2) is in Part 2 (11) and the
+  - NN ensembles (the author's decision, pre-committed 2026-12-19 in its own commit before any run under it; from the
+    2026-12-18 seed check below):
+    - Every NN setup's prediction is the average of the predictions of 10 members, seeds 42–51
+      (`NeuralNet.N_MEMBERS`; member k uses seed SEED + k for its initial weights and its batch shuffles).
+    - Each member is trained with the setup's tuned settings and the fixed n_steps of the December 1989 tuning. The
+      tuning itself does not change (seed 42 only, as before). The members' outputs are averaged, then demeaned within
+      the month plus c as for every model (the same as averaging the members' reported predictions).
+    - Main-size rule, now applied to the ensemble: the size whose 10-member ensemble has the highest validation R² at
+      the December 1989 fit of the reference setup (expanding, yearly, 30%; validation R² as in the tuning, from
+      `05_<nn>_fits.csv`), ties to the smaller network. Never chosen by test results; the supervisor may override it.
+    - Noise check: two disjoint 5-member ensembles (seeds 42–46 against 47–51, averaged from the saved members,
+      nothing refit) per setup; report how much the tested Sharpe-ratio and mean-return differences move between
+      them, and which ensemble results hold in both halves.
+    - Rerun for the ensemble: 05, 06, 07, 09, 11, 13, 14 and 15. The single-seed results (seed 42, 2026-12-18) are
+      archived in `results/tables/archive/nn_v2_single_seed/` with a README.
+  - Seed 42 for the main results until 2026-12-19 (CLAUDE.md allows 1–2 seeds). The main size (nn2) is in Part 2 (11) and the
     main-effects tables (09) since 2026-12-18 (the author's decision); nn1 and nn3 go to the `*_nn_appendix.csv`
     tables. `06_evaluate.main_nn()` applies the size rule (override slot `MAIN_NN_OVERRIDE` for the supervisor).
   - Full grid run 2026-12-02 for nn1, nn2 and nn3 (fixed n_epochs; archived in
