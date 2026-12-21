@@ -18,6 +18,8 @@ a model has 21 distinct strategies.
      (draws + 1). Needs more blocks than strategies (full data: 86 blocks of 5 months); otherwise p_boot is empty.
    - Secondary: the asymptotic chi-square(20) p of the same statistic (p_chi2). It over-rejects here: 20 restrictions
      on highly correlated series (the condition number of the restricted covariance is reported) with 432 months.
+   - Size (independent review, 2026-12-21, simulation): the bootstrap rejected 2.5% at a nominal 5%, the chi-square
+     25-27%; the bootstrap is conservative, so a non-rejection is weak evidence of equal means (15 likewise).
 2. Pairwise tests (14_<model>_pairs.csv): for each pair (a, b), the monthly difference d = r_a - r_b regressed on a
    constant with Newey-West standard errors (6 lags); mean difference (monthly and x 12), t, two-sided normal p, and
    Holm within each family and return kind. Families: 06's three for the Sharpe ratio (yearly vs once per window x

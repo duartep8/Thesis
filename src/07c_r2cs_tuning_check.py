@@ -23,7 +23,7 @@ early stopping follows the scorer passed; the neural network's too). Per tuning 
 setting, GRID_SETTINGS) have the same early-stopping count (n_trees or n_epochs) and the same order, the
 largest violation of the affine identity over the grid points, and whether the choice matches 05's summary.
 Writes <results>/tables/07c_r2cs_tuning_check.csv (aggregates only; a run with --models replaces only those models'
-rows). The column same_n_trees_all_points holds the comparison of the early-stopping count (n_trees or n_epochs).
+rows; --replace rewrites the table from scratch). The column same_n_trees_all_points holds the comparison of the early-stopping count (n_trees or n_epochs).
 
 --r2-table: no tuning; writes <results>/tables/r2_cs_vs_gkx.csv from the 05 summaries (after 05 has added r2_cs):
 per model and setup, the cross-sectional R^2 (main) next to Gu, Kelly & Xiu's (secondary) and their difference.
@@ -75,7 +75,7 @@ def r2_table(args):
         rows.append(s)
     out = pd.concat(rows, ignore_index=True)
     path = Path(args.results) / "tables" / "r2_cs_vs_gkx.csv"
-    load_src("06_evaluate").merge_rows(path, out, ["model"]).to_csv(path, index=False, float_format="%.6g")
+    load_src("06_evaluate").merge_rows(path, out, ["model"], args.replace).to_csv(path, index=False, float_format="%.6g")
     pd.set_option("display.width", 200)
     print(out.drop(columns="note").to_string(index=False, float_format=lambda x: f"{x:.5f}"))
     print(f"Saved {path}")
@@ -89,6 +89,8 @@ def main():
     parser.add_argument("--results", default=str(ROOT / "results"))
     parser.add_argument("--test-start", type=int, default=1990)
     parser.add_argument("--r2-table", action="store_true", help="only write r2_cs_vs_gkx.csv from the 05 summaries")
+    parser.add_argument("--replace", action="store_true",
+                        help="rewrite the tables from scratch: drop the rows of models (and windows) not in this run")
     args = parser.parse_args()
     t0 = time.time()
     if args.r2_table:
@@ -157,7 +159,7 @@ def main():
     out = pd.DataFrame(out_rows)
     path = Path(args.results) / "tables" / "07c_r2cs_tuning_check.csv"
     # other models' rows are kept (a run with --models replaces only those models' rows)
-    load_src("06_evaluate").merge_rows(path, out, ["model"]).to_csv(path, index=False, float_format="%.10g")
+    load_src("06_evaluate").merge_rows(path, out, ["model"], args.replace).to_csv(path, index=False, float_format="%.10g")
     ok = (out["same_settings"] & out["same_order"] & out["same_n_trees_all_points"] & out["same_rule"]
           & (out["max_affine_gap"] < 1e-10)).all()
     pd.set_option("display.width", 250)

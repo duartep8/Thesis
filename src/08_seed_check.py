@@ -1,10 +1,11 @@
 """Step 8 (diagnostic, not part of the protocol): seed noise of LightGBM or a neural network. The main results keep
-seed 42.
+seed 42 (neural networks: the 10-member ensemble of seeds 42-51).
 
 Usage:
     python src/08_seed_check.py fit [--model lgbm|nn1|nn2|nn3] --seed 43 [--panel data/panel.parquet]
                                     [--results results] [--test-start 1990] [--test-end 2025] [--refit]
-    python src/08_seed_check.py compare [--model lgbm|nn2] --seeds 43 44 [--results results]
+    python src/08_seed_check.py compare [--model lgbm] --seeds 43 44 [--results results]
+    (neural networks: fit only with --seed 42, the control; compare refuses NN seeds other than 42)
     python src/08_seed_check.py halves --model nn2 [--panel data/panel.parquet] [--results results] [--refit]
     python src/08_seed_check.py compare-halves --model nn2 [--results results]
 
@@ -28,8 +29,10 @@ compare: seed 42 (the main results) against the others. Writes aggregates to <re
     spread_vs_tests.csv  per test group and return kind: typical seed range of the tested difference against its size
     seed<N>/     copies of that seed's 05/06 tables
 
-Neural networks are 10-member ensembles since 2026-12-19 (05_train.NeuralNet.N_MEMBERS): fit --seed N then refits the
-ensemble of seeds N .. N + 9. The NN noise check of the ensemble (pre-committed 2026-12-19) is halves / compare-halves:
+Neural networks are 10-member ensembles since 2026-12-19 (05_train.NeuralNet.N_MEMBERS): fit --seed N would refit the
+ensemble of seeds N .. N + 9, which overlaps the main 42 .. 51 for any N up to 51 (e.g. 43 .. 52), so compare would
+understate the noise. fit and compare therefore refuse NN seeds other than 42 (fit --seed 42 remains as the control).
+The NN noise check of the ensemble (pre-committed 2026-12-19) is halves / compare-halves:
 
 halves: two disjoint 5-member ensembles per setup, members 0-4 (seeds 42-46) and 5-9 (seeds 47-51), averaged from the
 main run's saved members (<results>/models/<model>/<setup>_<build>.pt); nothing is trained. Predictions go through
@@ -182,7 +185,16 @@ def build_tree(args, t, model, out, label, extra=None, nn=None):
     return data
 
 
+def refuse_nn_seeds(model, seeds):
+    """NN fits are 10-member ensembles of seeds N .. N + 9, so another N overlaps the main 42 .. 51: refuse it."""
+    other = [s for s in seeds if s != 42]
+    check(not (model.startswith("nn") and other),
+          f"{model}: seeds {other} refused: a NN fit with seed N is the ensemble of seeds N .. N + 9, which overlaps the "
+          f"main 42 .. 51; the NN noise check is the halves comparison (08_seed_check.py halves / compare-halves)")
+
+
 def fit(args):
+    refuse_nn_seeds(args.model, [args.seed])
     t = load_src("05_train")
     t.SEED = args.seed  # module global read by run_setup, the manifest and the training-code hash
     model = t.MODELS[args.model]()
@@ -362,6 +374,7 @@ def r2_cs_by_setup(pred_dir, target, t):
 def compare(args):
     res = Path(args.results)
     mdl = args.model
+    refuse_nn_seeds(mdl, args.seeds)
     dest = res / "tables" / "robustness" / f"{mdl}_seeds"
     dest.mkdir(parents=True, exist_ok=True)
     seeds = [42] + [s for s in args.seeds if s != 42]

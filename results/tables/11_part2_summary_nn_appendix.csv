@@ -1,169 +1,169 @@
-model,window,val_share,test,measure,years,nw_lags,mean_A,mean_C,mean_C_minus_A,nw_t,years_C_better,level,min,max,months,sharpe_A,sharpe_C,sharpe_C_minus_A,p_boot,p_hac,start_portfolio,p_holm_windows
-nn1,expanding,0.3,yearly C - A,ret_annual_gross,35,3,0.215206,0.207037,-0.00816938,-0.80332,16,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn1,expanding,0.3,yearly C - A,ret_annual_net,35,3,0.0959891,0.0881521,-0.007837,-0.840266,15,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn1,expanding,0.3,yearly C - A,mean_gross,35,3,0.0147666,0.0145091,-0.000257529,-0.406604,15,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn1,expanding,0.3,yearly C - A,mean_net,35,3,0.00629873,0.00599147,-0.000307256,-0.481026,15,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn1,expanding,0.3,yearly C - A,sharpe_gross,35,3,1.41599,1.4109,-0.00508466,-0.0686331,19,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn1,expanding,0.3,yearly C - A,sharpe_net,35,3,0.472297,0.494278,0.0219807,0.393893,19,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn1,expanding,0.3,yearly C - A,turnover,35,3,2.30692,2.3188,0.0118801,1.11271,20,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn1,expanding,0.3,yearly C - A,turnover_first,35,3,2.26056,2.3965,0.135936,5.69314,30,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn1,expanding,0.3,yearly C - A,cost,35,3,0.00846787,0.00851759,4.97271e-05,1.26077,19,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn1,expanding,0.3,yearly C - A,cost_first,35,3,0.00816253,0.00868915,0.00052662,4.1424,30,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn1,expanding,0.3,yearly C - A,r2_cs,35,3,0.000754978,0.00064313,-0.000111848,-0.376224,20,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn1,expanding,0.3,yearly C - A,ic,35,3,0.0455227,0.0453728,-0.000149874,-0.0893757,18,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn1,expanding,0.3,yearly C - A,mean_net_cash,35,3,0.00633779,0.00606958,-0.000268203,-0.418509,15,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn1,expanding,0.3,yearly C - A,sharpe_net_cash,35,3,0.475744,0.502105,0.0263602,0.471343,19,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn1,expanding,0.3,yearly A vs C,pred_pearson_AC,35,,,,,,,0.944702,0.812919,0.973751,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn1,expanding,0.3,yearly A vs C,pred_spearman_AC,35,,,,,,,0.939498,0.840272,0.969742,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn1,expanding,0.3,yearly A vs C,overlap_long_AC,35,,,,,,,0.746982,0.497138,0.868956,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn1,expanding,0.3,yearly A vs C,overlap_short_AC,35,,,,,,,0.804815,0.661667,0.893241,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn1,expanding,0.3,"Ledoit-Wolf, monthly C vs A",gross,,,,,,,,,,,420,1.01785,1.03074,0.0128869,0.815037,0.81671,main: the retrained strategy's end-November portfolio (A's own),1
-nn1,expanding,0.3,"Ledoit-Wolf, monthly C vs A",net,,,,,,,,,,,420,0.436505,0.428215,-0.00829009,0.867626,0.869639,main: the retrained strategy's end-November portfolio (A's own),1
-nn1,expanding,0.3,"Ledoit-Wolf, monthly C vs A","net, cash start",,,,,,,,,,,420,0.439118,0.433614,-0.00550485,0.911218,0.913323,main: the retrained strategy's end-November portfolio (A's own),1
-nn1,5y,0.3,yearly C - A,ret_annual_gross,35,3,0.149236,0.107121,-0.0421158,-0.712222,19,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn1,5y,0.3,yearly C - A,ret_annual_net,35,3,0.0526924,0.0159899,-0.0367024,-0.687388,18,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn1,5y,0.3,yearly C - A,mean_gross,35,3,0.0103203,0.00775994,-0.00256031,-0.622647,18,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn1,5y,0.3,yearly C - A,mean_net,35,3,0.00333607,0.000638391,-0.00269768,-0.657206,19,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn1,5y,0.3,yearly C - A,sharpe_gross,35,3,0.825118,0.903696,0.0785781,0.288548,20,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn1,5y,0.3,yearly C - A,sharpe_net,35,3,0.156207,0.178925,0.0227174,0.0827431,18,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn1,5y,0.3,yearly C - A,turnover,35,3,1.86304,1.90775,0.0447126,1.30592,16,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn1,5y,0.3,yearly C - A,turnover_first,35,3,1.80051,2.53967,0.739158,8.36592,34,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn1,5y,0.3,yearly C - A,cost,35,3,0.00698418,0.00712155,0.000137369,0.993709,17,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn1,5y,0.3,yearly C - A,cost_first,35,3,0.00661122,0.0093402,0.00272898,8.12494,34,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn1,5y,0.3,yearly C - A,r2_cs,35,3,-0.00195482,-0.00179592,0.000158909,0.179702,19,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn1,5y,0.3,yearly C - A,ic,35,3,0.0204029,0.0223,0.00189707,0.182234,20,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn1,5y,0.3,yearly C - A,mean_net_cash,35,3,0.00325833,0.000786794,-0.00247153,-0.602292,19,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn1,5y,0.3,yearly C - A,sharpe_net_cash,35,3,0.148678,0.194175,0.0454973,0.164882,19,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn1,5y,0.3,yearly A vs C,pred_pearson_AC,35,,,,,,,0.720704,0.129621,0.913579,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn1,5y,0.3,yearly A vs C,pred_spearman_AC,35,,,,,,,0.704035,0.209997,0.887451,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn1,5y,0.3,yearly A vs C,overlap_long_AC,35,,,,,,,0.524151,0.138451,0.713148,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn1,5y,0.3,yearly A vs C,overlap_short_AC,35,,,,,,,0.519221,0.111035,0.799125,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn1,5y,0.3,"Ledoit-Wolf, monthly C vs A",gross,,,,,,,,,,,420,0.649335,0.536946,-0.112389,0.545691,0.541934,main: the retrained strategy's end-November portfolio (A's own),1
-nn1,5y,0.3,"Ledoit-Wolf, monthly C vs A",net,,,,,,,,,,,420,0.211746,0.0443017,-0.167445,0.359528,0.351062,main: the retrained strategy's end-November portfolio (A's own),1
-nn1,5y,0.3,"Ledoit-Wolf, monthly C vs A","net, cash start",,,,,,,,,,,420,0.206763,0.054575,-0.152188,0.406919,0.39737,main: the retrained strategy's end-November portfolio (A's own),1
-nn1,10y,0.3,yearly C - A,ret_annual_gross,35,3,0.113974,0.174075,0.0601005,1.45328,20,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn1,10y,0.3,yearly C - A,ret_annual_net,35,3,0.0297141,0.0823641,0.05265,1.41579,20,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn1,10y,0.3,yearly C - A,mean_gross,35,3,0.0086261,0.0121117,0.00348559,1.38676,20,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn1,10y,0.3,yearly C - A,mean_net,35,3,0.0021451,0.00547347,0.00332837,1.33155,20,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn1,10y,0.3,yearly C - A,sharpe_gross,35,3,0.91678,1.00232,0.0855443,0.552121,17,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn1,10y,0.3,yearly C - A,sharpe_net,35,3,0.220504,0.348322,0.127819,0.911781,18,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn1,10y,0.3,yearly C - A,turnover,35,3,1.75295,1.79287,0.039925,1.4934,19,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn1,10y,0.3,yearly C - A,turnover_first,35,3,1.67901,2.51055,0.831536,6.77904,35,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn1,10y,0.3,yearly C - A,cost,35,3,0.006481,0.00663822,0.000157217,1.49548,19,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn1,10y,0.3,yearly C - A,cost_first,35,3,0.00603174,0.00891382,0.00288209,6.98809,35,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn1,10y,0.3,yearly C - A,r2_cs,35,3,-0.00208849,-0.000765642,0.00132285,2.38594,20,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn1,10y,0.3,yearly C - A,ic,35,3,0.0277231,0.032011,0.00428791,0.900844,19,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn1,10y,0.3,yearly C - A,mean_net_cash,35,3,0.0020246,0.00559119,0.00356659,1.42583,20,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn1,10y,0.3,yearly C - A,sharpe_net_cash,35,3,0.210104,0.361279,0.151175,1.07134,18,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn1,10y,0.3,yearly A vs C,pred_pearson_AC,35,,,,,,,0.724379,0.0394678,0.960509,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn1,10y,0.3,yearly A vs C,pred_spearman_AC,35,,,,,,,0.728745,0.143444,0.944831,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn1,10y,0.3,yearly A vs C,overlap_long_AC,35,,,,,,,0.468759,0.125,0.791793,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn1,10y,0.3,yearly A vs C,overlap_short_AC,35,,,,,,,0.55588,0.105926,0.836406,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn1,10y,0.3,"Ledoit-Wolf, monthly C vs A",gross,,,,,,,,,,,420,0.622279,0.90956,0.287282,0.0473905,0.0366397,main: the retrained strategy's end-November portfolio (A's own),0.189562
-nn1,10y,0.3,"Ledoit-Wolf, monthly C vs A",net,,,,,,,,,,,420,0.154878,0.411961,0.257083,0.0685863,0.0566884,main: the retrained strategy's end-November portfolio (A's own),0.274345
-nn1,10y,0.3,"Ledoit-Wolf, monthly C vs A","net, cash start",,,,,,,,,,,420,0.146166,0.420528,0.274362,0.0531894,0.0415042,main: the retrained strategy's end-November portfolio (A's own),0.212757
-nn1,15y,0.3,yearly C - A,ret_annual_gross,35,3,0.209767,0.187333,-0.0224344,-1.44529,15,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn1,15y,0.3,yearly C - A,ret_annual_net,35,3,0.0916765,0.0720735,-0.019603,-1.4119,15,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn1,15y,0.3,yearly C - A,mean_gross,35,3,0.0143709,0.0135211,-0.000849844,-0.937974,15,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn1,15y,0.3,yearly C - A,mean_net,35,3,0.00610853,0.00521053,-0.000897997,-0.988751,15,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn1,15y,0.3,yearly C - A,sharpe_gross,35,3,1.25597,1.27092,0.0149467,0.0963144,18,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn1,15y,0.3,yearly C - A,sharpe_net,35,3,0.309516,0.323046,0.0135304,0.0762934,19,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn1,15y,0.3,yearly C - A,turnover,35,3,2.20628,2.21111,0.00482659,0.215733,16,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn1,15y,0.3,yearly C - A,turnover_first,35,3,2.14833,2.49173,0.343392,5.75098,33,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn1,15y,0.3,yearly C - A,cost,35,3,0.00826241,0.00831056,4.81529e-05,0.531983,19,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn1,15y,0.3,yearly C - A,cost_first,35,3,0.00785341,0.00906082,0.00120741,5.41029,34,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn1,15y,0.3,yearly C - A,r2_cs,35,3,-0.00233533,-0.00239798,-6.26545e-05,-0.17533,18,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn1,15y,0.3,yearly C - A,ic,35,3,0.0381931,0.0365331,-0.00166008,-0.705803,16,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn1,15y,0.3,yearly C - A,mean_net_cash,35,3,0.00612569,0.00532204,-0.00080365,-0.879056,15,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn1,15y,0.3,yearly C - A,sharpe_net_cash,35,3,0.310781,0.334536,0.023755,0.132908,19,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn1,15y,0.3,yearly A vs C,pred_pearson_AC,35,,,,,,,0.853185,0.43392,0.958349,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn1,15y,0.3,yearly A vs C,pred_spearman_AC,35,,,,,,,0.838859,0.449872,0.94367,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn1,15y,0.3,yearly A vs C,overlap_long_AC,35,,,,,,,0.649315,0.305,0.789167,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn1,15y,0.3,yearly A vs C,overlap_short_AC,35,,,,,,,0.681953,0.333594,0.86,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn1,15y,0.3,"Ledoit-Wolf, monthly C vs A",gross,,,,,,,,,,,420,1.16067,1.14338,-0.017284,0.912617,0.911148,main: the retrained strategy's end-November portfolio (A's own),1
-nn1,15y,0.3,"Ledoit-Wolf, monthly C vs A",net,,,,,,,,,,,420,0.501675,0.443784,-0.0578918,0.693661,0.690442,main: the retrained strategy's end-November portfolio (A's own),1
-nn1,15y,0.3,"Ledoit-Wolf, monthly C vs A","net, cash start",,,,,,,,,,,420,0.503083,0.452907,-0.0501757,0.735453,0.730604,main: the retrained strategy's end-November portfolio (A's own),1
-nn3,expanding,0.3,yearly C - A,ret_annual_gross,35,3,0.213983,0.202083,-0.0119007,-1.25317,18,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn3,expanding,0.3,yearly C - A,ret_annual_net,35,3,0.0991298,0.0881506,-0.0109791,-1.28853,16,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn3,expanding,0.3,yearly C - A,mean_gross,35,3,0.0143339,0.0135254,-0.000808448,-1.28864,17,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn3,expanding,0.3,yearly C - A,mean_net,35,3,0.0062081,0.00537628,-0.000831827,-1.36624,14,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn3,expanding,0.3,yearly C - A,sharpe_gross,35,3,1.26061,1.18999,-0.0706245,-0.880028,16,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn3,expanding,0.3,yearly C - A,sharpe_net,35,3,0.426462,0.32671,-0.0997525,-1.26996,16,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn3,expanding,0.3,yearly C - A,turnover,35,3,2.19275,2.20518,0.0124236,0.727438,20,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn3,expanding,0.3,yearly C - A,turnover_first,35,3,2.14665,2.40522,0.258565,6.17044,33,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn3,expanding,0.3,yearly C - A,cost,35,3,0.00812575,0.00814913,2.33794e-05,0.362353,20,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn3,expanding,0.3,yearly C - A,cost_first,35,3,0.00785024,0.00888971,0.00103947,5.35534,32,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn3,expanding,0.3,yearly C - A,r2_cs,35,3,0.00133227,0.00129196,-4.03018e-05,-0.251711,16,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn3,expanding,0.3,yearly C - A,ic,35,3,0.0431129,0.0427934,-0.000319499,-0.259647,18,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn3,expanding,0.3,yearly C - A,mean_net_cash,35,3,0.0062025,0.00545791,-0.000744593,-1.22557,15,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn3,expanding,0.3,yearly C - A,sharpe_net_cash,35,3,0.426117,0.335306,-0.0908118,-1.15952,17,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn3,expanding,0.3,yearly A vs C,pred_pearson_AC,35,,,,,,,0.904858,0.677705,0.959732,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn3,expanding,0.3,yearly A vs C,pred_spearman_AC,35,,,,,,,0.896392,0.762716,0.957068,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn3,expanding,0.3,yearly A vs C,overlap_long_AC,35,,,,,,,0.689147,0.354444,0.82048,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn3,expanding,0.3,yearly A vs C,overlap_short_AC,35,,,,,,,0.755949,0.653889,0.861667,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn3,expanding,0.3,"Ledoit-Wolf, monthly C vs A",gross,,,,,,,,,,,420,0.9044,0.889125,-0.0152752,0.824635,0.813138,main: the retrained strategy's end-November portfolio (A's own),1
-nn3,expanding,0.3,"Ledoit-Wolf, monthly C vs A",net,,,,,,,,,,,420,0.393593,0.355223,-0.0383698,0.537293,0.530869,main: the retrained strategy's end-November portfolio (A's own),1
-nn3,expanding,0.3,"Ledoit-Wolf, monthly C vs A","net, cash start",,,,,,,,,,,420,0.392956,0.360601,-0.0323542,0.609478,0.597414,main: the retrained strategy's end-November portfolio (A's own),1
-nn3,5y,0.3,yearly C - A,ret_annual_gross,35,3,0.140082,0.111873,-0.028209,-0.539865,19,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn3,5y,0.3,yearly C - A,ret_annual_net,35,3,0.0425522,0.0165496,-0.0260025,-0.550784,19,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn3,5y,0.3,yearly C - A,mean_gross,35,3,0.0101887,0.00787207,-0.00231663,-0.590338,18,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn3,5y,0.3,yearly C - A,mean_net,35,3,0.00306051,0.000549556,-0.00251096,-0.644845,18,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn3,5y,0.3,yearly C - A,sharpe_gross,35,3,0.777229,0.828707,0.0514784,0.19221,21,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn3,5y,0.3,yearly C - A,sharpe_net,35,3,0.10251,0.0822014,-0.0203087,-0.0820471,21,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn3,5y,0.3,yearly C - A,turnover,35,3,1.84309,1.9053,0.0622087,1.87851,16,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn3,5y,0.3,yearly C - A,turnover_first,35,3,1.78263,2.53086,0.748235,9.90863,33,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn3,5y,0.3,yearly C - A,cost,35,3,0.00712819,0.00732252,0.000194328,1.07662,19,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn3,5y,0.3,yearly C - A,cost_first,35,3,0.00678613,0.0095055,0.00271937,9.0014,33,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn3,5y,0.3,yearly C - A,r2_cs,35,3,-0.00202501,-0.00173368,0.000291337,0.337053,19,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn3,5y,0.3,yearly C - A,ic,35,3,0.0183146,0.0214179,0.00310329,0.328322,19,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn3,5y,0.3,yearly C - A,mean_net_cash,35,3,0.00296769,0.000681617,-0.00228608,-0.588116,18,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn3,5y,0.3,yearly C - A,sharpe_net_cash,35,3,0.0938223,0.0963849,0.00256259,0.0103392,21,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn3,5y,0.3,yearly A vs C,pred_pearson_AC,35,,,,,,,0.703236,0.124718,0.921001,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn3,5y,0.3,yearly A vs C,pred_spearman_AC,35,,,,,,,0.687162,0.257604,0.905498,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn3,5y,0.3,yearly A vs C,overlap_long_AC,35,,,,,,,0.52414,0.201801,0.72,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn3,5y,0.3,yearly A vs C,overlap_short_AC,35,,,,,,,0.519618,0.0858333,0.772306,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn3,5y,0.3,"Ledoit-Wolf, monthly C vs A",gross,,,,,,,,,,,420,0.593669,0.508571,-0.0850978,0.609078,0.611859,main: the retrained strategy's end-November portfolio (A's own),1
-nn3,5y,0.3,"Ledoit-Wolf, monthly C vs A",net,,,,,,,,,,,420,0.179544,0.0357069,-0.143837,0.374925,0.369493,main: the retrained strategy's end-November portfolio (A's own),1
-nn3,5y,0.3,"Ledoit-Wolf, monthly C vs A","net, cash start",,,,,,,,,,,420,0.174043,0.0442809,-0.129762,0.420316,0.418536,main: the retrained strategy's end-November portfolio (A's own),1
-nn3,10y,0.3,yearly C - A,ret_annual_gross,35,3,0.143501,0.170053,0.0265527,0.87012,19,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn3,10y,0.3,yearly C - A,ret_annual_net,35,3,0.0403461,0.0632965,0.0229504,0.83699,19,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn3,10y,0.3,yearly C - A,mean_gross,35,3,0.0103094,0.0119025,0.00159304,0.833648,19,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn3,10y,0.3,yearly C - A,mean_net,35,3,0.00254733,0.0040826,0.00153528,0.798042,20,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn3,10y,0.3,yearly C - A,sharpe_gross,35,3,1.15927,0.977568,-0.181699,-0.982714,15,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn3,10y,0.3,yearly C - A,sharpe_net,35,3,0.235494,0.14531,-0.0901833,-0.512523,16,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn3,10y,0.3,yearly C - A,turnover,35,3,2.01002,2.00671,-0.00331094,-0.117778,15,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn3,10y,0.3,yearly C - A,turnover_first,35,3,1.98077,2.47928,0.498515,6.70526,31,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn3,10y,0.3,yearly C - A,cost,35,3,0.00776212,0.00781988,5.77617e-05,0.529504,20,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn3,10y,0.3,yearly C - A,cost_first,35,3,0.00743878,0.00945138,0.0020126,6.3402,32,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn3,10y,0.3,yearly C - A,r2_cs,35,3,-0.000837549,-0.000415051,0.000422498,1.15247,21,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn3,10y,0.3,yearly C - A,ic,35,3,0.0259578,0.0294426,0.00348484,0.847812,20,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn3,10y,0.3,yearly C - A,mean_net_cash,35,3,0.00250504,0.00419956,0.00169452,0.876536,20,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn3,10y,0.3,yearly C - A,sharpe_net_cash,35,3,0.231045,0.159725,-0.0713198,-0.400644,16,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn3,10y,0.3,yearly A vs C,pred_pearson_AC,35,,,,,,,0.755508,0.300613,0.940557,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn3,10y,0.3,yearly A vs C,pred_spearman_AC,35,,,,,,,0.734266,0.462975,0.920048,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn3,10y,0.3,yearly A vs C,overlap_long_AC,35,,,,,,,0.583119,0.142668,0.789141,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn3,10y,0.3,yearly A vs C,overlap_short_AC,35,,,,,,,0.596847,0.275227,0.822222,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn3,10y,0.3,"Ledoit-Wolf, monthly C vs A",gross,,,,,,,,,,,420,0.946351,0.937819,-0.00853202,0.95121,0.949448,main: the retrained strategy's end-November portfolio (A's own),1
-nn3,10y,0.3,"Ledoit-Wolf, monthly C vs A",net,,,,,,,,,,,420,0.235367,0.32326,0.0878929,0.530494,0.51572,main: the retrained strategy's end-November portfolio (A's own),1
-nn3,10y,0.3,"Ledoit-Wolf, monthly C vs A","net, cash start",,,,,,,,,,,420,0.231594,0.332297,0.100703,0.467906,0.455682,main: the retrained strategy's end-November portfolio (A's own),1
-nn3,15y,0.3,yearly C - A,ret_annual_gross,35,3,0.176621,0.164312,-0.0123087,-0.881475,13,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn3,15y,0.3,yearly C - A,ret_annual_net,35,3,0.0701645,0.0573123,-0.0128522,-1.05751,13,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn3,15y,0.3,yearly C - A,mean_gross,35,3,0.0125281,0.0113898,-0.00113836,-1.21337,13,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn3,15y,0.3,yearly C - A,mean_net,35,3,0.00488862,0.00366921,-0.00121941,-1.33796,13,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn3,15y,0.3,yearly C - A,sharpe_gross,35,3,1.07761,1.01438,-0.0632269,-0.528159,17,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn3,15y,0.3,yearly C - A,sharpe_net,35,3,0.237298,0.170646,-0.0666516,-0.590139,14,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn3,15y,0.3,yearly C - A,turnover,35,3,2.00477,2.00924,0.00446656,0.192,15,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn3,15y,0.3,yearly C - A,turnover_first,35,3,1.96517,2.43615,0.470987,4.73746,35,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn3,15y,0.3,yearly C - A,cost,35,3,0.0076395,0.00772055,8.1046e-05,0.862889,18,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn3,15y,0.3,yearly C - A,cost_first,35,3,0.00735747,0.00908834,0.00173086,5.11925,34,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn3,15y,0.3,yearly C - A,r2_cs,35,3,6.9472e-05,7.74766e-05,8.00467e-06,0.0310717,16,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn3,15y,0.3,yearly C - A,ic,35,3,0.0372068,0.0337599,-0.00344693,-1.07272,11,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn3,15y,0.3,yearly C - A,mean_net_cash,35,3,0.00484616,0.00376635,-0.00107982,-1.17643,13,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn3,15y,0.3,yearly C - A,sharpe_net_cash,35,3,0.230375,0.180508,-0.0498668,-0.43974,14,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn3,15y,0.3,yearly A vs C,pred_pearson_AC,35,,,,,,,0.800789,0.219229,0.948372,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn3,15y,0.3,yearly A vs C,pred_spearman_AC,35,,,,,,,0.764672,0.318058,0.917854,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn3,15y,0.3,yearly A vs C,overlap_long_AC,35,,,,,,,0.580086,0.283056,0.748931,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn3,15y,0.3,yearly A vs C,overlap_short_AC,35,,,,,,,0.653112,0.20037,0.853333,,,,,,,main: the retrained strategy's end-November portfolio (A's own),
-nn3,15y,0.3,"Ledoit-Wolf, monthly C vs A",gross,,,,,,,,,,,420,0.855996,0.864259,0.00826344,0.925615,0.928706,main: the retrained strategy's end-November portfolio (A's own),1
-nn3,15y,0.3,"Ledoit-Wolf, monthly C vs A",net,,,,,,,,,,,420,0.337506,0.281766,-0.0557401,0.547491,0.543261,main: the retrained strategy's end-November portfolio (A's own),1
-nn3,15y,0.3,"Ledoit-Wolf, monthly C vs A","net, cash start",,,,,,,,,,,420,0.334543,0.289181,-0.0453624,0.624275,0.618287,main: the retrained strategy's end-November portfolio (A's own),1
+model,window,val_share,test,measure,years,nw_lags,mean_A,mean_C,mean_C_minus_A,nw_t,years_C_better,level,min,max,months,sharpe_A,sharpe_C,sharpe_C_minus_A,p_boot,p_hac,p_holm_windows,start_portfolio
+nn1,expanding,0.3,yearly C - A,ret_annual_gross,35,3,0.215206,0.207037,-0.00816938,-0.80332,16,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn1,expanding,0.3,yearly C - A,ret_annual_net,35,3,0.0959891,0.0881521,-0.007837,-0.840266,15,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn1,expanding,0.3,yearly C - A,mean_gross,35,3,0.0147666,0.0145091,-0.000257529,-0.406604,15,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn1,expanding,0.3,yearly C - A,mean_net,35,3,0.00629873,0.00599147,-0.000307256,-0.481026,15,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn1,expanding,0.3,yearly C - A,sharpe_gross,35,3,1.41599,1.4109,-0.00508466,-0.0686331,19,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn1,expanding,0.3,yearly C - A,sharpe_net,35,3,0.472297,0.494278,0.0219807,0.393893,19,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn1,expanding,0.3,yearly C - A,turnover,35,3,2.30692,2.3188,0.0118801,1.11271,20,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn1,expanding,0.3,yearly C - A,turnover_first,35,3,2.26056,2.3965,0.135936,5.69314,30,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn1,expanding,0.3,yearly C - A,cost,35,3,0.00846787,0.00851759,4.97271e-05,1.26077,19,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn1,expanding,0.3,yearly C - A,cost_first,35,3,0.00816253,0.00868915,0.00052662,4.1424,30,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn1,expanding,0.3,yearly C - A,r2_cs,35,3,0.000754978,0.00064313,-0.000111848,-0.376224,20,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn1,expanding,0.3,yearly C - A,ic,35,3,0.0455227,0.0453728,-0.000149874,-0.0893757,18,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn1,expanding,0.3,yearly C - A,mean_net_cash,35,3,0.00633779,0.00606958,-0.000268203,-0.418509,15,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn1,expanding,0.3,yearly C - A,sharpe_net_cash,35,3,0.475744,0.502105,0.0263602,0.471343,19,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn1,expanding,0.3,yearly A vs C,pred_pearson_AC,35,,,,,,,0.944702,0.812919,0.973751,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn1,expanding,0.3,yearly A vs C,pred_spearman_AC,35,,,,,,,0.939498,0.840272,0.969742,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn1,expanding,0.3,yearly A vs C,overlap_long_AC,35,,,,,,,0.746982,0.497138,0.868956,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn1,expanding,0.3,yearly A vs C,overlap_short_AC,35,,,,,,,0.804815,0.661667,0.893241,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn1,expanding,0.3,"Ledoit-Wolf, monthly C vs A",gross,,,,,,,,,,,420,1.01785,1.03074,0.0128869,0.815037,0.81671,1,main: the retrained strategy's end-November portfolio (A's own)
+nn1,expanding,0.3,"Ledoit-Wolf, monthly C vs A",net,,,,,,,,,,,420,0.436505,0.428215,-0.00829009,0.867626,0.869639,1,main: the retrained strategy's end-November portfolio (A's own)
+nn1,expanding,0.3,"Ledoit-Wolf, monthly C vs A","net, cash start",,,,,,,,,,,420,0.439118,0.433614,-0.00550485,0.911218,0.913323,1,main: the retrained strategy's end-November portfolio (A's own)
+nn1,5y,0.3,yearly C - A,ret_annual_gross,35,3,0.149236,0.107121,-0.0421158,-0.712222,19,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn1,5y,0.3,yearly C - A,ret_annual_net,35,3,0.0526924,0.0159899,-0.0367024,-0.687388,18,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn1,5y,0.3,yearly C - A,mean_gross,35,3,0.0103203,0.00775994,-0.00256031,-0.622647,18,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn1,5y,0.3,yearly C - A,mean_net,35,3,0.00333607,0.000638391,-0.00269768,-0.657206,19,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn1,5y,0.3,yearly C - A,sharpe_gross,35,3,0.825118,0.903696,0.0785781,0.288548,20,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn1,5y,0.3,yearly C - A,sharpe_net,35,3,0.156207,0.178925,0.0227174,0.0827431,18,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn1,5y,0.3,yearly C - A,turnover,35,3,1.86304,1.90775,0.0447126,1.30592,16,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn1,5y,0.3,yearly C - A,turnover_first,35,3,1.80051,2.53967,0.739158,8.36592,34,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn1,5y,0.3,yearly C - A,cost,35,3,0.00698418,0.00712155,0.000137369,0.993709,17,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn1,5y,0.3,yearly C - A,cost_first,35,3,0.00661122,0.0093402,0.00272898,8.12494,34,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn1,5y,0.3,yearly C - A,r2_cs,35,3,-0.00195482,-0.00179592,0.000158909,0.179702,19,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn1,5y,0.3,yearly C - A,ic,35,3,0.0204029,0.0223,0.00189707,0.182234,20,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn1,5y,0.3,yearly C - A,mean_net_cash,35,3,0.00325833,0.000786794,-0.00247153,-0.602292,19,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn1,5y,0.3,yearly C - A,sharpe_net_cash,35,3,0.148678,0.194175,0.0454973,0.164882,19,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn1,5y,0.3,yearly A vs C,pred_pearson_AC,35,,,,,,,0.720704,0.129621,0.913579,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn1,5y,0.3,yearly A vs C,pred_spearman_AC,35,,,,,,,0.704035,0.209997,0.887451,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn1,5y,0.3,yearly A vs C,overlap_long_AC,35,,,,,,,0.524151,0.138451,0.713148,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn1,5y,0.3,yearly A vs C,overlap_short_AC,35,,,,,,,0.519221,0.111035,0.799125,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn1,5y,0.3,"Ledoit-Wolf, monthly C vs A",gross,,,,,,,,,,,420,0.649335,0.536946,-0.112389,0.545691,0.541934,1,main: the retrained strategy's end-November portfolio (A's own)
+nn1,5y,0.3,"Ledoit-Wolf, monthly C vs A",net,,,,,,,,,,,420,0.211746,0.0443017,-0.167445,0.359528,0.351062,1,main: the retrained strategy's end-November portfolio (A's own)
+nn1,5y,0.3,"Ledoit-Wolf, monthly C vs A","net, cash start",,,,,,,,,,,420,0.206763,0.054575,-0.152188,0.406919,0.39737,1,main: the retrained strategy's end-November portfolio (A's own)
+nn1,10y,0.3,yearly C - A,ret_annual_gross,35,3,0.113974,0.174075,0.0601005,1.45328,20,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn1,10y,0.3,yearly C - A,ret_annual_net,35,3,0.0297141,0.0823641,0.05265,1.41579,20,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn1,10y,0.3,yearly C - A,mean_gross,35,3,0.0086261,0.0121117,0.00348559,1.38676,20,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn1,10y,0.3,yearly C - A,mean_net,35,3,0.0021451,0.00547347,0.00332837,1.33155,20,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn1,10y,0.3,yearly C - A,sharpe_gross,35,3,0.91678,1.00232,0.0855443,0.552121,17,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn1,10y,0.3,yearly C - A,sharpe_net,35,3,0.220504,0.348322,0.127819,0.911781,18,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn1,10y,0.3,yearly C - A,turnover,35,3,1.75295,1.79287,0.039925,1.4934,19,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn1,10y,0.3,yearly C - A,turnover_first,35,3,1.67901,2.51055,0.831536,6.77904,35,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn1,10y,0.3,yearly C - A,cost,35,3,0.006481,0.00663822,0.000157217,1.49548,19,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn1,10y,0.3,yearly C - A,cost_first,35,3,0.00603174,0.00891382,0.00288209,6.98809,35,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn1,10y,0.3,yearly C - A,r2_cs,35,3,-0.00208849,-0.000765642,0.00132285,2.38594,20,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn1,10y,0.3,yearly C - A,ic,35,3,0.0277231,0.032011,0.00428791,0.900844,19,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn1,10y,0.3,yearly C - A,mean_net_cash,35,3,0.0020246,0.00559119,0.00356659,1.42583,20,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn1,10y,0.3,yearly C - A,sharpe_net_cash,35,3,0.210104,0.361279,0.151175,1.07134,18,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn1,10y,0.3,yearly A vs C,pred_pearson_AC,35,,,,,,,0.724379,0.0394678,0.960509,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn1,10y,0.3,yearly A vs C,pred_spearman_AC,35,,,,,,,0.728745,0.143444,0.944831,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn1,10y,0.3,yearly A vs C,overlap_long_AC,35,,,,,,,0.468759,0.125,0.791793,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn1,10y,0.3,yearly A vs C,overlap_short_AC,35,,,,,,,0.55588,0.105926,0.836406,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn1,10y,0.3,"Ledoit-Wolf, monthly C vs A",gross,,,,,,,,,,,420,0.622279,0.90956,0.287282,0.0473905,0.0366397,0.189562,main: the retrained strategy's end-November portfolio (A's own)
+nn1,10y,0.3,"Ledoit-Wolf, monthly C vs A",net,,,,,,,,,,,420,0.154878,0.411961,0.257083,0.0685863,0.0566884,0.274345,main: the retrained strategy's end-November portfolio (A's own)
+nn1,10y,0.3,"Ledoit-Wolf, monthly C vs A","net, cash start",,,,,,,,,,,420,0.146166,0.420528,0.274362,0.0531894,0.0415042,0.212757,main: the retrained strategy's end-November portfolio (A's own)
+nn1,15y,0.3,yearly C - A,ret_annual_gross,35,3,0.209767,0.187333,-0.0224344,-1.44529,15,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn1,15y,0.3,yearly C - A,ret_annual_net,35,3,0.0916765,0.0720735,-0.019603,-1.4119,15,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn1,15y,0.3,yearly C - A,mean_gross,35,3,0.0143709,0.0135211,-0.000849844,-0.937974,15,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn1,15y,0.3,yearly C - A,mean_net,35,3,0.00610853,0.00521053,-0.000897997,-0.988751,15,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn1,15y,0.3,yearly C - A,sharpe_gross,35,3,1.25597,1.27092,0.0149467,0.0963144,18,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn1,15y,0.3,yearly C - A,sharpe_net,35,3,0.309516,0.323046,0.0135304,0.0762934,19,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn1,15y,0.3,yearly C - A,turnover,35,3,2.20628,2.21111,0.00482659,0.215733,16,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn1,15y,0.3,yearly C - A,turnover_first,35,3,2.14833,2.49173,0.343392,5.75098,33,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn1,15y,0.3,yearly C - A,cost,35,3,0.00826241,0.00831056,4.81529e-05,0.531983,19,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn1,15y,0.3,yearly C - A,cost_first,35,3,0.00785341,0.00906082,0.00120741,5.41029,34,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn1,15y,0.3,yearly C - A,r2_cs,35,3,-0.00233533,-0.00239798,-6.26545e-05,-0.17533,18,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn1,15y,0.3,yearly C - A,ic,35,3,0.0381931,0.0365331,-0.00166008,-0.705803,16,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn1,15y,0.3,yearly C - A,mean_net_cash,35,3,0.00612569,0.00532204,-0.00080365,-0.879056,15,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn1,15y,0.3,yearly C - A,sharpe_net_cash,35,3,0.310781,0.334536,0.023755,0.132908,19,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn1,15y,0.3,yearly A vs C,pred_pearson_AC,35,,,,,,,0.853185,0.43392,0.958349,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn1,15y,0.3,yearly A vs C,pred_spearman_AC,35,,,,,,,0.838859,0.449872,0.94367,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn1,15y,0.3,yearly A vs C,overlap_long_AC,35,,,,,,,0.649315,0.305,0.789167,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn1,15y,0.3,yearly A vs C,overlap_short_AC,35,,,,,,,0.681953,0.333594,0.86,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn1,15y,0.3,"Ledoit-Wolf, monthly C vs A",gross,,,,,,,,,,,420,1.16067,1.14338,-0.017284,0.912617,0.911148,1,main: the retrained strategy's end-November portfolio (A's own)
+nn1,15y,0.3,"Ledoit-Wolf, monthly C vs A",net,,,,,,,,,,,420,0.501675,0.443784,-0.0578918,0.693661,0.690442,1,main: the retrained strategy's end-November portfolio (A's own)
+nn1,15y,0.3,"Ledoit-Wolf, monthly C vs A","net, cash start",,,,,,,,,,,420,0.503083,0.452907,-0.0501757,0.735453,0.730604,1,main: the retrained strategy's end-November portfolio (A's own)
+nn3,expanding,0.3,yearly C - A,ret_annual_gross,35,3,0.213983,0.202083,-0.0119007,-1.25317,18,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn3,expanding,0.3,yearly C - A,ret_annual_net,35,3,0.0991298,0.0881506,-0.0109791,-1.28853,16,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn3,expanding,0.3,yearly C - A,mean_gross,35,3,0.0143339,0.0135254,-0.000808448,-1.28864,17,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn3,expanding,0.3,yearly C - A,mean_net,35,3,0.0062081,0.00537628,-0.000831827,-1.36624,14,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn3,expanding,0.3,yearly C - A,sharpe_gross,35,3,1.26061,1.18999,-0.0706245,-0.880028,16,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn3,expanding,0.3,yearly C - A,sharpe_net,35,3,0.426462,0.32671,-0.0997525,-1.26996,16,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn3,expanding,0.3,yearly C - A,turnover,35,3,2.19275,2.20518,0.0124236,0.727438,20,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn3,expanding,0.3,yearly C - A,turnover_first,35,3,2.14665,2.40522,0.258565,6.17044,33,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn3,expanding,0.3,yearly C - A,cost,35,3,0.00812575,0.00814913,2.33794e-05,0.362353,20,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn3,expanding,0.3,yearly C - A,cost_first,35,3,0.00785024,0.00888971,0.00103947,5.35534,32,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn3,expanding,0.3,yearly C - A,r2_cs,35,3,0.00133227,0.00129196,-4.03018e-05,-0.251711,16,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn3,expanding,0.3,yearly C - A,ic,35,3,0.0431129,0.0427934,-0.000319499,-0.259647,18,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn3,expanding,0.3,yearly C - A,mean_net_cash,35,3,0.0062025,0.00545791,-0.000744593,-1.22557,15,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn3,expanding,0.3,yearly C - A,sharpe_net_cash,35,3,0.426117,0.335306,-0.0908118,-1.15952,17,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn3,expanding,0.3,yearly A vs C,pred_pearson_AC,35,,,,,,,0.904858,0.677705,0.959732,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn3,expanding,0.3,yearly A vs C,pred_spearman_AC,35,,,,,,,0.896392,0.762716,0.957068,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn3,expanding,0.3,yearly A vs C,overlap_long_AC,35,,,,,,,0.689147,0.354444,0.82048,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn3,expanding,0.3,yearly A vs C,overlap_short_AC,35,,,,,,,0.755949,0.653889,0.861667,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn3,expanding,0.3,"Ledoit-Wolf, monthly C vs A",gross,,,,,,,,,,,420,0.9044,0.889125,-0.0152752,0.824635,0.813138,1,main: the retrained strategy's end-November portfolio (A's own)
+nn3,expanding,0.3,"Ledoit-Wolf, monthly C vs A",net,,,,,,,,,,,420,0.393593,0.355223,-0.0383698,0.537293,0.530869,1,main: the retrained strategy's end-November portfolio (A's own)
+nn3,expanding,0.3,"Ledoit-Wolf, monthly C vs A","net, cash start",,,,,,,,,,,420,0.392956,0.360601,-0.0323542,0.609478,0.597414,1,main: the retrained strategy's end-November portfolio (A's own)
+nn3,5y,0.3,yearly C - A,ret_annual_gross,35,3,0.140082,0.111873,-0.028209,-0.539865,19,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn3,5y,0.3,yearly C - A,ret_annual_net,35,3,0.0425522,0.0165496,-0.0260025,-0.550784,19,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn3,5y,0.3,yearly C - A,mean_gross,35,3,0.0101887,0.00787207,-0.00231663,-0.590338,18,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn3,5y,0.3,yearly C - A,mean_net,35,3,0.00306051,0.000549556,-0.00251096,-0.644845,18,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn3,5y,0.3,yearly C - A,sharpe_gross,35,3,0.777229,0.828707,0.0514784,0.19221,21,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn3,5y,0.3,yearly C - A,sharpe_net,35,3,0.10251,0.0822014,-0.0203087,-0.0820471,21,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn3,5y,0.3,yearly C - A,turnover,35,3,1.84309,1.9053,0.0622087,1.87851,16,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn3,5y,0.3,yearly C - A,turnover_first,35,3,1.78263,2.53086,0.748235,9.90863,33,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn3,5y,0.3,yearly C - A,cost,35,3,0.00712819,0.00732252,0.000194328,1.07662,19,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn3,5y,0.3,yearly C - A,cost_first,35,3,0.00678613,0.0095055,0.00271937,9.0014,33,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn3,5y,0.3,yearly C - A,r2_cs,35,3,-0.00202501,-0.00173368,0.000291337,0.337053,19,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn3,5y,0.3,yearly C - A,ic,35,3,0.0183146,0.0214179,0.00310329,0.328322,19,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn3,5y,0.3,yearly C - A,mean_net_cash,35,3,0.00296769,0.000681617,-0.00228608,-0.588116,18,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn3,5y,0.3,yearly C - A,sharpe_net_cash,35,3,0.0938223,0.0963849,0.00256259,0.0103392,21,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn3,5y,0.3,yearly A vs C,pred_pearson_AC,35,,,,,,,0.703236,0.124718,0.921001,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn3,5y,0.3,yearly A vs C,pred_spearman_AC,35,,,,,,,0.687162,0.257604,0.905498,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn3,5y,0.3,yearly A vs C,overlap_long_AC,35,,,,,,,0.52414,0.201801,0.72,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn3,5y,0.3,yearly A vs C,overlap_short_AC,35,,,,,,,0.519618,0.0858333,0.772306,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn3,5y,0.3,"Ledoit-Wolf, monthly C vs A",gross,,,,,,,,,,,420,0.593669,0.508571,-0.0850978,0.609078,0.611859,1,main: the retrained strategy's end-November portfolio (A's own)
+nn3,5y,0.3,"Ledoit-Wolf, monthly C vs A",net,,,,,,,,,,,420,0.179544,0.0357069,-0.143837,0.374925,0.369493,1,main: the retrained strategy's end-November portfolio (A's own)
+nn3,5y,0.3,"Ledoit-Wolf, monthly C vs A","net, cash start",,,,,,,,,,,420,0.174043,0.0442809,-0.129762,0.420316,0.418536,1,main: the retrained strategy's end-November portfolio (A's own)
+nn3,10y,0.3,yearly C - A,ret_annual_gross,35,3,0.143501,0.170053,0.0265527,0.87012,19,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn3,10y,0.3,yearly C - A,ret_annual_net,35,3,0.0403461,0.0632965,0.0229504,0.83699,19,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn3,10y,0.3,yearly C - A,mean_gross,35,3,0.0103094,0.0119025,0.00159304,0.833648,19,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn3,10y,0.3,yearly C - A,mean_net,35,3,0.00254733,0.0040826,0.00153528,0.798042,20,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn3,10y,0.3,yearly C - A,sharpe_gross,35,3,1.15927,0.977568,-0.181699,-0.982714,15,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn3,10y,0.3,yearly C - A,sharpe_net,35,3,0.235494,0.14531,-0.0901833,-0.512523,16,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn3,10y,0.3,yearly C - A,turnover,35,3,2.01002,2.00671,-0.00331094,-0.117778,15,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn3,10y,0.3,yearly C - A,turnover_first,35,3,1.98077,2.47928,0.498515,6.70526,31,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn3,10y,0.3,yearly C - A,cost,35,3,0.00776212,0.00781988,5.77617e-05,0.529504,20,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn3,10y,0.3,yearly C - A,cost_first,35,3,0.00743878,0.00945138,0.0020126,6.3402,32,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn3,10y,0.3,yearly C - A,r2_cs,35,3,-0.000837549,-0.000415051,0.000422498,1.15247,21,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn3,10y,0.3,yearly C - A,ic,35,3,0.0259578,0.0294426,0.00348484,0.847812,20,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn3,10y,0.3,yearly C - A,mean_net_cash,35,3,0.00250504,0.00419956,0.00169452,0.876536,20,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn3,10y,0.3,yearly C - A,sharpe_net_cash,35,3,0.231045,0.159725,-0.0713198,-0.400644,16,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn3,10y,0.3,yearly A vs C,pred_pearson_AC,35,,,,,,,0.755508,0.300613,0.940557,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn3,10y,0.3,yearly A vs C,pred_spearman_AC,35,,,,,,,0.734266,0.462975,0.920048,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn3,10y,0.3,yearly A vs C,overlap_long_AC,35,,,,,,,0.583119,0.142668,0.789141,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn3,10y,0.3,yearly A vs C,overlap_short_AC,35,,,,,,,0.596847,0.275227,0.822222,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn3,10y,0.3,"Ledoit-Wolf, monthly C vs A",gross,,,,,,,,,,,420,0.946351,0.937819,-0.00853202,0.95121,0.949448,1,main: the retrained strategy's end-November portfolio (A's own)
+nn3,10y,0.3,"Ledoit-Wolf, monthly C vs A",net,,,,,,,,,,,420,0.235367,0.32326,0.0878929,0.530494,0.51572,1,main: the retrained strategy's end-November portfolio (A's own)
+nn3,10y,0.3,"Ledoit-Wolf, monthly C vs A","net, cash start",,,,,,,,,,,420,0.231594,0.332297,0.100703,0.467906,0.455682,1,main: the retrained strategy's end-November portfolio (A's own)
+nn3,15y,0.3,yearly C - A,ret_annual_gross,35,3,0.176621,0.164312,-0.0123087,-0.881475,13,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn3,15y,0.3,yearly C - A,ret_annual_net,35,3,0.0701645,0.0573123,-0.0128522,-1.05751,13,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn3,15y,0.3,yearly C - A,mean_gross,35,3,0.0125281,0.0113898,-0.00113836,-1.21337,13,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn3,15y,0.3,yearly C - A,mean_net,35,3,0.00488862,0.00366921,-0.00121941,-1.33796,13,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn3,15y,0.3,yearly C - A,sharpe_gross,35,3,1.07761,1.01438,-0.0632269,-0.528159,17,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn3,15y,0.3,yearly C - A,sharpe_net,35,3,0.237298,0.170646,-0.0666516,-0.590139,14,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn3,15y,0.3,yearly C - A,turnover,35,3,2.00477,2.00924,0.00446656,0.192,15,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn3,15y,0.3,yearly C - A,turnover_first,35,3,1.96517,2.43615,0.470987,4.73746,35,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn3,15y,0.3,yearly C - A,cost,35,3,0.0076395,0.00772055,8.1046e-05,0.862889,18,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn3,15y,0.3,yearly C - A,cost_first,35,3,0.00735747,0.00908834,0.00173086,5.11925,34,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn3,15y,0.3,yearly C - A,r2_cs,35,3,6.9472e-05,7.74766e-05,8.00467e-06,0.0310717,16,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn3,15y,0.3,yearly C - A,ic,35,3,0.0372068,0.0337599,-0.00344693,-1.07272,11,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn3,15y,0.3,yearly C - A,mean_net_cash,35,3,0.00484616,0.00376635,-0.00107982,-1.17643,13,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn3,15y,0.3,yearly C - A,sharpe_net_cash,35,3,0.230375,0.180508,-0.0498668,-0.43974,14,,,,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn3,15y,0.3,yearly A vs C,pred_pearson_AC,35,,,,,,,0.800789,0.219229,0.948372,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn3,15y,0.3,yearly A vs C,pred_spearman_AC,35,,,,,,,0.764672,0.318058,0.917854,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn3,15y,0.3,yearly A vs C,overlap_long_AC,35,,,,,,,0.580086,0.283056,0.748931,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn3,15y,0.3,yearly A vs C,overlap_short_AC,35,,,,,,,0.653112,0.20037,0.853333,,,,,,,,main: the retrained strategy's end-November portfolio (A's own)
+nn3,15y,0.3,"Ledoit-Wolf, monthly C vs A",gross,,,,,,,,,,,420,0.855996,0.864259,0.00826344,0.925615,0.928706,1,main: the retrained strategy's end-November portfolio (A's own)
+nn3,15y,0.3,"Ledoit-Wolf, monthly C vs A",net,,,,,,,,,,,420,0.337506,0.281766,-0.0557401,0.547491,0.543261,1,main: the retrained strategy's end-November portfolio (A's own)
+nn3,15y,0.3,"Ledoit-Wolf, monthly C vs A","net, cash start",,,,,,,,,,,420,0.334543,0.289181,-0.0453624,0.624275,0.618287,1,main: the retrained strategy's end-November portfolio (A's own)

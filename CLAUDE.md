@@ -216,8 +216,8 @@ how training choices and retraining affect forecasts and portfolio performance.
   - Mean-return tests (`14_mean_tests.py`, 2026-12-18; reads 06 outputs), gross and net per model: joint Wald
     test that the 21 distinct strategies' means are equal (NW(6) covariance). Main p-value since 2026-12-19 (the
     author's decision): the studentized circular block bootstrap as 06's (block 5, 5,000 draws, seed 42); the χ²(20)
-    p is secondary, as it over-rejects with 20 highly correlated series (a small simulated null, 40 samples: χ²
-    rejected 20% at 5%, the bootstrap 5%);
+    p is secondary, as it over-rejects with 20 highly correlated series (independent review, 2026-12-21: χ² rejected
+    25–27% at a nominal 5%, the bootstrap 2.5%; see Caveats);
     pairwise NW(6) t on the monthly difference, Holm within each family (06's four Sharpe families; adjacent
     windows is also a Sharpe family in 06 since 2026-12-19); all 210 pairs with Holm as an appendix table.
   - Factor-adjusted differences (`15_alpha_diff_tests.py`, 2026-12-18): for 14's pairs, each monthly difference
@@ -227,7 +227,11 @@ how training choices and retraining affect forecasts and portfolio performance.
     each draw, studentized by the draw's own influence functions); χ²(20) secondary. With no factors it reproduces
     14's bootstrap p (self-check).
   - Scripts 07c, 09, 10 and 11 replace only the rows of the models (and 11: windows) they are run for
-    (`06_evaluate.merge_rows`); 08 compare stops if the seed-42 control is missing, empty or partial.
+    (`06_evaluate.merge_rows`); with `--replace` (2026-12-21) they rewrite their tables from scratch, so no rows of a
+    model that is no longer run (e.g. a former main NN size) remain. Pair tables are sorted by model_a, then model_b.
+    08 compare stops if the seed-42 control is missing, empty or partial. 08 fit and compare refuse NN seeds other
+    than 42 (2026-12-21): a NN fit with seed N is the ensemble of seeds N..N+9, which overlaps the main 42–51, so the
+    comparison would understate the noise; the NN noise check is the halves comparison (`08_seed_check.py halves`).
   - Validation-share diagnostic: `05_train.py --cross-fit` refits each share's
     training part with each other share's settings (diagnostic only, no reported setup
     changes), to separate the training-data effect from the tuning effect.
@@ -247,6 +251,17 @@ how training choices and retraining affect forecasts and portfolio performance.
   same sign under every seed (+0.30/+0.28/+0.25), but p_holm 0.041/0.031/0.084, so it is not
   significant under seed 44 and is reported with that caveat. The yearly-vs-once and
   vs-reference differences otherwise are 4–7 times the seed range and never flip sign.
+
+## Caveats for the thesis (independent review of d2b77b6..45e39ff, 2026-12-21; no reported number changed)
+- The joint bootstrap Wald tests (14, 15) are conservative: in the reviewer's simulation the bootstrap rejected 2.5%
+  at a nominal 5% (χ²: 25–27%), so a non-rejection is weak evidence of equal means or alphas. The earlier "5% vs
+  20%" size claim rested on only 40 simulated samples and is withdrawn.
+- The adjacent-windows family in 06's Sharpe-ratio tests (2026-12-19) was added after results were seen (post hoc);
+  present it as such (14 and 15 had it from the start, 2026-12-18).
+- The halves noise check of the NN ensembles measures only initialisation and batch-shuffle noise at fixed tuned
+  settings, not tuning noise (the tuning used seed 42 alone); half A (seeds 42–46) contains the tuned seed 42.
+- The NN main-size margin is small: ensemble validation R² 1.133% for nn2, 1.111% for nn1 and 1.096% for nn3 at the
+  December 1989 reference fit.
 
 ## Still open (do not assume)
 - Neural network: the supervisor may override the main-size rule (see the NN bullet above; the 10-member ensemble

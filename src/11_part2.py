@@ -2,7 +2,7 @@
 
 Usage:
     python src/11_part2.py [--models enet lgbm nn2] [--windows expanding 5 10 15] [--val 0.30]
-                           [--panel data/panel.parquet] [--clean data/clean.parquet] [--results results] [--tag T]
+                           [--panel data/panel.parquet] [--clean data/clean.parquet] [--results results] [--tag T] [--replace]
 
 Each December b (b = test_start ... test_end - 1), for the yearly-retrained setup <window>, <val>:
   A = the model built in December b-1, unchanged (yearly predictions with age 1, build_year b-1)
@@ -29,7 +29,8 @@ t-statistic on the yearly differences (NW_LAGS = floor(4 (T/100)^(2/9)) = 3 for 
 (06: bootstrap and HAC p-values) on the monthly returns of C against A, gross, net and net under the cash start, with
 Holm across the windows within each model and return kind (an addition).
 Tables: <results>/tables/11_part2_{yearly,summary}<tag>.csv (main: enet, lgbm and the main NN size; --tag _nn_appendix
-for the other NN sizes). A run replaces only the rows of its models and windows; the others are kept.
+for the other NN sizes). A run replaces only the rows of its models and windows; the others are kept; --replace
+rewrites the tables from scratch.
 """
 
 import argparse
@@ -86,6 +87,8 @@ def main():
                         help="default: enet, lgbm and the main NN size (06_evaluate.main_nn)")
     parser.add_argument("--windows", nargs="+", default=["expanding", "5", "10", "15"])
     parser.add_argument("--val", type=float, default=0.30)
+    parser.add_argument("--replace", action="store_true",
+                        help="rewrite the tables from scratch: drop the rows of models (and windows) not in this run")
     parser.add_argument("--panel", default=str(ROOT / "data" / "panel.parquet"))
     parser.add_argument("--clean", default=str(ROOT / "data" / "clean.parquet"))
     parser.add_argument("--results", default=str(ROOT / "results"))
@@ -214,11 +217,14 @@ def main():
     # a partial run (some models or windows) replaces only its own rows; Holm across the windows is then recomputed
     # over every window in the merged table
     keys = ["model", "window"]
-    yearly = ev.merge_rows(tables / f"11_part2_yearly{args.tag}.csv", yearly, keys)
-    summary = ev.merge_rows(tables / f"11_part2_summary{args.tag}.csv", summary, keys)
+    yearly = ev.merge_rows(tables / f"11_part2_yearly{args.tag}.csv", yearly, keys, args.replace)
+    summary = ev.merge_rows(tables / f"11_part2_summary{args.tag}.csv", summary, keys, args.replace)
     lw_rows = summary["test"] == "Ledoit-Wolf, monthly C vs A"
     if "p_holm_windows" not in summary:
         summary["p_holm_windows"] = np.nan
+    cols = [c for c in summary.columns if c != "p_holm_windows"]  # p_holm_windows right after p_hac, in every table
+    cols.insert(cols.index("p_hac") + 1, "p_holm_windows")
+    summary = summary[cols]
     # recomputed for this run's models only (kept models keep their values, computed from unrounded p-values)
     for _, idx in summary[lw_rows & summary["model"].isin(args.models)].groupby(["model", "measure"]).groups.items():
         summary.loc[idx, "p_holm_windows"] = multipletests(summary.loc[idx, "p_boot"], method="holm")[1]

@@ -153,22 +153,25 @@ def has_main_nn_tables(results):
     return all((Path(results) / "tables" / f"05_{size}_fits.csv").exists() for size in NN_SIZES)
 
 
-def merge_rows(path, new, key_cols):
-    """Write `new` to the CSV at `path`, keeping the rows of an existing table whose key (key_cols) is not recomputed,
-    so a partial run (e.g. --models lgbm) does not drop the other models' rows. Rows are ordered by model (MODEL_ORDER)
-    when there is a model column, the order within a model as computed."""
+def merge_rows(path, new, key_cols, replace=False):
+    """Return the table to write to the CSV at `path`: `new` plus the rows of an existing table whose key (key_cols) is
+    not recomputed, so a partial run (e.g. --models lgbm) does not drop the other models' rows. Merging never removes
+    the rows of a model that is no longer run (e.g. one that stops being the main NN): with replace=True (the scripts'
+    --replace) the existing table is ignored and `new` alone is written. Rows are ordered by model (MODEL_ORDER) when
+    there is a model column, pair tables by model_a, then model_b; the order within a model or pair as computed."""
     path = Path(path)
     out = new
-    if path.exists():
+    if path.exists() and not replace:
         old = pd.read_csv(path)
         if set(key_cols) <= set(old.columns):
             done = set(map(tuple, new[key_cols].astype(str).to_numpy()))
             keep = ~old[key_cols].astype(str).apply(tuple, axis=1).isin(done)
             out = pd.concat([old[keep], new], ignore_index=True)
-    order_col = next((c for c in ("model", "model_b") if c in out.columns), None)
-    if order_col is not None:
-        rank = out[order_col].map({m: i for i, m in enumerate(MODEL_ORDER)}).fillna(len(MODEL_ORDER))
-        out = out.iloc[np.argsort(rank.to_numpy(), kind="stable")].reset_index(drop=True)
+    order_cols = [c for c in ("model", "model_a", "model_b") if c in out.columns][:2]
+    if order_cols:
+        rank = {m: i for i, m in enumerate(MODEL_ORDER)}
+        keys = [out[c].map(rank).fillna(len(MODEL_ORDER)).to_numpy() for c in order_cols]
+        out = out.iloc[np.lexsort(keys[::-1])].reset_index(drop=True)  # lexsort: last key primary; stable
     return out
 
 

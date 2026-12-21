@@ -1,17 +1,18 @@
 """Step 9: main effects of the training choices, the window x frequency interaction, and model comparisons.
 
 Usage:
-    python src/09_main_effects.py [--models enet lgbm nn2] [--results results]
+    python src/09_main_effects.py [--models enet lgbm nn2] [--results results] [--replace]
     python src/09_main_effects.py --models nn1 nn3 --compare-with enet lgbm --tag _nn_appendix
 
-Main tables: the elastic net, LightGBM and the main NN size (06_evaluate.main_nn: the pre-committed rule, applied to the 10-member ensemble). The
-other NN sizes go to the appendix tables (--tag _nn_appendix), compared with the elastic net and LightGBM.
+Main tables: the elastic net, LightGBM and the main NN size (06_evaluate.main_nn: the pre-committed rule, applied to the
+10-member ensemble). The other NN sizes go to the appendix tables (--tag _nn_appendix), compared with the elastic net and LightGBM.
 
 Reads only saved outputs: <results>/tables/05_<model>_summary.csv (r2_cs, the main R^2, and oos_r2, Gu, Kelly & Xiu's),
 06_<model>_summary.csv (gross and net Sharpe ratios), 06_<model>_sharpe_tests.csv, and the monthly gross and net
 long-short returns in <results>/portfolios/<model>_<setup>_net.parquet (for the Ledoit-Wolf tests). Nothing is refit,
 nothing is ranked, and no best setup is picked: every number is an average or a count over the whole grid.
-A run with --models replaces only those models' rows in the tables; the others are kept.
+A run with --models replaces only those models' rows in the tables; the others are kept. --replace rewrites the tables
+from scratch (no stale rows of a model that is no longer run).
 
 No table of marginal means (removed 2026-12-18, independent review): with 15y-once = expanding-once counted once, the
 levels of a choice average over different sets of windows (once: 3 distinct windows, yearly: 4), so differences of
@@ -117,6 +118,8 @@ def main():
     parser.add_argument("--compare-with", nargs="*", default=[],
                         help="models compared with --models but not reported themselves (e.g. enet lgbm for the appendix)")
     parser.add_argument("--tag", default="", help="table name suffix, e.g. _nn_appendix")
+    parser.add_argument("--replace", action="store_true",
+                        help="rewrite the tables from scratch: drop the rows of models (and windows) not in this run")
     parser.add_argument("--results", default=str(ROOT / "results"))
     args = parser.parse_args()
     t0 = time.time()
@@ -244,7 +247,7 @@ def main():
     tag = args.tag
     for name, table in (("09_main_effects", eff), ("09_interaction", inter)):
         path = tables / f"{name}{tag}.csv"
-        ev.merge_rows(path, table, ["model"]).to_csv(path, index=False, float_format="%.6g")
+        ev.merge_rows(path, table, ["model"], args.replace).to_csv(path, index=False, float_format="%.6g")
     pd.set_option("display.width", 250)
     pd.set_option("display.max_rows", 500)
     print("Main effects (mean paired change; distinct pairs):")
@@ -256,7 +259,7 @@ def main():
         comp, comparison = pd.concat(comp_tables, ignore_index=True), pd.concat(summary_tables, ignore_index=True)
         for name, table in (("09_model_comparison_setups", comp), ("09_model_comparison", comparison)):
             path = tables / f"{name}{tag}.csv"
-            ev.merge_rows(path, table, ["model_a", "model_b"]).to_csv(path, index=False, float_format="%.6g")
+            ev.merge_rows(path, table, ["model_a", "model_b"], args.replace).to_csv(path, index=False, float_format="%.6g")
         print("\nModel comparisons (b minus a):")
         print(comparison.round(4).to_string(index=False))
     print(f"\nSaved {tables}/09_*{tag}.csv; done in {time.time() - t0:,.0f}s")
