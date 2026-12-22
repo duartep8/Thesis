@@ -299,22 +299,32 @@ N_CHARS = len(CHARS)
 
 
 def load_panel(path, test_end, universe):
+    """X (float32) and meta, rows with a target first, then rows without one, each in (eom, id) order, so a build's
+    training and validation rows are contiguous blocks (views, no copies: the all-stock panel is ~3 GB in X).
+    Features are read in column batches to keep the peak memory low."""
     import pyarrow.parquet as pq
     names = pq.read_schema(path).names
     sic = sorted(c for c in names if c.startswith("sic2_"))
     feats = CHARS + sic
-    df = pd.read_parquet(path, columns=["id", "eom", "ret_exc_lead1m", "top1000"] + feats)
-    df["eom"] = pd.to_datetime(df["eom"])
-    df["ret_month"] = df["eom"] + pd.offsets.MonthEnd(1)
-    df = df[df["ret_month"].dt.year <= test_end]
+    meta = pd.read_parquet(path, columns=["id", "eom", "ret_exc_lead1m", "top1000"])
+    meta["eom"] = pd.to_datetime(meta["eom"])
+    key = (meta["eom"].dt.year * 12 + meta["eom"].dt.month).to_numpy()
+    ids = meta["id"].to_numpy()
+    check(np.all((np.diff(key) > 0) | ((np.diff(key) == 0) & (np.diff(ids) > 0))), "panel not sorted by (eom, id)")
+    meta["ret_month"] = meta["eom"] + pd.offsets.MonthEnd(1)
+    keep = (meta["ret_month"].dt.year <= test_end).to_numpy()
     if universe == "top1000":
-        df = df[df["top1000"]]
-    df = df.sort_values(["eom", "id"], ignore_index=True)
-    X = np.empty((len(df), len(feats)), dtype=np.float32)
-    for j, c in enumerate(feats):
-        X[:, j] = df[c].to_numpy(np.float32)
-    meta = df[["id", "eom", "ret_month", "ret_exc_lead1m"]].copy()
-    del df
+        keep &= meta["top1000"].to_numpy()
+    has_y = meta["ret_exc_lead1m"].notna().to_numpy()
+    order = np.concatenate([np.flatnonzero(keep & has_y), np.flatnonzero(keep & ~has_y)])
+    X = np.empty((len(order), len(feats)), dtype=np.float32)
+    for a in range(0, len(feats), 16):
+        cols = feats[a:a + 16]
+        t = pq.read_table(path, columns=cols)
+        for j, c in enumerate(cols):
+            X[:, a + j] = t.column(c).to_numpy()[order]
+        del t
+    meta = meta.iloc[order][["id", "eom", "ret_month", "ret_exc_lead1m"]].reset_index(drop=True)
     return X, meta, feats
 
 
@@ -348,7 +358,10 @@ def run_build(model, X, meta, feats, b, first_month):
     check(m[tr].min() == first_month and m[tr].max() == split and m[va].min() == split + 1 and m[va].max() == hi,
           f"build {b}: windows not as designed")
     check(m[tr | va].max() <= hi, "look-ahead: a training or validation return after December b")
-    model_fit, rows, info, imp = model.tune_fit(X[tr], y[tr], X[va], y[va], feats, m[va])
+    k1, k2 = int(tr.sum()), int(tr.sum() + va.sum())
+    check(np.array_equal(np.flatnonzero(tr), np.arange(k1)) and np.array_equal(np.flatnonzero(va), np.arange(k1, k2)),
+          "training and validation rows are not contiguous blocks (load_panel order)")
+    model_fit, rows, info, imp = model.tune_fit(X[:k1], y[:k1], X[k1:k2], y[k1:k2], feats, m[k1:k2])
     test = (meta["ret_month"].dt.year == b + 1).to_numpy()
     pred = model.predict(model_fit, X[test])
     mt = m[test]
