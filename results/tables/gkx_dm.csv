@@ -1,0 +1,4 @@
+sample,months,mean_d,dm_stat,gkx,gkx_source
+all,360,7.56885e-06,0.220149,1.4,"Table 3, p. 2253 (ENet+H row, GBRT+H column)"
+top1000,360,-1.53955e-05,-0.792605,,
+bottom1000,360,0.000381544,2.6589,,

@@ -322,7 +322,21 @@ how training choices and retraining affect forecasts and portfolio performance.
   and is fixed only if the fix leaves this specification unchanged, otherwise it is recorded in the report
   (`data/reports/run_gkx.md`).
 
+- Run 2026-12-22 (report `data/reports/run_gkx.md`; tables `results/tables/gkx_*`, `gkx_comparison.md`; differences
+  `gkx_differences.md`, final). Universe rule: probe 99 s + 411 s → projected 2.4 h, so all stocks. Pooled R², ours vs
+  GKX (Table 1): ENet+H 0.43/0.09/0.53% vs 0.11/0.25/0.20% (all/top/bottom 1,000), GBRT+H 0.45/−0.04/0.91% vs
+  0.34/0.52/0.32%; r2_cs (all) 0.34% and 0.32%. H–L Sharpe: EW 2.68/2.68 (GKX 1.33/1.73), VW 1.13/0.64 (GKX 0.39/0.81);
+  DM GBRT vs ENet 0.22 (GKX 1.40). ENet+H keeps far more characteristics than GKX's Fig. 3 (median 116; λ at the 10⁻⁴
+  edge in 10/30 builds). Turnover is about twice GKX's (our H–L gross exposure is 2). Month-label triggers: "persists"
+  by the pre-committed rule, from one trigger only: GBRT+H's December 1986 build chose a single stump (best iteration 1
+  at every grid point; split on `eqnpo_me`'s missing group; 2 distinct predictions a month; between-month share 0.8%).
+  `ni_inc8q` in the top 3 by gain in 4/30 builds (threshold 5); between-month share ≤ 2.4%; mean prediction vs market
+  correlation 0.04–0.06. Nothing was worked around. Main differences: no macro interactions, JKP's 153 characteristics,
+  JKP common-stock universe, training from 1960.
+
 ## Still open (do not assume)
+- GKX replication (2026-12-22): whether to add GKX's macro interactions (needs Welch–Goyal data and chunked fitting);
+  whether GBRT+H should allow 0 trees for builds where no tree helps (GKX's grid starts at 1; December 1986 build).
 - Neural network: the supervisor may override the main-size rule (see the NN bullet above; the 10-member ensemble
   since 2026-12-19). Open (run_2026-12-19.md): whether a 5-member-half noise of about 0.05–0.10 Sharpe per tested
   difference is small enough, or more members are wanted.
