@@ -18,6 +18,7 @@ Test period 1987-2016; fitted on all stocks. Percent unless marked. Sources: GKX
 | Max drawdown (%) | VW | 60.71 | 59.88 | 48.75 | 82.22 | Table 8, p. 2267 |
 | Worst month (%) | VW | 27.40 | 29.05 | 21.83 | 28.33 | Table 8, p. 2267 |
 | Turnover (%) | VW | 151.59 | 307.34 | 143.53 | 280.39 | Table 8, p. 2267 |
+| Turnover, each side scaled to 0.5 (%) | VW | 151.59 | 154.11 | 143.53 | 140.22 | Table 8, p. 2267 (GKX-comparable scaling) |
 | FF5+Mom alpha (monthly %) | VW | -0.23 | 1.17 | 0.66 | 0.58 | Table 8, p. 2267 |
 | FF5+Mom alpha t | VW | -0.89 | 4.15 | 3.11 | 2.69 | Table 8, p. 2267 |
 | FF5+Mom R2 (%) | VW | 28.04 | 42.13 | 20.68 | 47.05 | Table 8, p. 2267 |
@@ -25,6 +26,7 @@ Test period 1987-2016; fitted on all stocks. Percent unless marked. Sources: GKX
 | Max drawdown (%) | EW | 33.70 | 53.81 | 37.19 | 52.45 | Table 8, p. 2267 |
 | Worst month (%) | EW | 32.35 | 25.93 | 22.34 | 28.57 | Table 8, p. 2267 |
 | Turnover (%) | EW | 142.78 | 279.62 | 134.24 | 258.51 | Table 8, p. 2267 |
+| Turnover, each side scaled to 0.5 (%) | EW | 142.78 | 140.76 | 134.24 | 130.11 | Table 8, p. 2267 (GKX-comparable scaling) |
 | FF5+Mom alpha (monthly %) | EW | 1.52 | 3.39 | 1.87 | 3.83 | Table 8, p. 2267 |
 | FF5+Mom alpha t | EW | 4.77 | 10.10 | 8.19 | 10.62 | Table 8, p. 2267 |
 | FF5+Mom R2 (%) | EW | 20.89 | 32.45 | 11.19 | 27.05 | Table 8, p. 2267 |

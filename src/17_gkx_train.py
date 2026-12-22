@@ -342,7 +342,8 @@ def expected_manifest(model, args, feats):
         pk["lightgbm"] = __import__("lightgbm").__version__
     return {"model": model.name, "test_start": args.test_start, "test_end": args.test_end, "universe": args.universe,
             "panel_sha256": T05.file_sha256(args.panel), "features": feats,
-            "grid": {k: v for k, v in vars(type(model)).items() if k.isupper()}, "seed": SEED, "xi_quantile": XI_QUANTILE,
+            "grid": {k: v for k, v in (vars(type(model)) | vars(model)).items() if k.isupper()}, "seed": SEED,
+            "xi_quantile": XI_QUANTILE,
             "packages": pk, "training_code_sha256": code_sha256()}
 
 
@@ -392,11 +393,20 @@ def main():
     parser.add_argument("--refit", action="store_true")
     parser.add_argument("--probe", type=int, default=None, help="time one build (December PROBE); writes nothing")
     parser.add_argument("--self-test", action="store_true")
+    parser.add_argument("--lambda-min", type=float, default=None,
+                        help="enet_h sensitivity only (not the pre-committed design): lambda grid from 1e-1 down to this "
+                             "value, 10 points per decade; outputs named enet_h_lam<value>")
     args = parser.parse_args()
     if args.self_test:
         return self_test(args)
     t_start = time.time()
     model = MODELS[args.model]()
+    if args.lambda_min is not None:
+        check(args.model == "enet_h", "--lambda-min is for enet_h only")
+        decades = round(-1 - np.log10(args.lambda_min))
+        check(np.isclose(10.0 ** (-1 - decades), args.lambda_min) and decades >= 1, "--lambda-min must be 1e-2, 1e-3, ...")
+        model.LAMBDAS = list(np.logspace(-1, -1 - decades, 10 * decades + 1))
+        model.name = f"enet_h_lam{args.lambda_min:.0e}"
     X, meta, feats = load_panel(args.panel, args.test_end, args.universe)
     first_month = int(T05.month_index(meta.loc[meta["ret_exc_lead1m"].notna(), "ret_month"]).min())
     print(f"Panel {args.panel}: {len(meta):,} rows ({args.universe}), {X.shape[1]} features ({N_CHARS} characteristics "
@@ -441,7 +451,7 @@ def main():
         imp.to_csv(ckpt / f"{b}_importance.csv", index=False)
         (ckpt / f"{b}.json").write_text(json.dumps({"fit": row, "tuning": rows}, default=float))
         preds.to_parquet(f, index=False)
-        desc = (f"lam {row['lam']:.2e}, {row['n_used']} chars" if model.name == "enet_h" else
+        desc = (f"lam {row['lam']:.2e}, {row['n_used']} chars" if isinstance(model, ENetH) else
                 f"L {row['depth']}, nu {row['learning_rate']}, {row['n_trees']} trees, {row['n_used']} chars")
         print(f"  build {b}: train {row['n_train']:,}, val {row['n_val']:,}; xi {row['xi']:.3f}; {desc}; val R2 "
               f"{row['val_r2']:.4%}; distinct/month min {row['distinct_test_min']}; between-month share "

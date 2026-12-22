@@ -327,12 +327,22 @@ how training choices and retraining affect forecasts and portfolio performance.
   GKX (Table 1): ENet+H 0.43/0.09/0.53% vs 0.11/0.25/0.20% (all/top/bottom 1,000), GBRT+H 0.45/−0.04/0.91% vs
   0.34/0.52/0.32%; r2_cs (all) 0.34% and 0.32%. H–L Sharpe: EW 2.68/2.68 (GKX 1.33/1.73), VW 1.13/0.64 (GKX 0.39/0.81);
   DM GBRT vs ENet 0.22 (GKX 1.40). ENet+H keeps far more characteristics than GKX's Fig. 3 (median 116; λ at the 10⁻⁴
-  edge in 10/30 builds). Turnover is about twice GKX's (our H–L gross exposure is 2). Month-label triggers: "persists"
+  edge in 9/30 builds; corrected from 10 on 2026-12-22). Turnover is about twice GKX's (our H–L gross exposure is 2). Month-label triggers: "persists"
   by the pre-committed rule, from one trigger only: GBRT+H's December 1986 build chose a single stump (best iteration 1
   at every grid point; split on `eqnpo_me`'s missing group; 2 distinct predictions a month; between-month share 0.8%).
   `ni_inc8q` in the top 3 by gain in 4/30 builds (threshold 5); between-month share ≤ 2.4%; mean prediction vs market
   correlation 0.04–0.06. Nothing was worked around. Main differences: no macro interactions, JKP's 153 characteristics,
   JKP common-stock universe, training from 1960.
+
+- Robustness diagnostics 2026-12-22 (`19_gkx_robustness.py`, saved outputs only; tables `gkx_robust_*.csv`; report
+  section "Robustness checks"; specification unchanged): the EW H–L Sharpe of 2.68 is mostly microcaps (price ≥ $5:
+  ENet+H 1.80, GBRT+H 1.20; ≥ NYSE p20: 1.06 / 0.61; the EW short leg earns nothing above NYSE p20); missing and suspect
+  returns move Sharpe ratios by ≤ 0.014; `ret_1_0` is a top-two predictor (corr of predictions with the reversal rank
+  0.54 / 0.39), but a pure reversal sort earns EW 0.93 and the alphas survive it; GBRT+H's top feature is `chcsho_12m`.
+  JKP's accounting lag is 4 months for annual and quarterly data (Documentation §6.2 and §2), against GKX's ≥ 6 annual /
+  ≥ 4 quarterly; no look-ahead found otherwise (target alignment exact; historical SIC). ENet+H with λ down to 10⁻⁶
+  (`17 --lambda-min 1e-6`, sensitivity only): λ changes in 5 builds, results unchanged (R² 0.432 vs 0.433%). Turnover
+  with each side scaled to 0.5 matches GKX's levels (154/140/141/130% vs 152/144/143/134%).
 
 ## Still open (do not assume)
 - GKX replication (2026-12-22): whether to add GKX's macro interactions (needs Welch–Goyal data and chunked fitting);

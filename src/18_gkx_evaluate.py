@@ -15,7 +15,7 @@ Test period: return months 1987-2016 (from 17's manifests). Pre-committed in CLA
     Also within the top 1,000 (ours; no GKX counterpart).
   - H-L also (GKX Table 8): max drawdown on cumulative log returns (max over t1 <= t2 of Y_t1 - Y_t2), the worst monthly
     return, turnover (GKX p. 2268: mean over months of sum_i |w_i,t+1 - w_i,t (1 + r_i,t+1) / (1 + sum_j w_j,t r_j,t+1)|
-    with w the H-L weights, +1 long and -1 short), FF5 + momentum alpha (monthly %, NW 6 lags), its R^2 and the
+    with w the H-L weights, +1 long and -1 short; also with each side scaled to 0.5, which GKX's levels suggest), FF5 + momentum alpha (monthly %, NW 6 lags), its R^2 and the
     annualised information ratio (alpha / residual sd x sqrt 12).
   - Diebold-Mariano (GKX eq. 20): d_t = mean over stocks of e_ENet^2 - e_GBRT^2, DM = mean(d) / NW(6) se; positive means
     GBRT+H is more accurate (GKX Table 3: 1.40). All, top and bottom 1,000.
@@ -58,6 +58,7 @@ GKX = [
     ("Max drawdown (%)", "VW", 60.71, 48.75, "Table 8, p. 2267"),
     ("Worst month (%)", "VW", 27.40, 21.83, "Table 8, p. 2267"),
     ("Turnover (%)", "VW", 151.59, 143.53, "Table 8, p. 2267"),
+    ("Turnover, each side scaled to 0.5 (%)", "VW", 151.59, 143.53, "Table 8, p. 2267 (GKX-comparable scaling)"),
     ("FF5+Mom alpha (monthly %)", "VW", -0.23, 0.66, "Table 8, p. 2267"),
     ("FF5+Mom alpha t", "VW", -0.89, 3.11, "Table 8, p. 2267"),
     ("FF5+Mom R2 (%)", "VW", 28.04, 20.68, "Table 8, p. 2267"),
@@ -65,6 +66,7 @@ GKX = [
     ("Max drawdown (%)", "EW", 33.70, 37.19, "Table 8, p. 2267"),
     ("Worst month (%)", "EW", 32.35, 22.34, "Table 8, p. 2267"),
     ("Turnover (%)", "EW", 142.78, 134.24, "Table 8, p. 2267"),
+    ("Turnover, each side scaled to 0.5 (%)", "EW", 142.78, 134.24, "Table 8, p. 2267 (GKX-comparable scaling)"),
     ("FF5+Mom alpha (monthly %)", "EW", 1.52, 1.87, "Table 8, p. 2267"),
     ("FF5+Mom alpha t", "EW", 4.77, 8.19, "Table 8, p. 2267"),
     ("FF5+Mom R2 (%)", "EW", 20.89, 11.19, "Table 8, p. 2267"),
@@ -133,13 +135,13 @@ def portfolios(d, weighting):
     return ret, pred, hl
 
 
-def turnover_gkx(hl):
-    """GKX p. 2268, on the H-L weights (long +1, short -1)."""
+def turnover_gkx(hl, scale=1.0):
+    """GKX p. 2268, on the H-L weights (long +1, short -1; scale 0.5: each side 0.5, gross exposure 1)."""
     months = sorted(hl["ret_month"].unique())
     by = {m: g.set_index("id") for m, g in hl.groupby("ret_month")}
     tos = []
     for a, b in zip(months[:-1], months[1:]):
-        ga, gb = by[a], by[b]
+        ga, gb = by[a].assign(w=lambda g: g["w"] * scale), by[b].assign(w=lambda g: g["w"] * scale)
         drift = ga["w"] * (1 + ga["r"]) / (1 + (ga["w"] * ga["r"]).sum())
         both = pd.concat([drift.rename("old"), gb["w"].rename("new")], axis=1).fillna(0.0)
         tos.append(np.abs(both["new"] - both["old"]).sum())
@@ -212,7 +214,8 @@ def main():
                                  "sharpe": E06.sharpe(x)})
                 hls.append({"model": m, "sample": s, "weighting": wgt, "months": len(ret), "pred": float(pred["HL"].mean()),
                             "avg": float(ret["HL"].mean()), "sd": float(ret["HL"].std(ddof=1)),
-                            "sharpe": E06.sharpe(ret["HL"]), **hl_stats(ret["HL"], ff), "turnover": turnover_gkx(hl)})
+                            "sharpe": E06.sharpe(ret["HL"]), **hl_stats(ret["HL"], ff), "turnover": turnover_gkx(hl),
+                            "turnover_half": turnover_gkx(hl, 0.5)})
                 hlm.append(ret["HL"].rename(f"{m}_{s}_{wgt}"))
         print(f"{m}: R2 and portfolios done", flush=True)
 
@@ -256,7 +259,8 @@ def main():
                     v = {"H-L Pred (monthly %)": 100 * h["pred"], "H-L Avg (monthly %)": 100 * h["avg"],
                          "H-L SD (monthly %)": 100 * h["sd"], "H-L Sharpe (annual)": h["sharpe"],
                          "Max drawdown (%)": 100 * h["max_drawdown"], "Worst month (%)": 100 * h["worst_month"],
-                         "Turnover (%)": 100 * h["turnover"], "FF5+Mom alpha (monthly %)": 100 * h["alpha_m"],
+                         "Turnover (%)": 100 * h["turnover"],
+                         "Turnover, each side scaled to 0.5 (%)": 100 * h["turnover_half"], "FF5+Mom alpha (monthly %)": 100 * h["alpha_m"],
                          "FF5+Mom alpha t": h["alpha_t"], "FF5+Mom R2 (%)": 100 * h["ff_r2"],
                          "Information ratio": h["info_ratio"]}[meas]
             row[f"ours_{m}"] = v
