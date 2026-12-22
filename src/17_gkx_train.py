@@ -1,0 +1,545 @@
+"""Step 17: Gu, Kelly & Xiu (2020) replication, ENet+H and GBRT+H on the all-stock panel (16_gkx_panel.py).
+
+Usage:
+    python src/17_gkx_train.py --model enet_h|gbrt_h [--panel data/gkx_panel.parquet] [--out results]
+                               [--test-start 1987] [--test-end 2016] [--universe all|top1000] [--refit]
+    python src/17_gkx_train.py --model enet_h|gbrt_h --probe 2015     (timing of one build; writes nothing)
+    python src/17_gkx_train.py --self-test [--panel data/test_run/current/gkx_test_panel.parquet]
+
+Design (pre-committed in CLAUDE.md, "GKX replication", 2026-12-22; GKX pages in brackets):
+  - Builds in December b = test_start - 1 ... test_end - 1, each predicting the 12 return months of b + 1.
+    Training: return months from the first in the panel (February 1960) to December b - 12 (expanding);
+    validation: January b - 11 to December b (12 years, rolling) [p. 2249; IA App. D]. Every return used is realised
+    by December b.
+  - Target: the raw excess return ret_exc_lead1m (no demeaning). Rows without a target are dropped from training and
+    validation; every row of the test year is predicted.
+  - Features: the 153 transformed characteristics and the sic2_XX dummies of the panel.
+  - Tuned at every build on that build's validation window; the chosen model is the training-only fit [p. 2232].
+    Selection by validation MSE, i.e. the largest validation R^2 without demeaning (05_train.r2_oos) [p. 2269].
+    No near-constant or edge rule (ours, not GKX's).
+  - Huber xi = the 99.9% quantile of |excess return| over the build's training rows [IA Table A.5].
+  ENet+H: GKX's objective, in GKX's units (no conversion):
+      F(b, theta) = (1/n) sum H(y - b - X theta; xi) + lam (1 - rho) |theta|_1 + 1/2 lam rho |theta|_2^2,
+      H(x) = x^2 if |x| <= xi else 2 xi |x| - xi^2 (eqs. 6, 8); rho = 0.5; unpenalised intercept b;
+      lam on LAMBDAS (31 log-spaced points, 1e-1 down to 1e-4, warm starts).
+    Solver: majorize-minimize. At residuals r0, H(r) <= w r^2 + const with w = 1 if |r0| <= xi else xi / |r0|, so each
+    step minimises (1/n) sum w r^2 + penalty: coordinate descent on Q = (2/n) Xc' W Xc, q = (2/n) Xc' W yc (weighted
+    centring handles the intercept). The Gram matrix X'X is computed once per build; only the few rows outside xi
+    change it. Steps repeat until F changes by less than MM_TOL (relative); F never increases (checked).
+    (Equivalent scikit-learn scale: alpha = lam / 2, l1_ratio = 1 - rho; used only in the self-test.)
+  GBRT+H: LightGBM, objective huber (alpha = xi; gradient = the residual clipped at xi, hessian 1, the usual L2
+    boosting convention of Buhlmann & Hothorn 2007, which GKX follow), max_depth L, num_leaves 2^L, learning rate nu,
+    boost_from_average false (GKX start at 0), no bagging, no feature subsampling, no L1/L2, min leaf size 1,
+    255-bin histograms, deterministic, NUM_THREADS threads, seed 42. Grid L in {1, 2} x nu in {0.01, 0.1}: each point
+    grows MAX_TREES trees on the training rows; its number of trees is the iteration with the lowest validation MSE in
+    1..MAX_TREES (no patience); the point with the highest validation R^2 is chosen, and the model is that fit cut at
+    that iteration.
+
+Outputs (predictions carry PERMNOs: ignored folders only):
+  results/predictions/gkx/<model>.parquet (+ .manifest.json): id, eom, ret_month, pred, build_year
+  results/predictions/gkx/<model>_builds/: per-build checkpoints (a rerun with the same manifest resumes)
+  results/models/gkx/<model>_<b>.{csv,txt}: coefficients / LightGBM model
+  results/tables/gkx_<model>_{tuning,fits,importance}.csv (aggregates)
+"""
+
+import argparse
+import hashlib
+import importlib.util
+import inspect
+import json
+import shutil
+import sys
+import time
+from datetime import datetime
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parent.parent
+CHARS_153_FILE = ROOT / "src" / "characteristics_153.txt"
+SEED = 42
+XI_QUANTILE = 0.999
+WATCH = ["ni_inc8q", "f_score", "div12m_me", "lti_gr1a", "sti_gr1a", "eqpo_me", "rd_sale", "rd_me", "inv_gr1a", "rd5_at"]
+DISCRETE = ["ni_inc8q", "f_score"]
+
+
+def load_src(name):
+    spec = importlib.util.spec_from_file_location(name, ROOT / "src" / f"{name}.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+T05 = load_src("05_train")
+
+
+def check(ok, message):
+    if not ok:
+        raise AssertionError(message)
+
+
+def huber(r, xi):
+    a = np.abs(r)
+    with np.errstate(invalid="ignore"):  # xi = inf (squared loss, self-test): the unused branch is nan
+        return np.where(a <= xi, r * r, 2 * xi * a - xi * xi)
+
+
+def xty_chunks(X, v, chunk=500_000):
+    """X' v in float64, by row chunks (X float32)."""
+    out = np.zeros(X.shape[1])
+    for i in range(0, len(X), chunk):
+        out += X[i:i + chunk].astype(np.float64).T @ v[i:i + chunk]
+    return out
+
+
+def gram_chunks(X, chunk=500_000):
+    G = np.zeros((X.shape[1], X.shape[1]))
+    for i in range(0, len(X), chunk):
+        xc = X[i:i + chunk].astype(np.float64)
+        G += xc.T @ xc
+    return G
+
+
+def xdot_chunks(X, theta, chunk=500_000):
+    return np.concatenate([X[i:i + chunk].astype(np.float64) @ theta for i in range(0, len(X), chunk)])
+
+
+class ENetH:
+    """Elastic net with Huber loss in GKX's units (see the module docstring)."""
+    name = "enet_h"
+    RHO = 0.5
+    LAMBDAS = list(np.logspace(-1, -4, 31))
+    MM_TOL, MM_MAX = 1e-10, 200
+    CD_TOL, CD_MAX = 1e-12, 20_000
+
+    def objective(self, X, y, b, theta, lam, xi):
+        r = y - b - xdot_chunks(X, theta)
+        return float(huber(r, xi).mean() + lam * (1 - self.RHO) * np.abs(theta).sum()
+                     + 0.5 * lam * self.RHO * theta @ theta)
+
+    @staticmethod
+    def cd(Q, q, l1, l2, theta, tol, max_sweeps):
+        """min 1/2 t'Qt - q't + l1 |t|_1 + l2/2 |t|^2 by cyclic coordinate descent (warm start theta)."""
+        theta = theta.copy()
+        Qt = Q @ theta
+        diag = np.diag(Q)
+        p = len(theta)
+        for sweep in range(max_sweeps):
+            max_step = 0.0
+            for j in range(p):
+                if diag[j] <= 0:
+                    continue
+                old = theta[j]
+                z = q[j] - Qt[j] + diag[j] * old
+                new = np.sign(z) * max(abs(z) - l1, 0.0) / (diag[j] + l2)
+                if new != old:
+                    Qt += Q[:, j] * (new - old)
+                    theta[j] = new
+                    max_step = max(max_step, abs(new - old) * np.sqrt(diag[j]))
+            if max_step < tol:
+                break
+        return theta
+
+    def fit_path(self, X, y, xi, G=None, s=None, lambdas=None, verbose=False):
+        """Solutions (b, theta, objective, mm steps) for each lam, from the largest down (warm starts)."""
+        lambdas = self.LAMBDAS if lambdas is None else lambdas
+        n, p = X.shape
+        G = gram_chunks(X) if G is None else G
+        s = X.sum(axis=0, dtype=np.float64) if s is None else s
+        Xty = xty_chunks(X, y)
+        theta, b = np.zeros(p), float(np.median(y))
+        out = []
+        for lam in lambdas:
+            F_prev, steps = np.inf, 0
+            for steps in range(1, self.MM_MAX + 1):
+                r = y - b - xdot_chunks(X, theta)
+                F = float(huber(r, xi).mean() + lam * (1 - self.RHO) * np.abs(theta).sum()
+                          + 0.5 * lam * self.RHO * theta @ theta)
+                check(F <= F_prev * (1 + 1e-9) + 1e-15, f"MM objective increased ({F_prev} -> {F})")
+                if F_prev - F <= self.MM_TOL * abs(F):
+                    break
+                F_prev = F
+                out_rows = np.abs(r) > xi
+                w_out = xi / np.abs(r[out_rows])
+                Xo = X[out_rows].astype(np.float64)
+                dw = 1.0 - w_out  # weight reduction of the outside rows
+                Gw = G - (Xo * dw[:, None]).T @ Xo
+                sw = s - Xo.T @ dw
+                W = n - dw.sum()
+                Xwy = Xty - Xo.T @ (dw * y[out_rows])
+                Wy = y.sum() - (dw * y[out_rows]).sum()
+                xbar, ybar = sw / W, Wy / W
+                Q = (2.0 / n) * (Gw - np.outer(sw, sw) / W)
+                q = (2.0 / n) * (Xwy - sw * ybar)
+                theta = self.cd(Q, q, lam * (1 - self.RHO), lam * self.RHO, theta, self.CD_TOL, self.CD_MAX)
+                b = float(ybar - xbar @ theta)
+            out.append({"lam": float(lam), "b": b, "theta": theta.copy(), "objective": F, "mm_steps": steps})
+            if verbose:
+                print(f"    lam {lam:.2e}: {int((theta != 0).sum())} nonzero, {steps} MM steps", flush=True)
+        return out
+
+    def tune_fit(self, X_tr, y_tr, X_va, y_va, feats, months_va):
+        xi = float(np.quantile(np.abs(y_tr), XI_QUANTILE))
+        path = self.fit_path(X_tr, y_tr, xi)
+        rows = []
+        for k, sol in enumerate(path):
+            f = sol["b"] + xdot_chunks(X_va, sol["theta"])
+            rows.append({"lam": sol["lam"], "val_r2": T05.r2_oos(y_va, f),
+                         "n_nonzero": int((sol["theta"] != 0).sum()),
+                         "n_nonzero_chars": int((sol["theta"][:N_CHARS] != 0).sum()),
+                         "min_distinct_val": int(T05.distinct_per_month(f, months_va).min()),
+                         "objective": sol["objective"], "mm_steps": sol["mm_steps"]})
+        best = int(np.argmax([r["val_r2"] for r in rows]))
+        for k, r in enumerate(rows):
+            r["chosen"] = k == best
+        sol = path[best]
+        model = {"b": sol["b"], "theta": sol["theta"], "lam": sol["lam"], "xi": xi}
+        info = {"xi": xi, "lam": sol["lam"], "at_edge": best in (0, len(rows) - 1), "val_r2": rows[best]["val_r2"],
+                "n_used": rows[best]["n_nonzero_chars"], "n_used_all": rows[best]["n_nonzero"]}
+        imp = pd.DataFrame({"feature": feats, "coef": sol["theta"]})
+        return model, rows, info, imp
+
+    def predict(self, model, X):
+        return model["b"] + xdot_chunks(X, model["theta"])
+
+    def save(self, model, path, feats):
+        pd.DataFrame({"name": ["intercept", "xi", "lam"] + feats,
+                      "value": [model["b"], model["xi"], model["lam"]] + list(model["theta"])}).to_csv(
+            path.with_suffix(".csv"), index=False, float_format="%.10g")
+
+
+class GBRTH:
+    """Gradient-boosted trees with Huber loss (LightGBM), see the module docstring."""
+    name = "gbrt_h"
+    DEPTHS = [1, 2]
+    LEARNING_RATES = [0.01, 0.1]
+    MAX_TREES = 1000
+    NUM_THREADS = 8
+
+    def params(self, depth, lr, xi):
+        return {"objective": "huber", "alpha": xi, "max_depth": depth, "num_leaves": 2 ** depth, "learning_rate": lr,
+                "boost_from_average": False, "min_data_in_leaf": 1, "min_sum_hessian_in_leaf": 0.0,
+                "bagging_fraction": 1.0, "bagging_freq": 0, "feature_fraction": 1.0, "lambda_l1": 0.0, "lambda_l2": 0.0,
+                "min_gain_to_split": 0.0, "max_bin": 255, "metric": "l2", "seed": SEED, "deterministic": True,
+                "force_col_wise": True, "num_threads": self.NUM_THREADS, "verbose": -1}
+
+    def tune_fit(self, X_tr, y_tr, X_va, y_va, feats, months_va):
+        import lightgbm as lgb
+        xi = float(np.quantile(np.abs(y_tr), XI_QUANTILE))
+        sum_y2 = float(np.sum(y_va ** 2))
+        rows, boosters = [], []
+        d_tr = None
+        for depth in self.DEPTHS:
+            for lr in self.LEARNING_RATES:
+                p = self.params(depth, lr, xi)
+                d_tr = lgb.Dataset(X_tr, y_tr, params=p, free_raw_data=False) if d_tr is None else d_tr
+                d_va = lgb.Dataset(X_va, y_va, reference=d_tr, params=p)
+                rec = {}
+                booster = lgb.train(p, d_tr, num_boost_round=self.MAX_TREES, valid_sets=[d_va], valid_names=["val"],
+                                    callbacks=[lgb.record_evaluation(rec)])
+                l2 = np.asarray(rec["val"]["l2"])
+                best = int(np.argmin(l2)) + 1
+                f = booster.predict(X_va, num_iteration=best)
+                r2 = T05.r2_oos(y_va, f)
+                check(abs(r2 - (1 - l2[best - 1] * len(y_va) / sum_y2)) < 1e-6, "recorded validation MSE differs")
+                rows.append({"depth": depth, "learning_rate": lr, "n_trees": best, "val_r2": r2,
+                             "at_cap": best >= self.MAX_TREES, "few_trees": best < 20,
+                             "n_used": int((booster.feature_importance("split", iteration=best)[:N_CHARS] > 0).sum()),
+                             "min_distinct_val": int(T05.distinct_per_month(f, months_va).min())})
+                boosters.append(booster)
+        k = int(np.argmax([r["val_r2"] for r in rows]))
+        for i, r in enumerate(rows):
+            r["chosen"] = i == k
+        booster, best = boosters[k], rows[k]["n_trees"]
+        model = {"booster": booster, "n_trees": best, "xi": xi}
+        info = {"xi": xi, "depth": rows[k]["depth"], "learning_rate": rows[k]["learning_rate"], "n_trees": best,
+                "at_cap": rows[k]["at_cap"], "few_trees": rows[k]["few_trees"], "val_r2": rows[k]["val_r2"],
+                "n_used": rows[k]["n_used"]}
+        imp = pd.DataFrame({"feature": feats, "gain": booster.feature_importance("gain", iteration=best),
+                            "split": booster.feature_importance("split", iteration=best)})
+        imp["gain_share"] = imp["gain"] / max(imp["gain"].sum(), 1e-300)
+        imp = imp.merge(fill_split_gain(booster, best, X_tr, feats), on="feature", how="left")
+        return model, rows, info, imp
+
+    def predict(self, model, X):
+        return model["booster"].predict(X, num_iteration=model["n_trees"])
+
+    def save(self, model, path, feats):
+        model["booster"].save_model(str(path.with_suffix(".txt")), num_iteration=model["n_trees"])
+
+
+def fill_split_gain(booster, n_trees, X_tr, feats):
+    """Per feature: gain of the splits that separate the value 0 (the missing-value fill of ranked and zero-mass
+    characteristics; for discrete ones not defined) from its neighbours: threshold strictly between the largest training
+    value below 0 and the smallest above 0. Returned as fill_gain_share (of the model's total gain) and fill_splits."""
+    tdf = booster.trees_to_dataframe()
+    tdf = tdf[(tdf["tree_index"] < n_trees) & tdf["split_feature"].notna()]
+    total = float(tdf["split_gain"].sum()) or 1e-300
+    j_of = {f"Column_{j}": j for j in range(len(feats))} | {f: j for j, f in enumerate(feats)}
+    lo, hi = np.full(len(feats), -np.inf), np.full(len(feats), np.inf)
+    for a in range(0, len(feats), 16):
+        blk = X_tr[:, a:a + 16]
+        lo[a:a + 16] = np.where(blk < 0, blk, -np.inf).max(axis=0)
+        hi[a:a + 16] = np.where(blk > 0, blk, np.inf).min(axis=0)
+    rows = []
+    for name, g in tdf.groupby("split_feature"):
+        j = j_of[name]
+        if feats[j] in DISCRETE or not feats[j] in CHARS:
+            continue
+        sel = (g["threshold"] > lo[j]) & (g["threshold"] < hi[j])
+        rows.append({"feature": feats[j], "fill_splits": int(sel.sum()),
+                     "fill_gain_share": float(g.loc[sel, "split_gain"].sum()) / total})
+    return pd.DataFrame(rows, columns=["feature", "fill_splits", "fill_gain_share"])
+
+
+MODELS = {"enet_h": ENetH, "gbrt_h": GBRTH}
+CHARS = [l.strip() for l in CHARS_153_FILE.read_text().splitlines() if l.strip() and not l.startswith("#")]
+N_CHARS = len(CHARS)
+
+
+def load_panel(path, test_end, universe):
+    import pyarrow.parquet as pq
+    names = pq.read_schema(path).names
+    sic = sorted(c for c in names if c.startswith("sic2_"))
+    feats = CHARS + sic
+    df = pd.read_parquet(path, columns=["id", "eom", "ret_exc_lead1m", "top1000"] + feats)
+    df["eom"] = pd.to_datetime(df["eom"])
+    df["ret_month"] = df["eom"] + pd.offsets.MonthEnd(1)
+    df = df[df["ret_month"].dt.year <= test_end]
+    if universe == "top1000":
+        df = df[df["top1000"]]
+    df = df.sort_values(["eom", "id"], ignore_index=True)
+    X = np.empty((len(df), len(feats)), dtype=np.float32)
+    for j, c in enumerate(feats):
+        X[:, j] = df[c].to_numpy(np.float32)
+    meta = df[["id", "eom", "ret_month", "ret_exc_lead1m"]].copy()
+    del df
+    return X, meta, feats
+
+
+def code_sha256():
+    parts = [inspect.getsource(o) for o in (ENetH, GBRTH, huber, xty_chunks, gram_chunks, xdot_chunks, fill_split_gain,
+                                            load_panel, run_build, T05.r2_oos, T05.distinct_per_month)]
+    parts.append(repr((SEED, XI_QUANTILE)))
+    return hashlib.sha256("\n".join(parts).encode()).hexdigest()
+
+
+def expected_manifest(model, args, feats):
+    import sklearn
+    pk = {"numpy": np.__version__, "pandas": pd.__version__, "scikit-learn": sklearn.__version__}
+    if model.name == "gbrt_h":
+        pk["lightgbm"] = __import__("lightgbm").__version__
+    return {"model": model.name, "test_start": args.test_start, "test_end": args.test_end, "universe": args.universe,
+            "panel_sha256": T05.file_sha256(args.panel), "features": feats,
+            "grid": {k: v for k, v in vars(type(model)).items() if k.isupper()}, "seed": SEED, "xi_quantile": XI_QUANTILE,
+            "packages": pk, "training_code_sha256": code_sha256()}
+
+
+def run_build(model, X, meta, feats, b, first_month):
+    """One December-b build: training to December b-12, validation January b-11 to December b, predicts year b+1."""
+    t0 = time.time()
+    m = T05.month_index(meta["ret_month"])
+    y = meta["ret_exc_lead1m"].to_numpy(np.float64)
+    has_y = ~np.isnan(y)
+    split, hi = (b - 12) * 12 + 11, b * 12 + 11
+    tr = has_y & (m <= split)
+    va = has_y & (m > split) & (m <= hi)
+    check(m[tr].min() == first_month and m[tr].max() == split and m[va].min() == split + 1 and m[va].max() == hi,
+          f"build {b}: windows not as designed")
+    check(m[tr | va].max() <= hi, "look-ahead: a training or validation return after December b")
+    model_fit, rows, info, imp = model.tune_fit(X[tr], y[tr], X[va], y[va], feats, m[va])
+    test = (meta["ret_month"].dt.year == b + 1).to_numpy()
+    pred = model.predict(model_fit, X[test])
+    mt = m[test]
+    dist = T05.distinct_per_month(pred, mt)
+    mm = pd.Series(pred).groupby(mt).transform("mean").to_numpy()
+    between = float(np.sum((mm - pred.mean()) ** 2) / np.sum((pred - pred.mean()) ** 2)) if np.ptp(pred) > 0 else np.nan
+    fit_row = {"build_year": b, "test_year": b + 1, "n_train": int(tr.sum()), "n_val": int(va.sum()),
+               "train_months": int(split - first_month + 1), "val_months": 12 * 12, **info,
+               "distinct_test_min": int(dist.min()), "distinct_test_median": float(np.median(dist)),
+               "between_month_share": between, "pred_mean": float(pred.mean()), "pred_sd": float(pred.std()),
+               "seconds": time.time() - t0}
+    preds = pd.DataFrame({"id": meta["id"].to_numpy()[test], "eom": meta["eom"].to_numpy()[test],
+                          "ret_month": meta["ret_month"].to_numpy()[test], "pred": pred, "build_year": b})
+    for r in rows:
+        r["build_year"] = b
+    imp["build_year"] = b
+    return model_fit, preds, fit_row, rows, imp
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--model", choices=list(MODELS))
+    parser.add_argument("--panel", default=str(ROOT / "data" / "gkx_panel.parquet"))
+    parser.add_argument("--out", default=str(ROOT / "results"))
+    parser.add_argument("--test-start", type=int, default=1987)
+    parser.add_argument("--test-end", type=int, default=2016)
+    parser.add_argument("--universe", choices=["all", "top1000"], default="all")
+    parser.add_argument("--refit", action="store_true")
+    parser.add_argument("--probe", type=int, default=None, help="time one build (December PROBE); writes nothing")
+    parser.add_argument("--self-test", action="store_true")
+    args = parser.parse_args()
+    if args.self_test:
+        return self_test(args)
+    t_start = time.time()
+    model = MODELS[args.model]()
+    X, meta, feats = load_panel(args.panel, args.test_end, args.universe)
+    first_month = int(T05.month_index(meta.loc[meta["ret_exc_lead1m"].notna(), "ret_month"]).min())
+    print(f"Panel {args.panel}: {len(meta):,} rows ({args.universe}), {X.shape[1]} features ({N_CHARS} characteristics "
+          f"+ {X.shape[1] - N_CHARS} SIC2 dummies), return months {meta['ret_month'].min():%Y-%m} to "
+          f"{meta['ret_month'].max():%Y-%m}; X {X.nbytes / 1e9:.1f} GB", flush=True)
+    if args.probe:
+        _, preds, row, rows, _ = run_build(model, X, meta, feats, args.probe, first_month)
+        print(f"PROBE {model.name} build {args.probe}: {row['seconds']:.0f}s; n_train {row['n_train']:,}, n_val "
+              f"{row['n_val']:,}; " + json.dumps({k: v for k, v in row.items() if k not in ('seconds',)}, default=str))
+        return
+    out = Path(args.out)
+    pred_dir = out / "predictions" / "gkx"
+    ckpt = pred_dir / f"{model.name}_builds"
+    model_dir = out / "models" / "gkx"
+    tables = out / "tables"
+    for d in (pred_dir, model_dir, tables):
+        d.mkdir(parents=True, exist_ok=True)
+    expected = json.loads(json.dumps(expected_manifest(model, args, feats)))
+    final = pred_dir / f"{model.name}.parquet"
+    mpath = final.with_name(final.stem + ".manifest.json")
+    if final.exists() and mpath.exists() and not args.refit:
+        saved = json.loads(mpath.read_text())
+        diffs = [k for k in expected if saved.get(k) != expected[k]]
+        check(not diffs, f"{final} does not match this run ({diffs}); rerun with --refit")
+        print(f"{final}: predictions exist and match this run; nothing to fit")
+        return
+    if ckpt.exists():
+        saved = json.loads((ckpt / "manifest.json").read_text()) if (ckpt / "manifest.json").exists() else {}
+        if saved != expected or args.refit:
+            check(args.refit, f"{ckpt} holds builds of another run; rerun with --refit")
+            shutil.rmtree(ckpt)
+    ckpt.mkdir(parents=True, exist_ok=True)
+    (ckpt / "manifest.json").write_text(json.dumps(expected, indent=1))
+    builds = list(range(args.test_start - 1, args.test_end))
+    for b in builds:
+        f = ckpt / f"{b}.parquet"
+        if f.exists() and (ckpt / f"{b}.json").exists():
+            print(f"  build {b}: checkpoint exists, kept", flush=True)
+            continue
+        fitted, preds, row, rows, imp = run_build(model, X, meta, feats, b, first_month)
+        model.save(fitted, model_dir / f"{model.name}_{b}", feats)
+        imp.to_csv(ckpt / f"{b}_importance.csv", index=False)
+        (ckpt / f"{b}.json").write_text(json.dumps({"fit": row, "tuning": rows}, default=float))
+        preds.to_parquet(f, index=False)
+        desc = (f"lam {row['lam']:.2e}, {row['n_used']} chars" if model.name == "enet_h" else
+                f"L {row['depth']}, nu {row['learning_rate']}, {row['n_trees']} trees, {row['n_used']} chars")
+        print(f"  build {b}: train {row['n_train']:,}, val {row['n_val']:,}; xi {row['xi']:.3f}; {desc}; val R2 "
+              f"{row['val_r2']:.4%}; distinct/month min {row['distinct_test_min']}; between-month share "
+              f"{row['between_month_share']:.3f}; {row['seconds']:.0f}s", flush=True)
+    preds = pd.concat([pd.read_parquet(ckpt / f"{b}.parquet") for b in builds], ignore_index=True)
+    want = meta[(meta["ret_month"].dt.year >= args.test_start)][["id", "eom"]]
+    check(len(preds) == len(want) and not preds.duplicated(["id", "eom"]).any(), "predictions do not cover the test rows")
+    check((pd.to_datetime(preds["ret_month"]).dt.year == preds["build_year"] + 1).all(), "build year mismatch")
+    fits, tuning = [], []
+    for b in builds:
+        j = json.loads((ckpt / f"{b}.json").read_text())
+        fits.append(j["fit"])
+        tuning += j["tuning"]
+    imp = pd.concat([pd.read_csv(ckpt / f"{b}_importance.csv") for b in builds], ignore_index=True)
+    tag = "" if args.universe == "all" else "_top1000"
+    pd.DataFrame(fits).to_csv(tables / f"gkx_{model.name}{tag}_fits.csv", index=False, float_format="%.6g")
+    pd.DataFrame(tuning).to_csv(tables / f"gkx_{model.name}{tag}_tuning.csv", index=False, float_format="%.6g")
+    imp.to_csv(tables / f"gkx_{model.name}{tag}_importance.csv", index=False, float_format="%.6g")
+    preds.to_parquet(final, index=False)
+    commit, dirty = T05.git_version()
+    mpath.write_text(json.dumps(expected | {"git_commit": commit, "git_dirty_src": dirty, "rows": len(preds),
+                                            "created": datetime.now().isoformat(timespec="seconds")}, indent=1))
+    print(f"Saved {final} ({len(preds):,} rows) and {tables}/gkx_{model.name}{tag}_{{fits,tuning,importance}}.csv; "
+          f"done in {time.time() - t_start:,.0f}s")
+
+
+def self_test(args):
+    """Checks on the test panel (CLAUDE.md, GKX replication): ENet+H MM = direct APG (IA Alg. 1) on GKX's objective,
+    KKT conditions, analytic lambda_max, scikit-learn scale (alpha = lam / 2) with xi = inf; LightGBM's first Huber tree
+    = a manual clipped-residual fit from 0; best iteration = a refit with exactly that many trees."""
+    import lightgbm as lgb
+    from sklearn.linear_model import ElasticNet
+    X, meta, feats = load_panel(args.panel, 2016, "all")
+    y = meta["ret_exc_lead1m"].to_numpy(np.float64)
+    ok = ~np.isnan(y)
+    rng = np.random.default_rng(SEED)
+    idx = np.sort(rng.choice(np.flatnonzero(ok), size=min(50_000, ok.sum()), replace=False))
+    Xs, ys = X[idx].astype(np.float64), y[idx]
+    n, p = Xs.shape
+    en = ENetH()
+    xi = float(np.quantile(np.abs(ys), XI_QUANTILE))
+    # analytic lambda_max: theta = 0, b = Huber location of y
+    b0 = en.fit_path(Xs[:, :0].astype(np.float32), ys, xi, lambdas=[1.0])[0]["b"]
+    psi = 2 * np.clip(ys - b0, -xi, xi)
+    g0 = Xs.T @ psi / n
+    lam_max = float(np.abs(g0).max() / (1 - en.RHO))
+    sols = en.fit_path(Xs.astype(np.float32), ys, xi, lambdas=[lam_max * 1.0001, lam_max * 0.98, 3e-3, 1e-3])
+    check(np.all(sols[0]["theta"] == 0) and np.any(sols[1]["theta"] != 0), "lambda_max not reproduced")
+    print(f"self-test: lambda_max {lam_max:.4e} reproduced (all zero just above, {int((sols[1]['theta'] != 0).sum())} "
+          "nonzero just below)")
+    for sol in sols[2:]:
+        lam, b, th = sol["lam"], sol["b"], sol["theta"]
+        # KKT in GKX units
+        r = ys - b - Xs @ th
+        grad = -(Xs.T @ (2 * np.clip(r, -xi, xi))) / n + lam * en.RHO * th
+        l1 = lam * (1 - en.RHO)
+        nz = th != 0
+        kkt = max(np.abs(grad[nz] + l1 * np.sign(th[nz])).max(initial=0), (np.abs(grad[~nz]) - l1).max(initial=0))
+        check(kkt < 1e-7, f"KKT violated at lam {lam}: {kkt}")
+        check(abs(np.mean(2 * np.clip(r, -xi, xi))) < 1e-9, "intercept condition")
+        # direct APG (IA Alg. 1) with an unpenalised intercept
+        Z = np.column_stack([np.ones(n), Xs])
+        L = 2 * np.linalg.eigvalsh(Z.T @ Z / n).max() + lam * en.RHO
+        gam = 1 / L
+        t = np.zeros(p + 1)
+        t_prev = t.copy()
+        for k in range(30_000):
+            v = t + k / (k + 3) * (t - t_prev)
+            rr = ys - Z @ v
+            g = -(Z.T @ (2 * np.clip(rr, -xi, xi))) / n
+            u = v - gam * g
+            new = u.copy()
+            new[1:] = np.sign(u[1:]) * np.maximum(np.abs(u[1:]) - l1 * gam, 0) / (1 + lam * en.RHO * gam)
+            t_prev, t = t, new
+        F_apg = en.objective(Xs.astype(np.float32), ys, t[0], t[1:], lam, xi)
+        F_mm = en.objective(Xs.astype(np.float32), ys, b, th, lam, xi)
+        check(F_mm <= F_apg * (1 + 1e-6), f"MM objective {F_mm} above APG {F_apg}")
+        check(abs(F_mm - F_apg) <= 1e-6 * F_apg, f"MM {F_mm} vs APG {F_apg}")
+        print(f"self-test: lam {lam:.0e}: KKT {kkt:.1e}; objective MM {F_mm:.10f} vs APG {F_apg:.10f}; "
+              f"{int(nz.sum())} nonzero")
+    # scikit-learn scale with squared loss (xi = inf): alpha = lam / 2, l1_ratio = 1 - rho
+    lam = 1e-3
+    sol = en.fit_path(Xs.astype(np.float32), ys, np.inf, lambdas=[lam])[0]
+    sk = ElasticNet(alpha=lam / 2, l1_ratio=1 - en.RHO, tol=1e-12, max_iter=100_000).fit(Xs, ys)
+    check(np.abs(sk.coef_ - sol["theta"]).max() < 1e-6, f"scikit-learn scale: {np.abs(sk.coef_ - sol['theta']).max()}")
+    print(f"self-test: squared loss, lam {lam:g} = scikit-learn alpha {lam / 2:g}, l1_ratio 0.5 (max coef gap "
+          f"{np.abs(sk.coef_ - sol['theta']).max():.1e})")
+    # LightGBM: first tree = clipped residual fit from 0; best iteration = exact refit
+    gb = GBRTH()
+    Xf = X[idx]
+    par = gb.params(2, 0.1, xi)
+    booster = lgb.train(par, lgb.Dataset(Xf, ys, params=par), num_boost_round=1)
+    leaf = booster.predict(Xf, pred_leaf=True).ravel()
+    pred1 = booster.predict(Xf)
+    clipped = np.clip(ys, -xi, xi)
+    manual = pd.Series(clipped).groupby(leaf).transform("mean").to_numpy() * 0.1
+    check(np.abs(pred1 - manual).max() < 1e-7, f"first Huber tree: {np.abs(pred1 - manual).max()}")
+    print(f"self-test: LightGBM's first tree = 0.1 x leaf mean of the residual clipped at xi (max gap "
+          f"{np.abs(pred1 - manual).max():.1e}); {len(np.unique(leaf))} leaves")
+    half = len(idx) // 2
+    rec = {}
+    full = lgb.train(par, lgb.Dataset(Xf[:half], ys[:half], params=par), num_boost_round=200,
+                     valid_sets=[lgb.Dataset(Xf[half:], ys[half:], params=par)], valid_names=["val"],
+                     callbacks=[lgb.record_evaluation(rec)])
+    best = int(np.argmin(rec["val"]["l2"])) + 1
+    again = lgb.train(par, lgb.Dataset(Xf[:half], ys[:half], params=par), num_boost_round=best)
+    check(np.array_equal(full.predict(Xf[half:], num_iteration=best), again.predict(Xf[half:])),
+          "truncated booster differs from an exact refit")
+    print(f"self-test: best iteration {best} of 200; truncated model = refit with exactly {best} trees (bit for bit)")
+    print("SELF-TEST OK")
+
+
+if __name__ == "__main__":
+    main()
