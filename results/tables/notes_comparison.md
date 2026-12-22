@@ -12,13 +12,13 @@ target (protocol of 2026-11-16); the reference setup
 (expanding, yearly, 30%) is shown because it is the one closest to GKX's design (expanding
 training, refit every year). It is not a selected best setup.
 
-| | H–L mean / month | Sharpe (ann.) | FF5+Mom alpha / month | Turnover / month | OOS R² |
-|---|---|---|---|---|---|
-| GKX ENet+H (value-weighted) | 0.60% | 0.39 | −0.23% (n.s.) | 152% | 0.11% (all stocks) |
-| Ours, reference setup | 0.93% | 0.66 | 0.37% (t 1.93) | 232% | 0.51% |
-| Ours, range over 24 setups | 0.52–1.05% | 0.34–0.99 | 0.18–1.09% (t 1.0–4.5) | 195–282% | −0.61% to 0.51% |
+| | H–L mean / month | Sharpe (ann.) | FF5+Mom alpha / month | Turnover / month | R² conventional (GKX) | R² cross-sectional (main) |
+|---|---|---|---|---|---|---|
+| GKX ENet+H (value-weighted) | 0.60% | 0.39 | −0.23% (n.s.) | 152% | 0.11% (all stocks) | not reported |
+| Ours, reference setup | 0.93% | 0.66 | 0.37% (t 1.93) | 232% | 0.51% | 0.08% |
+| Ours, range over 24 setups | 0.52–1.05% | 0.34–0.99 | 0.18–1.09% (t 1.0–4.5) | 195–282% | −0.61% to 0.51% | −0.51% to 0.08% |
 
-Our elastic net earns a higher gross mean, Sharpe ratio and R² than GKX's ENet+H, has a
+Our elastic net earns a higher gross mean, Sharpe ratio and conventional R² than GKX's ENet+H, has a
 positive rather than a negative alpha, and trades about 1.5 times as much. Six design
 differences make the two not directly comparable:
 - **Universe:** we use the 1,000 largest stocks each month; GKX use all CRSP stocks (several

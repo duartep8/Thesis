@@ -4,40 +4,40 @@
 \setlength{\tabcolsep}{3pt}
 \caption{Elastic net: long-short decile strategies, return months 1990--2025}
 \label{tab:strategies_enet}
-\begin{tabular}{lllrrrrrrrrrrr}
+\begin{tabular}{lllrrrrrrrrrrrrr}
 \toprule
- & & & \multicolumn{6}{c}{Gross} & \multicolumn{4}{c}{Net} & \\
-\cmidrule(lr){4-9}\cmidrule(lr){10-13}
-Window & Freq. & Val. & Mean & Vol. & SR & $\alpha$ & $t(\alpha)$ & $p$ & Mean & Vol. & SR & BE & Turn. \\
+ & & & \multicolumn{6}{c}{Gross} & \multicolumn{4}{c}{Net} & & \multicolumn{2}{c}{$R^2$} \\
+\cmidrule(lr){4-9}\cmidrule(lr){10-13}\cmidrule(lr){15-16}
+Window & Freq. & Val. & Mean & Vol. & SR & $\alpha$ & $t(\alpha)$ & $p$ & Mean & Vol. & SR & BE & Turn. & CS & GKX \\
 \midrule
-5y & once & 25\% & 9.11 & 17.70 & 0.51 & 5.36 & 2.34 & 0.019 & $-$2.16 & 17.53 & $-$0.12 & 0.81 & 265 \\
-5y & once & 30\% & 9.47 & 17.13 & 0.55 & 5.68 & 2.31 & 0.021 & $-$2.24 & 16.94 & $-$0.13 & 0.81 & 276 \\
-5y & once & 35\% & 9.68 & 17.10 & 0.57 & 5.56 & 2.26 & 0.024 & $-$2.34 & 16.90 & $-$0.14 & 0.81 & 282 \\
-5y & yearly & 25\% & 7.93 & 15.97 & 0.50 & 9.76 & 3.27 & 0.001 & $-$2.04 & 15.94 & $-$0.13 & 0.80 & 232 \\
-5y & yearly & 30\% & 7.63 & 17.04 & 0.45 & 9.69 & 2.89 & 0.004 & $-$2.22 & 16.99 & $-$0.13 & 0.77 & 229 \\
-5y & yearly & 35\% & 6.28 & 18.51 & 0.34 & 8.38 & 2.46 & 0.014 & $-$3.29 & 18.46 & $-$0.18 & 0.66 & 221 \\
+5y & once & 25\% & 9.11 & 17.70 & 0.51 & 5.36 & 2.34 & 0.019 & $-$2.16 & 17.53 & $-$0.12 & 0.81 & 265 & $-$0.23 & 0.22 \\
+5y & once & 30\% & 9.47 & 17.13 & 0.55 & 5.68 & 2.31 & 0.021 & $-$2.24 & 16.94 & $-$0.13 & 0.81 & 276 & $-$0.17 & 0.18 \\
+5y & once & 35\% & 9.68 & 17.10 & 0.57 & 5.56 & 2.26 & 0.024 & $-$2.34 & 16.90 & $-$0.14 & 0.81 & 282 & $-$0.12 & 0.26 \\
+5y & yearly & 25\% & 7.93 & 15.97 & 0.50 & 9.76 & 3.27 & 0.001 & $-$2.04 & 15.94 & $-$0.13 & 0.80 & 232 & $-$0.51 & $-$0.55 \\
+5y & yearly & 30\% & 7.63 & 17.04 & 0.45 & 9.69 & 2.89 & 0.004 & $-$2.22 & 16.99 & $-$0.13 & 0.77 & 229 & $-$0.48 & $-$0.46 \\
+5y & yearly & 35\% & 6.28 & 18.51 & 0.34 & 8.38 & 2.46 & 0.014 & $-$3.29 & 18.46 & $-$0.18 & 0.66 & 221 & $-$0.50 & $-$0.61 \\
 \addlinespace
-10y & once & 25\% & 11.94 & 20.36 & 0.59 & 4.98 & 2.63 & 0.009 & 2.26 & 20.29 & 0.11 & 1.23 & 225 \\
-10y & once & 30\% & 7.99 & 23.28 & 0.34 & 2.16 & 1.04 & 0.300 & $-$1.79 & 23.22 & $-$0.08 & 0.82 & 222 \\
-10y & once & 35\% & 8.33 & 21.88 & 0.38 & 2.26 & 1.10 & 0.269 & $-$1.68 & 21.85 & $-$0.08 & 0.83 & 230 \\
-10y & yearly & 25\% & 12.55 & 12.70 & 0.99 & 13.03 & 4.54 & $<$0.001 & 2.66 & 12.60 & 0.21 & 1.27 & 236 \\
-10y & yearly & 30\% & 12.39 & 14.72 & 0.84 & 11.02 & 4.07 & $<$0.001 & 3.68 & 14.67 & 0.25 & 1.42 & 205 \\
-10y & yearly & 35\% & 8.11 & 17.77 & 0.46 & 6.90 & 2.47 & 0.013 & $-$0.58 & 17.79 & $-$0.03 & 0.93 & 204 \\
+10y & once & 25\% & 11.94 & 20.36 & 0.59 & 4.98 & 2.63 & 0.009 & 2.26 & 20.29 & 0.11 & 1.23 & 225 & $-$0.02 & 0.45 \\
+10y & once & 30\% & 7.99 & 23.28 & 0.34 & 2.16 & 1.04 & 0.300 & $-$1.79 & 23.22 & $-$0.08 & 0.82 & 222 & $-$0.01 & 0.48 \\
+10y & once & 35\% & 8.33 & 21.88 & 0.38 & 2.26 & 1.10 & 0.269 & $-$1.68 & 21.85 & $-$0.08 & 0.83 & 230 & 0.03 & 0.49 \\
+10y & yearly & 25\% & 12.55 & 12.70 & 0.99 & 13.03 & 4.54 & $<$0.001 & 2.66 & 12.60 & 0.21 & 1.27 & 236 & $-$0.09 & 0.35 \\
+10y & yearly & 30\% & 12.39 & 14.72 & 0.84 & 11.02 & 4.07 & $<$0.001 & 3.68 & 14.67 & 0.25 & 1.42 & 205 & $-$0.01 & 0.46 \\
+10y & yearly & 35\% & 8.11 & 17.77 & 0.46 & 6.90 & 2.47 & 0.013 & $-$0.58 & 17.79 & $-$0.03 & 0.93 & 204 & $-$0.05 & 0.36 \\
 \addlinespace
-15y\textsuperscript{\dag} & once & 25\% & 10.39 & 16.65 & 0.62 & 3.58 & 1.61 & 0.108 & $-$0.41 & 16.62 & $-$0.02 & 0.96 & 248 \\
-15y\textsuperscript{\dag} & once & 30\% & 10.95 & 16.70 & 0.66 & 4.48 & 2.05 & 0.040 & 0.32 & 16.65 & 0.02 & 1.03 & 245 \\
-15y\textsuperscript{\dag} & once & 35\% & 9.40 & 16.42 & 0.57 & 3.12 & 1.46 & 0.145 & $-$1.74 & 16.38 & $-$0.11 & 0.84 & 256 \\
-15y & yearly & 25\% & 10.02 & 15.11 & 0.66 & 7.01 & 2.64 & 0.008 & 1.52 & 15.12 & 0.10 & 1.18 & 195 \\
-15y & yearly & 30\% & 10.82 & 13.42 & 0.81 & 7.59 & 2.97 & 0.003 & 1.60 & 13.38 & 0.12 & 1.17 & 215 \\
-15y & yearly & 35\% & 7.69 & 14.85 & 0.52 & 5.51 & 1.84 & 0.066 & $-$1.25 & 14.70 & $-$0.09 & 0.86 & 206 \\
+15y\textsuperscript{\dag} & once & 25\% & 10.39 & 16.65 & 0.62 & 3.58 & 1.61 & 0.108 & $-$0.41 & 16.62 & $-$0.02 & 0.96 & 248 & 0.06 & 0.43 \\
+15y\textsuperscript{\dag} & once & 30\% & 10.95 & 16.70 & 0.66 & 4.48 & 2.05 & 0.040 & 0.32 & 16.65 & 0.02 & 1.03 & 245 & 0.02 & 0.44 \\
+15y\textsuperscript{\dag} & once & 35\% & 9.40 & 16.42 & 0.57 & 3.12 & 1.46 & 0.145 & $-$1.74 & 16.38 & $-$0.11 & 0.84 & 256 & 0.03 & 0.47 \\
+15y & yearly & 25\% & 10.02 & 15.11 & 0.66 & 7.01 & 2.64 & 0.008 & 1.52 & 15.12 & 0.10 & 1.18 & 195 & 0.00 & 0.35 \\
+15y & yearly & 30\% & 10.82 & 13.42 & 0.81 & 7.59 & 2.97 & 0.003 & 1.60 & 13.38 & 0.12 & 1.17 & 215 & $-$0.01 & 0.44 \\
+15y & yearly & 35\% & 7.69 & 14.85 & 0.52 & 5.51 & 1.84 & 0.066 & $-$1.25 & 14.70 & $-$0.09 & 0.86 & 206 & $-$0.01 & 0.47 \\
 \addlinespace
-expanding\textsuperscript{\dag} & once & 25\% & 10.39 & 16.65 & 0.62 & 3.58 & 1.61 & 0.108 & $-$0.41 & 16.62 & $-$0.02 & 0.96 & 248 \\
-expanding\textsuperscript{\dag} & once & 30\% & 10.95 & 16.70 & 0.66 & 4.48 & 2.05 & 0.040 & 0.32 & 16.65 & 0.02 & 1.03 & 245 \\
-expanding\textsuperscript{\dag} & once & 35\% & 9.40 & 16.42 & 0.57 & 3.12 & 1.46 & 0.145 & $-$1.74 & 16.38 & $-$0.11 & 0.84 & 256 \\
-expanding & yearly & 25\% & 8.74 & 16.85 & 0.52 & 2.53 & 1.12 & 0.264 & $-$0.84 & 16.89 & $-$0.05 & 0.91 & 219 \\
-expanding & yearly\textsuperscript{*} & 30\% & 11.21 & 16.90 & 0.66 & 4.40 & 1.93 & 0.053 & 1.15 & 16.86 & 0.07 & 1.11 & 232 \\
-expanding & yearly & 35\% & 10.21 & 16.79 & 0.61 & 3.90 & 1.64 & 0.101 & 0.02 & 16.77 & 0.00 & 1.00 & 231 \\
+expanding\textsuperscript{\dag} & once & 25\% & 10.39 & 16.65 & 0.62 & 3.58 & 1.61 & 0.108 & $-$0.41 & 16.62 & $-$0.02 & 0.96 & 248 & 0.06 & 0.43 \\
+expanding\textsuperscript{\dag} & once & 30\% & 10.95 & 16.70 & 0.66 & 4.48 & 2.05 & 0.040 & 0.32 & 16.65 & 0.02 & 1.03 & 245 & 0.02 & 0.44 \\
+expanding\textsuperscript{\dag} & once & 35\% & 9.40 & 16.42 & 0.57 & 3.12 & 1.46 & 0.145 & $-$1.74 & 16.38 & $-$0.11 & 0.84 & 256 & 0.03 & 0.47 \\
+expanding & yearly & 25\% & 8.74 & 16.85 & 0.52 & 2.53 & 1.12 & 0.264 & $-$0.84 & 16.89 & $-$0.05 & 0.91 & 219 & 0.06 & 0.49 \\
+expanding & yearly\textsuperscript{*} & 30\% & 11.21 & 16.90 & 0.66 & 4.40 & 1.93 & 0.053 & 1.15 & 16.86 & 0.07 & 1.11 & 232 & 0.08 & 0.51 \\
+expanding & yearly & 35\% & 10.21 & 16.79 & 0.61 & 3.90 & 1.64 & 0.101 & 0.02 & 16.77 & 0.00 & 1.00 & 231 & 0.07 & 0.51 \\
 \bottomrule
 \end{tabular}
-\par\smallskip\parbox{\linewidth}{\scriptsize Mean, Vol.\ and $\alpha$ in \% per year (monthly mean $\times 12$, monthly s.d.\ $\times\sqrt{12}$); SR: annualised Sharpe ratio; $\alpha$: gross alpha on the Fama--French five factors plus momentum, Newey--West $t$ (6 lags) and two-sided $p$; BE: break-even cost, the multiple of the estimated costs at which the net Sharpe ratio is zero; Turn.: average monthly turnover, buys plus sells on both sides, in \%. \textsuperscript{\dag}15y-once and expanding-once are the same December 1989 fit. \textsuperscript{*}Reference setup (expanding, yearly, 30\%). Net returns are after half-spread costs from the Corwin--Schultz high-low estimator, an upper bound on costs. The Fama--French factors and momentum are gross of trading costs, so a net alpha compares a cost-paying strategy with costless factors and is biased downward; net performance is judged by the net Sharpe ratio and the break-even cost. Net alphas: Table~\ref{tab:net_alpha_enet}.}
+\par\smallskip\parbox{\linewidth}{\scriptsize Mean, Vol.\ and $\alpha$ in \% per year (monthly mean $\times 12$, monthly s.d.\ $\times\sqrt{12}$); SR: annualised Sharpe ratio; $\alpha$: gross alpha on the Fama--French five factors plus momentum, Newey--West $t$ (6 lags) and two-sided $p$; BE: break-even cost, the multiple of the estimated costs at which the net Sharpe ratio is zero; Turn.: average monthly turnover, buys plus sells on both sides, in \%; $R^2$ in \% (monthly, over the test months): CS, the cross-sectional out-of-sample $R^2$ (main; target and prediction demeaned within each month), and GKX, the conventional out-of-sample $R^2$ of Gu, Kelly and Xiu (2020), $1-\sum(y-\hat y)^2/\sum y^2$ without demeaning (complementary). \textsuperscript{\dag}15y-once and expanding-once are the same December 1989 fit. \textsuperscript{*}Reference setup (expanding, yearly, 30\%). Net returns are after half-spread costs from the Corwin--Schultz high-low estimator, an upper bound on costs. The Fama--French factors and momentum are gross of trading costs, so a net alpha compares a cost-paying strategy with costless factors and is biased downward; net performance is judged by the net Sharpe ratio and the break-even cost. Net alphas: Table~\ref{tab:net_alpha_enet}.}
 \end{table}

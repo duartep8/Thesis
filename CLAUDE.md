@@ -169,8 +169,13 @@ how training choices and retraining affect forecasts and portfolio performance.
   Fama–French 5 (+ momentum); and the cross-sectional R² as the main R² (changed 2026-12-02):
   1 − Σ(d − p)²/Σd², with the return d and the prediction p both demeaned within each month
   over the rows with a target, so c plays no role (`r2_cs` in `05_train.py`). The out-of-sample
-  R² of Gu, Kelly & Xiu (no demeaning, `oos_r2`) stays as a secondary column for an appendix;
+  R² of Gu, Kelly & Xiu (no demeaning, `oos_r2`; `r2_gkx` in later tables) is the complementary R²;
   it also rewards c, the average return, and is about 0.4 points higher (`r2_cs_vs_gkx.csv`).
+  - Conventional R² throughout (supervisor-approved, 2026-12-22; recomputed from saved predictions, nothing refit):
+    the GKX R² stands next to r2_cs in every main table: 05 summaries (`oos_r2`), 09 (main effects, interaction,
+    model comparisons, setups), 11 Part 2 (`r2_gkx_{A,C}` per year, `r2_gkx` C − A in the summary), 13 strategy
+    tables (CSV, LaTeX columns CS/GKX, workbook), the NN halves check (`robustness/<nn>_ensemble_halves/setups.csv`),
+    `notes_comparison.md` and the GKX replication. r2_cs remains the main R².
 - Evaluation (`06_evaluate.py`, any model; reads saved outputs, never refits):
   - Window, frequency and validation share are all part of the comparison: report
     every combination equally; never pick a best setup on test years; don't change

@@ -44,7 +44,8 @@ of every setup (float32 rounding).
 compare-halves: per setup and per tested difference (06's Sharpe-ratio tests, 14's mean-return tests, baseline
 missing returns, distinct tests), the two halves against each other and against the 10-member ensemble, written to
 <results>/tables/robustness/<model>_ensemble_halves/:
-    setups.csv        r2_cs, gross and net Sharpe ratios of each half and of the ensemble; the gap between the halves
+    setups.csv        r2_cs (main R^2), r2_gkx (Gu, Kelly & Xiu's conventional R^2, complementary; added 2026-12-22),
+                      gross and net Sharpe ratios of each half and of the ensemble; the gap between the halves
     sharpe_tests.csv  each Sharpe-ratio test: difference and Holm p in each half and in the ensemble
     mean_tests.csv    each mean-return test (14), the same
     spread.csv        per test family and return kind: median |difference| (ensemble), median and largest gap between
@@ -266,12 +267,12 @@ def compare_halves(args):
     # per setup
     parts = []
     for k, tab in trees.items():
-        r2 = r2_cs_by_setup(pred_dirs[k], target, t)
+        r2 = r2_cs_by_setup(pred_dirs[k], target, t, gkx=True)
         s06 = pd.read_csv(tab / f"06_{mdl}_summary.csv")[KEYS + ["gross_sharpe", "net_sharpe"]]
         s06["val_share"] = s06["val_share"].round(2)
         parts.append(r2.merge(s06, on=KEYS, validate="1:1").set_index(KEYS).add_suffix(f"_{k}"))
     setups = pd.concat(parts, axis=1).reset_index()
-    for m in ("r2_cs", "gross_sharpe", "net_sharpe"):
+    for m in ("r2_cs", "r2_gkx", "gross_sharpe", "net_sharpe"):
         setups[f"{m}_gap"] = setups[f"{m}_A"] - setups[f"{m}_B"]
     setups.to_csv(dest / "setups.csv", index=False, float_format="%.6g")
 
@@ -321,7 +322,7 @@ def compare_halves(args):
 
     pd.set_option("display.width", 250)
     print("\nPer setup, gap between the halves (A - B):")
-    print(setups[KEYS + ["r2_cs_gap", "gross_sharpe_gap", "net_sharpe_gap"]].round(4).to_string(index=False))
+    print(setups[KEYS + ["r2_cs_gap", "r2_gkx_gap", "gross_sharpe_gap", "net_sharpe_gap"]].round(4).to_string(index=False))
     print("\nTested differences (distinct tests): ensemble size of the difference against the gap between the halves")
     print(spread.round(3).to_string(index=False))
     for kind, tt in (("Sharpe-ratio", sharpe), ("mean-return", mean)):
@@ -355,8 +356,9 @@ def control(results, model="lgbm", seed=42):
     return same, n
 
 
-def r2_cs_by_setup(pred_dir, target, t):
-    """Cross-sectional R^2 (05_train.r2_cs) per setup and frequency from a predictions folder."""
+def r2_cs_by_setup(pred_dir, target, t, gkx=False):
+    """Cross-sectional R^2 (05_train.r2_cs) per setup and frequency from a predictions folder; with gkx, also the
+    conventional R^2 of Gu, Kelly & Xiu (05_train.r2_oos, no demeaning) as r2_gkx."""
     rows = []
     for f in sorted(Path(pred_dir).glob("*.parquet")):
         p = pd.read_parquet(f, columns=["id", "eom", "ret_month", "pred", "window", "val_share", "freq", "age"])
@@ -367,7 +369,9 @@ def r2_cs_by_setup(pred_dir, target, t):
             q = q[q["ret_exc_lead1m"].notna()]
             rows.append({"window": q["window"].iloc[0], "freq": freq, "val_share": round(float(q["val_share"].iloc[0]), 2),
                          "r2_cs": t.r2_cs(q["ret_exc_lead1m"].to_numpy(float), q["pred"].to_numpy(float),
-                                          t.month_index(q["ret_month"]))})
+                                          t.month_index(q["ret_month"])),
+                         **({"r2_gkx": t.r2_oos(q["ret_exc_lead1m"].to_numpy(float), q["pred"].to_numpy(float))}
+                            if gkx else {})})
     return pd.DataFrame(rows)
 
 

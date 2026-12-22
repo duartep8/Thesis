@@ -4,8 +4,8 @@ Usage:
     python src/13_strategy_tables.py [--models enet lgbm nn2 nn1 nn3] [--results results] [--ff-dir data/ff]
 
 Reads only saved outputs: the monthly gross and net long-short returns of every setup (06_evaluate.py,
-<results>/portfolios/<model>_<setup>_net.parquet), 06_<model>_summary.csv (turnover, break-even, checks) and
-06_<model>_alphas.csv (checks). One row per strategy (24: window x frequency x validation share), every setup reported
+<results>/portfolios/<model>_<setup>_net.parquet), 06_<model>_summary.csv (turnover, break-even, checks),
+06_<model>_alphas.csv (checks) and 05_<model>_summary.csv (the two R^2s). One row per strategy (24: window x frequency x validation share), every setup reported
 equally, nothing ranked. 15y-once and expanding-once are the same December 1989 fit (same_fit, a dagger in LaTeX).
 
 Main table, gross and net (net = after half-spread costs from bidaskhl_21d, an upper bound on costs):
@@ -17,6 +17,10 @@ Main table, gross and net (net = after half-spread costs from bidaskhl_21d, an u
                above 1: still profitable at the upper-bound costs; empty if the gross mean is not positive)
   turnover     the average monthly turnover of the long-short portfolio, buys + sells on both sides (sum |trade| of the
                long and the short side; 04_portfolios.py), months after the first
+  r2_cs        the cross-sectional out-of-sample R^2 (main R^2; 05_train.r2_cs: target and prediction demeaned within
+               each month), over the setup's test months (05_<model>_summary.csv)
+  r2_gkx       the conventional out-of-sample R^2 of Gu, Kelly & Xiu (2020), 1 - sum (y - f)^2 / sum y^2 with no
+               demeaning (05's oos_r2), a complementary measure shown next to r2_cs (added 2026-12-22)
 Appendix table, net alpha (decided 2026-12-19): the FF5 + momentum factors are gross of trading costs, so a net alpha
 compares a cost-paying strategy with costless factors and is biased downward (net alpha = gross alpha minus the alpha
 of the cost series, about the mean cost); net performance is judged by the net Sharpe ratio and the break-even cost.
@@ -57,7 +61,7 @@ ALPHA_NOTE = ("The Fama-French five factors and momentum are gross of trading co
               "are in the appendix.")
 MAIN_COLS = ["model", "table", "window", "freq", "val_share", "months", "first_ret_month", "last_ret_month",
              "gross_mean_ann", "gross_vol_ann", "gross_sharpe", "gross_alpha_ann", "gross_alpha_t", "gross_alpha_p",
-             "net_mean_ann", "net_vol_ann", "net_sharpe", "breakeven_k", "turnover", "same_fit", "note"]
+             "net_mean_ann", "net_vol_ann", "net_sharpe", "breakeven_k", "turnover", "r2_cs", "r2_gkx", "same_fit", "note"]
 NET_ALPHA_COLS = ["model", "table", "window", "freq", "val_share", "months", "net_mean_ann", "cost_ann", "net_sharpe",
                   "net_alpha_ann", "net_alpha_t", "net_alpha_p", "gross_alpha_ann", "same_fit", "note"]
 
@@ -78,7 +82,8 @@ def build(model, res, ev, ff_dir, role):
     """Every column of both tables (main and net-alpha appendix), one row per strategy."""
     s06 = pd.read_csv(res / "tables" / f"06_{model}_summary.csv")
     a06 = pd.read_csv(res / "tables" / f"06_{model}_alphas.csv")
-    for d in (s06, a06):
+    s05 = pd.read_csv(res / "tables" / f"05_{model}_summary.csv")
+    for d in (s06, a06, s05):
         d["val_share"] = d["val_share"].round(2)
     rows, ff, series = [], None, {}
     for w in WINDOWS:
@@ -116,6 +121,12 @@ def build(model, res, ev, ff_dir, role):
                     check(abs(row["breakeven_k"] - row["gross_mean_ann"] / row["cost_ann"]) <= 1e-5 * row["breakeven_k"],
                           f"{model} {w} {f} {v}: break-even differs from 06")
                 row["turnover"] = ref["turnover"]
+                r5 = s05[(s05["window"] == w) & (s05["freq"] == f) & (s05["val_share"] == v)]
+                check(len(r5) == 1, f"{model} {w} {f} {v}: not exactly one row in 05's summary")
+                check(f"{r5['first_ret_month'].iloc[0]}"[:7] == row["first_ret_month"]
+                      and f"{r5['last_ret_month'].iloc[0]}"[:7] == row["last_ret_month"],
+                      f"{model} {w} {f} {v}: 05's R^2 covers other months than the strategy")
+                row["r2_cs"], row["r2_gkx"] = float(r5["r2_cs"].iloc[0]), float(r5["oos_r2"].iloc[0])
                 rows.append(row)
     t = pd.DataFrame(rows)
     same = (t["freq"] == "once") & t["window"].isin(["15y", "expanding"])
@@ -163,27 +174,31 @@ LATEX_ALPHA_NOTE = (r"The Fama--French factors and momentum are gross of trading
 
 def latex(t, model, role):
     """Main booktabs table: gross mean, volatility, Sharpe ratio and alpha (t, p); net mean, volatility, Sharpe ratio
-    and break-even cost multiple; turnover."""
+    and break-even cost multiple; turnover; the cross-sectional and the conventional (GKX) R^2."""
     span = f"{t['first_ret_month'].min()[:4]}--{t['last_ret_month'].max()[:4]}"
     cap = f"{MODEL_LABEL[model]}: long-short decile strategies, return months {span}{' (appendix)' if role == 'appendix' else ''}"
     lines = [r"\begin{table}[htbp]", r"\centering", r"\scriptsize", r"\setlength{\tabcolsep}{3pt}",
              rf"\caption{{{cap}}}", rf"\label{{tab:strategies_{model}}}",
-             r"\begin{tabular}{lllrrrrrrrrrrr}", r"\toprule",
-             r" & & & \multicolumn{6}{c}{Gross} & \multicolumn{4}{c}{Net} & \\",
-             r"\cmidrule(lr){4-9}\cmidrule(lr){10-13}",
+             r"\begin{tabular}{lllrrrrrrrrrrrrr}", r"\toprule",
+             r" & & & \multicolumn{6}{c}{Gross} & \multicolumn{4}{c}{Net} & & \multicolumn{2}{c}{$R^2$} \\",
+             r"\cmidrule(lr){4-9}\cmidrule(lr){10-13}\cmidrule(lr){15-16}",
              r"Window & Freq. & Val. & Mean & Vol. & SR & $\alpha$ & $t(\alpha)$ & $p$ & Mean & Vol. & SR & BE & "
-             r"Turn. \\",
+             r"Turn. & CS & GKX \\",
              r"\midrule"]
     lines += _rows(t, lambda r: [fmt(r.gross_mean_ann, 2, True), fmt(r.gross_vol_ann, 2, True), fmt(r.gross_sharpe, 2),
                                  fmt(r.gross_alpha_ann, 2, True), fmt(r.gross_alpha_t, 2), fmt(r.gross_alpha_p, 3, p=True),
                                  fmt(r.net_mean_ann, 2, True), fmt(r.net_vol_ann, 2, True), fmt(r.net_sharpe, 2),
-                                 fmt(r.breakeven_k, 2), fmt(r.turnover, 0, True)])
+                                 fmt(r.breakeven_k, 2), fmt(r.turnover, 0, True), fmt(r.r2_cs, 2, True),
+                                 fmt(r.r2_gkx, 2, True)])
     lines += [r"\bottomrule", r"\end{tabular}",
               r"\par\smallskip\parbox{\linewidth}{\scriptsize Mean, Vol.\ and $\alpha$ in \% per year (monthly mean "
               r"$\times 12$, monthly s.d.\ $\times\sqrt{12}$); SR: annualised Sharpe ratio; $\alpha$: gross alpha on the "
               r"Fama--French five factors plus momentum, Newey--West $t$ (6 lags) and two-sided $p$; BE: break-even "
               r"cost, the multiple of the estimated costs at which the net Sharpe ratio is zero; Turn.: average monthly "
-              r"turnover, buys plus sells on both sides, in \%. " + MARKS + " " + LATEX_ALPHA_NOTE
+              r"turnover, buys plus sells on both sides, in \%; $R^2$ in \% (monthly, over the test months): CS, the "
+              r"cross-sectional out-of-sample $R^2$ (main; target and prediction demeaned within each month), and GKX, "
+              r"the conventional out-of-sample $R^2$ of Gu, Kelly and Xiu (2020), $1-\sum(y-\hat y)^2/\sum y^2$ without "
+              r"demeaning (complementary). " + MARKS + " " + LATEX_ALPHA_NOTE
               + r" Net alphas: Table~\ref{tab:net_alpha_" + model + r"}.}",
               r"\end{table}"]
     return "\n".join(lines) + "\n"
@@ -213,13 +228,14 @@ COLUMNS = [("window", "Window"), ("freq", "Frequency"), ("val_share", "Validatio
            ("gross_sharpe", "Gross Sharpe"), ("gross_alpha_ann", "Gross alpha (ann.)"),
            ("gross_alpha_t", "Gross alpha t (NW 6)"), ("gross_alpha_p", "Gross alpha p"),
            ("net_mean_ann", "Net mean (ann.)"), ("net_vol_ann", "Net vol. (ann.)"), ("net_sharpe", "Net Sharpe"),
-           ("breakeven_k", "Break-even cost multiple"), ("turnover", "Turnover (monthly)"), ("note", "Note")]
+           ("breakeven_k", "Break-even cost multiple"), ("turnover", "Turnover (monthly)"),
+           ("r2_cs", "R2 cross-sectional (main)"), ("r2_gkx", "R2 conventional (GKX)"), ("note", "Note")]
 NET_COLUMNS = [("model_label", "Model"), ("window", "Window"), ("freq", "Frequency"), ("val_share", "Validation share"),
                ("net_mean_ann", "Net mean (ann.)"), ("cost_ann", "Mean cost (ann.)"), ("net_sharpe", "Net Sharpe"),
                ("net_alpha_ann", "Net alpha (ann.)"), ("net_alpha_t", "Net alpha t (NW 6)"),
                ("net_alpha_p", "Net alpha p"), ("gross_alpha_ann", "Gross alpha (ann.)"), ("note", "Note")]
 PCT = {"val_share", "gross_mean_ann", "gross_vol_ann", "gross_alpha_ann", "net_mean_ann", "net_vol_ann",
-       "net_alpha_ann", "cost_ann", "turnover"}
+       "net_alpha_ann", "cost_ann", "turnover", "r2_cs", "r2_gkx"}
 TEXT = {"window", "freq", "note", "model_label"}
 
 
@@ -271,6 +287,10 @@ def workbook(tables, path, main_nn):
             "(gross mean / mean cost); above 1, the strategy is still profitable at the upper-bound costs; empty if the "
             "gross mean is not positive.",
             "Turnover: average monthly turnover, buys plus sells on both the long and the short side.",
+            "R2 cross-sectional (main R2): 1 - sum (d - p)^2 / sum d^2, with the return d and the prediction p both "
+            "demeaned within each month, pooled over the test months. R2 conventional (GKX, complementary): Gu, Kelly & "
+            "Xiu's (2020) out-of-sample R2, 1 - sum (y - f)^2 / sum y^2 with no demeaning; it also rewards the average "
+            "level of the predictions. Both monthly, from 05_<model>_summary.csv.",
             COST_NOTE,
             "15y-once and expanding-once are the same December 1989 fit (identical returns), marked in the Note column.",
             "Reference setup (fixed in advance as the main design): expanding window, retrained yearly, 30% validation.",

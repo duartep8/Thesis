@@ -21,7 +21,8 @@ Costs: 06's half-spread costs (bidaskhl_21d, an upper bound on costs; delisting 
 
 Per year and arm (11_part2_yearly.csv): annual compounded gross and net long-short return, mean monthly gross and
 net return, gross and net Sharpe ratio over the 12 months (annualized), mean monthly turnover and cost and those of
-the first month, cross-sectional R^2 (05_train.r2_cs) and mean monthly rank IC; per year: the correlation of A's and
+the first month, cross-sectional R^2 (05_train.r2_cs, the main R^2), the conventional R^2 of Gu, Kelly & Xiu
+(05_train.r2_oos, no demeaning; complementary, added 2026-12-22) and mean monthly rank IC; per year: the correlation of A's and
 C's predictions (monthly Pearson and Spearman, averaged), the share of A's long (short) side also on C's long (short)
 side, and the net results under the cash start.
 Summary (11_part2_summary.csv): per measure, the mean of A, of C and of C - A over the years, with a Newey-West
@@ -158,6 +159,8 @@ def main():
                                 f"r2_cs_{k}": t.r2_cs(p.loc[ok, "ret_exc_lead1m"].to_numpy(float),
                                                       p.loc[ok, "pred"].to_numpy(float),
                                                       t.month_index(p.loc[ok, "ret_month"])),
+                                f"r2_gkx_{k}": t.r2_oos(p.loc[ok, "ret_exc_lead1m"].to_numpy(float),
+                                                        p.loc[ok, "pred"].to_numpy(float)),
                                 f"ic_{k}": ic.mean(),
                                 f"mean_net_cash_{k}": out[k + "_cash"]["net"].mean(),
                                 f"sharpe_net_cash_{k}": ann_sharpe(out[k + "_cash"]["net"])})
@@ -187,7 +190,7 @@ def main():
 
     yearly = pd.DataFrame(yearly_rows)
     measures = ["ret_annual_gross", "ret_annual_net", "mean_gross", "mean_net", "sharpe_gross", "sharpe_net", "turnover",
-                "turnover_first", "cost", "cost_first", "r2_cs", "ic", "mean_net_cash", "sharpe_net_cash"]
+                "turnover_first", "cost", "cost_first", "r2_cs", "r2_gkx", "ic", "mean_net_cash", "sharpe_net_cash"]
     for m in measures:
         yearly[f"{m}_C_minus_A"] = yearly[f"{m}_C"] - yearly[f"{m}_A"]
     rows = []
