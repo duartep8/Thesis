@@ -17,6 +17,8 @@ Test period: return months 1987-2016 (from 17's manifests). Pre-committed in CLA
     return, turnover (GKX p. 2268: mean over months of sum_i |w_i,t+1 - w_i,t (1 + r_i,t+1) / (1 + sum_j w_j,t r_j,t+1)|
     with w the H-L weights, +1 long and -1 short; also with each side scaled to 0.5, which GKX's levels suggest), FF5 + momentum alpha (monthly %, NW 6 lags), its R^2 and the
     annualised information ratio (alpha / residual sd x sqrt 12).
+  - One-month skip (bid-ask bounce check; extra rows, gkx_hl_skip.csv): deciles formed at t held over t+2 (see
+    skip_month), all stocks and >= NYSE p20, EW and VW, next to the no-skip H-L over the same months.
   - Diebold-Mariano (GKX eq. 20): d_t = mean over stocks of e_ENet^2 - e_GBRT^2, DM = mean(d) / NW(6) se; positive means
     GBRT+H is more accurate (GKX Table 3: 1.40). All, top and bottom 1,000.
   - GKX comparison table with table and page references.
@@ -148,6 +150,20 @@ def turnover_gkx(hl, scale=1.0):
     return float(np.mean(tos))
 
 
+def skip_month(dd, panel):
+    """One-month skip (bid-ask bounce check): deciles formed at t (dd, from deciles()) are opened at the end of t+1 and held
+    over month t+2. A stock without a row at t+1, or delisting during t+1 (known at the end of t+1), cannot be bought and
+    is dropped; value weights use me at t+1; a missing month-t+2 return counts as 0 (04). Returns rows ready for
+    portfolios(): eom = t (the decile's formation month), ret_month = t+2. Formation months whose t+1 row is outside the
+    panel are dropped."""
+    nxt = panel[["id", "eom", "me", "ret_exc_lead1m", "delisted"]].rename(
+        columns={"eom": "eom_next", "me": "me_next", "ret_exc_lead1m": "ret_next", "delisted": "delisted_next"})
+    h = dd.drop(columns=["me", "ret_exc_lead1m"]).assign(eom_next=dd["eom"] + pd.offsets.MonthEnd(1))
+    h = h[h["eom_next"] <= panel["eom"].max()].merge(nxt, on=["id", "eom_next"], how="inner", validate="1:1")
+    h = h[~h["delisted_next"].astype(bool)]
+    return h.assign(me=h["me_next"], ret_exc_lead1m=h["ret_next"], ret_month=h["eom"] + pd.offsets.MonthEnd(2))
+
+
 def hl_stats(r, ff):
     y = np.log1p(r.to_numpy())
     cum = np.concatenate([[0.0], np.cumsum(y)])
@@ -183,7 +199,8 @@ def main():
     check(len(t0) == len(t1) == len(universe) == 1, "models differ in test period or universe")
     t0, t1, universe = t0.pop(), t1.pop(), universe.pop()
     lo, hi = pd.Timestamp(f"{t0 - 1}-12-31"), pd.Timestamp(f"{t1}-11-30")
-    panel = pd.read_parquet(args.panel, columns=["id", "eom", "ret_exc_lead1m", "me", "delisted", "top1000", "bottom1000"],
+    panel = pd.read_parquet(args.panel, columns=["id", "eom", "ret_exc_lead1m", "me", "delisted", "top1000", "bottom1000",
+                                                 "size_grp"],
                             filters=[("eom", ">=", lo.date()), ("eom", "<=", hi.date())])
     panel["eom"] = pd.to_datetime(panel["eom"])
     if universe == "top1000":
@@ -191,7 +208,7 @@ def main():
     samples = ["all", "top1000", "bottom1000"] if universe == "all" else ["top1000"]
     ff = E06.load_factors(Path(args.ff), pd.DatetimeIndex(sorted(preds[args.models[0]]["ret_month"].unique())))
 
-    r2, r2y, port, hls, hlm, data = [], [], [], [], [], {}
+    r2, r2y, port, hls, hlm, data, skip = [], [], [], [], [], {}, []
     for m in args.models:
         d = panel.merge(preds[m][["id", "eom", "ret_month", "pred", "build_year"]], on=["id", "eom"], how="left",
                         validate="1:1")
@@ -217,6 +234,22 @@ def main():
                             "sharpe": E06.sharpe(ret["HL"]), **hl_stats(ret["HL"], ff), "turnover": turnover_gkx(hl),
                             "turnover_half": turnover_gkx(hl, 0.5)})
                 hlm.append(ret["HL"].rename(f"{m}_{s}_{wgt}"))
+        # one-month skip (extra rows; the main portfolios above are unchanged): all stocks and >= NYSE p20
+        for s, e in (("all", elig), (">= NYSE p20", elig[elig["size_grp"].isin(["small", "large", "mega"])])):
+            if universe != "all":
+                break
+            dd = deciles(e)
+            hs = skip_month(dd, panel)
+            for wgt in ("EW", "VW"):
+                r_skip = portfolios(hs, wgt)[0]["HL"]
+                r_base = portfolios(dd, wgt)[0]["HL"]
+                r_base = r_base[r_base.index >= r_skip.index.min()]
+                for k, r in (("no skip (same months)", r_base), ("one-month skip", r_skip)):
+                    a = hl_stats(r, ff)
+                    skip.append({"model": m, "sample": s, "weighting": wgt, "holding": k, "months": len(r),
+                                 "first": r.index.min().strftime("%Y-%m"), "last": r.index.max().strftime("%Y-%m"),
+                                 "avg": float(r.mean()), "sd": float(r.std(ddof=1)), "sharpe": E06.sharpe(r),
+                                 "alpha_m": a["alpha_m"], "alpha_t": a["alpha_t"]})
         print(f"{m}: R2 and portfolios done", flush=True)
 
     # Diebold-Mariano
@@ -240,6 +273,9 @@ def main():
     hls.to_csv(tables / "gkx_hl.csv", index=False, float_format="%.6g")
     pd.concat(hlm, axis=1).to_csv(tables / "gkx_hl_monthly.csv", float_format="%.6g")
     pd.DataFrame(dm).to_csv(tables / "gkx_dm.csv", index=False, float_format="%.6g")
+    skip = pd.DataFrame(skip)
+    if len(skip):
+        skip.to_csv(tables / "gkx_hl_skip.csv", index=False, float_format="%.6g")
 
     # comparison with GKX
     comp = []
@@ -269,6 +305,19 @@ def main():
         comp.append({"measure": "DM GBRT+H vs ENet+H (positive = GBRT better)", "sample": "all", "gkx_enet_h": np.nan,
                      "gkx_gbrt_h": GKX_DM[0], "source": GKX_DM[1],
                      "ours_gbrt_h": dm[0]["dm_stat"], "ours_enet_h": np.nan})
+    if len(skip):
+        for s in ("all", ">= NYSE p20"):
+            for wgt in ("EW", "VW"):
+                for meas, col, scale in (("H-L Avg (monthly %)", "avg", 100), ("H-L Sharpe (annual)", "sharpe", 1)):
+                    for k in (["one-month skip"] if s == "all" else ["no skip (same months)", "one-month skip"]):
+                        row = {"measure": f"{meas}, {k}", "sample": f"{wgt}, {s} stocks",
+                               "source": "ours: sorted at t, held over t+2 (bid-ask bounce check); no GKX counterpart"
+                               if k == "one-month skip" else "ours: no skip, Feb 1987-Dec 2016; no GKX counterpart"}
+                        for m in args.models:
+                            x = skip[(skip["model"] == m) & (skip["sample"] == s) & (skip["weighting"] == wgt)
+                                     & (skip["holding"] == k)]
+                            row[f"ours_{m}"] = scale * x[col].iloc[0]
+                        comp.append(row)
     for m in args.models:
         r2cs = r2.loc[(r2["model"] == m) & (r2["sample"] == samples[0]), "r2_cs"].iloc[0]
         comp.append({"measure": "r2_cs (ours, %)", "sample": samples[0], "source": "not reported by GKX",

@@ -343,6 +343,11 @@ how training choices and retraining affect forecasts and portfolio performance.
   ≥ 4 quarterly; no look-ahead found otherwise (target alignment exact; historical SIC). ENet+H with λ down to 10⁻⁶
   (`17 --lambda-min 1e-6`, sensitivity only): λ changes in 5 builds, results unchanged (R² 0.432 vs 0.433%). Turnover
   with each side scaled to 0.5 matches GKX's levels (154/140/141/130% vs 152/144/143/134%).
+- Bid–ask bounce check 2026-12-22 (one-month skip: deciles formed at t, held over t+2; extra rows in `gkx_hl_skip.csv`,
+  `gkx_robust_portfolios.csv`, `gkx_comparison.md`; main results unchanged): EW H–L Sharpe 2.68 → 1.58 (ENet+H) and
+  2.69 → 1.55 (GBRT+H), alpha t 7.0 and 8.8; VW 1.13 → 0.59 and 0.64 → 0.50 (alpha t 1.8, 1.9); ≥ NYSE p20 EW 0.69 / 0.46,
+  VW 0.51 / 0.45. A pure reversal sort drops to zero. The skip also removes genuine one-month reversal, so it bounds the
+  bounce at about half of the EW result.
 
 ## Still open (do not assume)
 - GKX replication (2026-12-22): whether to add GKX's macro interactions (needs Welch–Goyal data and chunked fitting);

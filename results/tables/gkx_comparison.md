@@ -32,6 +32,18 @@ Test period 1987-2016; fitted on all stocks. Percent unless marked. Sources: GKX
 | FF5+Mom R2 (%) | EW | 20.89 | 32.45 | 11.19 | 27.05 | Table 8, p. 2267 |
 | Information ratio | EW | 0.93 | 2.86 | 1.60 | 3.02 | Table 8, p. 2267 |
 | DM GBRT+H vs ENet+H (positive = GBRT better) | all |  |  | 1.40 | 0.22 | Table 3, p. 2253 (ENet+H row, GBRT+H column) |
+| H-L Avg (monthly %), one-month skip | EW, all stocks |  | 1.83 |  | 1.84 | ours: sorted at t, held over t+2 (bid-ask bounce check); no GKX counterpart |
+| H-L Sharpe (annual), one-month skip | EW, all stocks |  | 1.58 |  | 1.55 | ours: sorted at t, held over t+2 (bid-ask bounce check); no GKX counterpart |
+| H-L Avg (monthly %), one-month skip | VW, all stocks |  | 0.90 |  | 0.82 | ours: sorted at t, held over t+2 (bid-ask bounce check); no GKX counterpart |
+| H-L Sharpe (annual), one-month skip | VW, all stocks |  | 0.59 |  | 0.50 | ours: sorted at t, held over t+2 (bid-ask bounce check); no GKX counterpart |
+| H-L Avg (monthly %), no skip (same months) | EW, >= NYSE p20 stocks |  | 1.62 |  | 0.98 | ours: no skip, Feb 1987-Dec 2016; no GKX counterpart |
+| H-L Avg (monthly %), one-month skip | EW, >= NYSE p20 stocks |  | 0.97 |  | 0.69 | ours: sorted at t, held over t+2 (bid-ask bounce check); no GKX counterpart |
+| H-L Sharpe (annual), no skip (same months) | EW, >= NYSE p20 stocks |  | 1.06 |  | 0.61 | ours: no skip, Feb 1987-Dec 2016; no GKX counterpart |
+| H-L Sharpe (annual), one-month skip | EW, >= NYSE p20 stocks |  | 0.69 |  | 0.46 | ours: sorted at t, held over t+2 (bid-ask bounce check); no GKX counterpart |
+| H-L Avg (monthly %), no skip (same months) | VW, >= NYSE p20 stocks |  | 1.37 |  | 0.76 | ours: no skip, Feb 1987-Dec 2016; no GKX counterpart |
+| H-L Avg (monthly %), one-month skip | VW, >= NYSE p20 stocks |  | 0.77 |  | 0.64 | ours: sorted at t, held over t+2 (bid-ask bounce check); no GKX counterpart |
+| H-L Sharpe (annual), no skip (same months) | VW, >= NYSE p20 stocks |  | 0.90 |  | 0.53 | ours: no skip, Feb 1987-Dec 2016; no GKX counterpart |
+| H-L Sharpe (annual), one-month skip | VW, >= NYSE p20 stocks |  | 0.51 |  | 0.45 | ours: sorted at t, held over t+2 (bid-ask bounce check); no GKX counterpart |
 | r2_cs (ours, %) | all |  | 0.34 |  |  | not reported by GKX |
 | r2_cs (ours, %) | all |  |  |  | 0.32 | not reported by GKX |
 

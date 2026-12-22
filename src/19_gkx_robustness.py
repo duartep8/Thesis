@@ -24,6 +24,9 @@ the deciles within its own eligible set; the predictions are unchanged.
      (coef x sd(x) / sd(y) over the build's training rows), mean |.|, mean signed, builds nonzero.
   8. ENet+H lambda grid extended to 1e-6 (sensitivity, 17 --lambda-min 1e-6) next to the main ENet+H: chosen lambda,
      nonzero characteristics per build; R^2 (GKX, cs) for all / top / bottom 1,000; H-L Sharpe EW / VW.
+  11. One-month skip (bid-ask bounce check; extra rows with holding = 'one-month skip' in gkx_robust_portfolios.csv):
+     18's skip_month, deciles formed at t held over t+2, for every signal in the base, price >= $5 and >= NYSE p20
+     variants; its 1987-2016 period starts in February 1987.
   10. Spanning: each model's H-L regressed on FF5 + momentum and the pure-reversal H-L (same variant and weighting),
      NW 6: alpha, reversal loading, R^2 (gkx_robust_spanning.csv).
   9. Timing checks: ret_exc_lead1m (t) against ret_exc (t+1) of the same stock (alignment); ret_1_0 (t) against
@@ -43,6 +46,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parent.parent
 PERIODS = {"1987-2016": (1987, 2016), "1987-2001": (1987, 2001), "2002-2016": (2002, 2016)}
 ABOVE_P20 = ["small", "large", "mega"]
+SKIP_VARIANTS = ["base", "price >= $5", "size >= NYSE p20"]
 
 
 def load_src(name):
@@ -179,8 +183,15 @@ def main():
                 ret, pred, hl = E18.portfolios(dd, wgt)
                 series[(name, vname, wgt)] = ret["HL"]
                 for per in PERIODS:
-                    rows.append({"signal": name, "variant": vname, "weighting": wgt, "period": per,
+                    rows.append({"signal": name, "variant": vname, "weighting": wgt, "holding": "no skip", "period": per,
                                  "stocks_per_month": dd.groupby("eom").size().mean(), **leg_stats(ret, ff, per)})
+                if vname in SKIP_VARIANTS:  # one-month skip (bid-ask bounce check), extra rows
+                    hs = E18.skip_month(dd, panel)
+                    ret_s = E18.portfolios(hs, wgt)[0]
+                    for per in PERIODS:
+                        rows.append({"signal": name, "variant": vname, "weighting": wgt, "holding": "one-month skip",
+                                     "period": per, "stocks_per_month": hs.groupby("eom").size().mean(),
+                                     **leg_stats(ret_s, ff, per)})
         print(f"{name}: done", flush=True)
     port = pd.DataFrame(rows)
 
@@ -270,7 +281,7 @@ def main():
                 row[f"r2_cs_{s}"] = T05.r2_cs(y, f, T05.month_index(ds["ret_month"]))
             for wgt in ("EW", "VW"):
                 x = port[(port["signal"] == m) & (port["variant"] == "base") & (port["weighting"] == wgt)
-                         & (port["period"] == "1987-2016")].iloc[0]
+                         & (port["period"] == "1987-2016") & (port["holding"] == "no skip")].iloc[0]
                 row[f"hl_sharpe_{wgt}"], row[f"hl_mean_{wgt}"] = x["hl_sharpe"], x["hl_mean"]
             b = lam_builds
             sfx = "_main" if m == "enet_h" else "_ext"
@@ -312,10 +323,12 @@ def main():
     pd.DataFrame(span).to_csv(tables / "gkx_robust_spanning.csv", index=False, float_format="%.6g")
 
     pd.set_option("display.width", 250)
-    show = port[port["period"] == "1987-2016"].set_index(["signal", "variant", "weighting"])[
+    print(port[port["variant"].isin(SKIP_VARIANTS)].pivot_table(
+        index=["signal", "variant", "weighting"], columns=["holding", "period"], values="hl_sharpe").round(3).to_string())
+    show = port[(port["period"] == "1987-2016") & (port["holding"] == "no skip")].set_index(["signal", "variant", "weighting"])[
         ["stocks_per_month", "hl_mean", "hl_sharpe", "long_mean", "long_sharpe", "short_mean", "short_sharpe", "hl_alpha_t"]]
     print(show.round(4).to_string())
-    print(port[(port["variant"] == "base")].pivot_table(index=["signal", "weighting"], columns="period",
+    print(port[(port["variant"] == "base") & (port["holding"] == "no skip")].pivot_table(index=["signal", "weighting"], columns="period",
                                                           values="hl_sharpe").round(3).to_string())
     print(pd.DataFrame(miss).round(5).to_string(index=False))
     print(pd.DataFrame(comp).round(3).to_string(index=False))
