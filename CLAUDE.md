@@ -381,10 +381,26 @@ how training choices and retraining affect forecasts and portfolio performance.
   2.69 → 1.55 (GBRT+H), alpha t 7.0 and 8.8; VW 1.13 → 0.59 and 0.64 → 0.50 (alpha t 1.8, 1.9); ≥ NYSE p20 EW 0.69 / 0.46,
   VW 0.51 / 0.45. A pure reversal sort drops to zero. The skip also removes genuine one-month reversal, so it bounds the
   bounce at about half of the EW result.
+- **Run 2026-12-26, v2, the main replication** (report `data/reports/run_gkx_v2.md`; tables `results/tables/gkx_*`,
+  sensitivity `gkx_sqval_*`, all versions side by side `gkx_versions.md`, from `20_gkx_versions.py`):
+  - Pooled R², all/top/bottom 1,000: ENet+H 0.43/0.09/0.51%, GBRT+H 0.48/0.07/0.89% (GKX 0.11/0.25/0.20 and
+    0.34/0.52/0.32); r2_cs (all) 0.34 and 0.38%. H–L Sharpe EW 2.71/2.76, VW 1.11/0.70; one-month skip EW 1.61/1.65, VW
+    0.62/0.47; DM 0.79 (GKX 1.40); turnover at 0.5 a side 133–154%.
+  - The fill was a month label: `ni_inc8q`'s mean gain share falls from 5.7% (v1) to 0.1%. Effect on results small (GBRT+H R²
+    +0.04, top 1,000 +0.08 points; ENet+H none). The Huber criterion changes 10/30 ENet+H and 23/30 GBRT+H choices, and
+    hardly any result.
+  - Triggers: "persists" by the rule, only from the December 1986 stump (2 distinct predictions a month); not month
+    identification. The missing-group trigger does not fire even on its upper bound.
+  - Top against bottom 1,000 (the reverse of GKX's order): in the top 1,000 the between-month part of the R² is 0.41% (a constant
+    forecast: 0.43%) and the within-month part −0.32/−0.34%: predictions too spread out for large stocks (within-month slope
+    0.34/0.27, against 1.0–1.2 in the bottom 1,000). Post hoc (`gkx_dispersion.csv`): shrunk to GKX's predicted spread, the
+    top-1,000 R² would be 0.51/0.46%. Why our spread is wider is untested, and so are the macro interactions.
+  - Robustness checks as in v1 (microcaps, one-month effects; λ grid edge not binding).
 
 ## Still open (do not assume)
-- GKX replication (2026-12-22): whether to add GKX's macro interactions (needs Welch–Goyal data and chunked fitting);
-  whether GBRT+H should allow 0 trees for builds where no tree helps (GKX's grid starts at 1; December 1986 build).
+- GKX replication (2026-12-26): review of v2, then the merge into main; whether to add GKX's macro interactions (needs
+  Welch–Goyal data; untested); whether GBRT+H should allow 0 trees for builds where no tree helps (GKX's grid starts at 1;
+  December 1986 build).
 - Neural network: the supervisor may override the main-size rule (see the NN bullet above; the 10-member ensemble
   since 2026-12-19). Open (run_2026-12-19.md): whether a 5-member-half noise of about 0.05–0.10 Sharpe per tested
   difference is small enough, or more members are wanted.
