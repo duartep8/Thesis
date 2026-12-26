@@ -5,7 +5,7 @@ Usage:
                                [--raw "data/raw_parquet/*.parquet"] [--top 1000] [--check-panel data/panel.parquet]
                                [--tables results/tables] [--no-rule-check]
 
-Pre-committed in CLAUDE.md ("GKX replication", 2026-12-22). Every step uses only the month-t cross-section of all
+Pre-committed in CLAUDE.md ("GKX replication", 2026-12-22; corrected 2026-12-26: v2). Every step uses only the month-t cross-section of all
 stocks in the input (no look-ahead). The main panel (03_panel.py) is not touched.
   1. all stocks from --start (GKX fit on all stocks); rows with a missing target stay (dropped at training)
   1b. suspect returns: the rule of 03_panel.py (ret_exc_lead1m <= -0.90 while me in t+1 >= 50% of me in t -> missing)
@@ -13,8 +13,9 @@ stocks in the input (no look-ahead). The main panel (03_panel.py) is not touched
   3. characteristics (JKP's 153), column by column:
      - discrete (DISCRETE: ni_inc8q 0-8, f_score 0-9; the only characteristics with at most 20 distinct values in every
        month): scaled by the theoretical range, (x - mid) / half, so a value maps to the same number in every month;
-       missing -> that month's lower median of the scaled values (an attainable value); a month with no value at all
-       -> the lower middle attainable value (ni_inc8q 4 -> 0, f_score 4 -> -1/9)
+       missing -> exactly 0, the same number every month (v2, 2026-12-26; v1 filled that month's lower median, which
+       took values from -1 to +1 over the months for ni_inc8q and so was a month label). 0 is ni_inc8q's attainable
+       value 4; for f_score it lies between 4 (-1/9) and 5 (1/9)
      - zero-mass (ZERO_MASS: div12m_me, lti_gr1a, sti_gr1a, eqpo_me; value 0 holds >= 20% of the non-missing values in
        the median month): 0 -> 0; positives ranked among themselves to (0, 1] (r / n+, average ranks); negatives ranked
        by magnitude to [-1, 0) (-r / n-); missing -> 0
@@ -26,7 +27,7 @@ stocks in the input (no look-ahead). The main panel (03_panel.py) is not touched
   4. industry: sic2_XX dummies (uint8) from JKP's sic in the raw download (excntry USA, source_crsp 1, joined on id and
      eom), one per SIC2 code present in the input's rows (a fixed, definitional list); missing sic -> all 0; sic2 = -1
 Writes <tables>/gkx_transform.csv (aggregates only: the rule statistics and treatment per characteristic).
-Checks: discrete values map to one number in every month; 0 -> 0 for zero-mass; all values in [-1, 1], no NaN; row
+Checks: discrete values map to one number in every month; every missing value of all 153 characteristics is 0; 0 -> 0 for zero-mass; all values in [-1, 1], no NaN; row
 counts per month equal the input's; with --check-panel, the top1000 id sets equal that panel's universe in every
 month it covers.
 """
@@ -42,8 +43,8 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parent.parent
 CHARS_153_FILE = ROOT / "src" / "characteristics_153.txt"
-# pre-committed (CLAUDE.md, 2026-12-22): characteristic -> (theoretical min, max, lower middle attainable value)
-DISCRETE = {"ni_inc8q": (0, 8, 4), "f_score": (0, 9, 4)}
+# pre-committed (CLAUDE.md, 2026-12-22): characteristic -> (theoretical min, max)
+DISCRETE = {"ni_inc8q": (0, 8), "f_score": (0, 9)}
 ZERO_MASS = ["div12m_me", "lti_gr1a", "sti_gr1a", "eqpo_me"]
 MAX_DISTINCT, ZERO_SHARE = 20, 0.20  # the two rules
 KEYS = ["id", "eom", "size_grp", "me", "ret_exc", "ret_exc_lead1m"]
@@ -78,19 +79,12 @@ def zero_mass(v, month):
     return out
 
 
-def discrete(v, month, lo, hi, mid_value):
-    """(x - mid) / half; missing -> the month's lower median of the scaled values (an attainable value)."""
+def discrete(v, lo, hi):
+    """(x - mid) / half; missing -> 0 (the same number every month)."""
     vals = v.dropna()
     check(((vals == vals.round()) & (vals >= lo) & (vals <= hi)).all(), f"values outside the integers {lo}..{hi}")
     mid, half = (lo + hi) / 2, (hi - lo) / 2
-    x = (v - mid) / half
-
-    def lower_median(s):
-        s = np.sort(s.dropna().to_numpy())
-        return s[(len(s) - 1) // 2] if len(s) else (mid_value - mid) / half
-
-    fill = x.groupby(month).transform(lower_median)
-    return x.fillna(fill), (mid, half)
+    return ((v - mid) / half).fillna(0.0), (mid, half)
 
 
 def main():
@@ -155,9 +149,9 @@ def main():
                "rule_discrete": bool(len(nd) and nd.max() <= MAX_DISTINCT)}
         row["rule_zero_mass"] = bool(not row["rule_discrete"] and row["zero_share_median"] >= ZERO_SHARE)
         if c in DISCRETE:
-            lo, hi, midv = DISCRETE[c]
-            x, (mid, half) = discrete(v, month, lo, hi, midv)
-            row.update(treatment="discrete: (x - %g) / %g; missing -> monthly lower median" % (mid, half),
+            lo, hi = DISCRETE[c]
+            x, (mid, half) = discrete(v, lo, hi)
+            row.update(treatment="discrete: (x - %g) / %g; missing -> 0" % (mid, half),
                        theoretical_range=f"{lo}-{hi}")
             # a value maps to the same number in every month
             ok = v.notna()
@@ -171,8 +165,7 @@ def main():
             x = rank_pm1(v, month)
             row.update(treatment="rank 2(r-1)/(n-1)-1; missing -> 0", theoretical_range="")
         check(x.notna().all() and (x.abs() <= 1 + 1e-9).all(), f"{c}: NaN or outside [-1, 1]")
-        if c not in DISCRETE:
-            check((x[v.isna()] == 0).all(), f"{c}: missing not filled with 0")
+        check((x[v.isna()] == 0).all(), f"{c}: missing not filled with 0")
         transformed[c] = x.astype("float32").to_numpy()
         stats.append(row)
         if (i + 1) % 25 == 0:

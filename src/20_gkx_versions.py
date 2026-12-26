@@ -1,0 +1,107 @@
+"""Step 20: the GKX replication's versions side by side (reads the tables of 17-19; computes no model).
+
+Usage:
+    python src/20_gkx_versions.py [--tables results/tables] [--v1 results/tables/archive/gkx_v1]
+
+  v1     the first run (2026-12-22): monthly-median fill of missing ni_inc8q / f_score, validation squared error (archived)
+  sqval  the v2 panel (missing -> 0) with the choices the validation squared error would make (sensitivity)
+  v2     the corrected main run (CLAUDE.md, 2026-12-26): missing -> 0, validation Huber loss
+  GKX    Gu, Kelly & Xiu (2020), from 18's table
+v1 -> sqval is the effect of the fill, sqval -> v2 that of the criterion.
+Writes gkx_versions.{csv,md} (results) and gkx_versions_builds.csv (the chosen settings per build).
+"""
+
+import argparse
+import importlib.util
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parent.parent
+MODELS = ["enet_h", "gbrt_h"]
+VERSIONS = ["v1", "sqval", "v2"]
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--tables", default=str(ROOT / "results" / "tables"))
+    parser.add_argument("--v1", default=str(ROOT / "results" / "tables" / "archive" / "gkx_v1"))
+    args = parser.parse_args()
+    tables, v1 = Path(args.tables), Path(args.v1)
+    spec = importlib.util.spec_from_file_location("e18", ROOT / "src" / "18_gkx_evaluate.py")
+    e18 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(e18)
+    where = {"v1": (v1, "gkx"), "sqval": (tables, "gkx_sqval"), "v2": (tables, "gkx")}
+    t = {(v, k): pd.read_csv(d / f"{p}_{k}.csv") for v, (d, p) in where.items() for k in ("r2", "hl", "dm", "hl_skip")}
+    gkx = {(meas, s): {"enet_h": a, "gbrt_h": b} for meas, s, a, b, _ in e18.GKX}
+
+    rows = []
+
+    def add(group, measure, sample, get, ref=None):
+        """get(version, model) -> value; ref: the key of GKX's number."""
+        for m in MODELS:
+            rows.append({"group": group, "measure": measure, "sample": sample, "model": m,
+                         **{v: get(v, m) for v in VERSIONS}, "gkx": gkx.get(ref, {}).get(m, np.nan)})
+
+    def pick(table, **where_):
+        d = table
+        for c, x in where_.items():
+            d = d[d[c] == x]
+        assert len(d) == 1, (where_, len(d))
+        return d.iloc[0]
+
+    for s in ("all", "top1000", "bottom1000"):
+        add("R2", "R2oos, GKX (%)", s, lambda v, m: 100 * pick(t[v, "r2"], model=m, sample=s)["r2_gkx"], ("R2oos", s))
+        add("R2", "R2, cross-sectional (%)", s, lambda v, m: 100 * pick(t[v, "r2"], model=m, sample=s)["r2_cs"])
+    for w in ("EW", "VW"):
+        for name, col, scale in (("H-L Avg (monthly %)", "avg", 100), ("H-L Sharpe (annual)", "sharpe", 1),
+                                 ("FF5+Mom alpha (monthly %)", "alpha_m", 100), ("FF5+Mom alpha t", "alpha_t", 1),
+                                 ("Turnover, each side scaled to 0.5 (%)", "turnover_half", 100)):
+            add("H-L", name, w, lambda v, m: scale * pick(t[v, "hl"], model=m, sample="all", weighting=w)[col], (name, w))
+        add("H-L top 1000", "H-L Sharpe (annual)", w,
+            lambda v, m: pick(t[v, "hl"], model=m, sample="top1000", weighting=w)["sharpe"])
+        for s in ("all", ">= NYSE p20"):
+            for h in (["one-month skip"] if s == "all" else ["no skip (same months)", "one-month skip"]):
+                add("H-L variants", f"H-L Sharpe, {s}, {h}", w,
+                    lambda v, m: pick(t[v, "hl_skip"], model=m, sample=s, weighting=w, holding=h)["sharpe"])
+    out = pd.DataFrame(rows)
+    dm = pd.DataFrame([{"group": "DM", "measure": "Diebold-Mariano (positive = GBRT+H better)", "sample": s, "model": "gbrt vs enet",
+                        **{v: pick(t[v, "dm"], sample=s)["dm_stat"] for v in VERSIONS},
+                        "gkx": e18.GKX_DM[0] if s == "all" else np.nan} for s in ("all", "top1000", "bottom1000")])
+    out = pd.concat([out, dm], ignore_index=True)
+    out["effect_fill"], out["effect_criterion"] = out["sqval"] - out["v1"], out["v2"] - out["sqval"]
+    out.to_csv(tables / "gkx_versions.csv", index=False, float_format="%.6g")
+
+    builds = []
+    for m, keys in (("enet_h", ["lam", "n_used"]), ("gbrt_h", ["depth", "learning_rate", "n_trees", "n_used"])):
+        f = {"v1": pd.read_csv(v1 / f"gkx_{m}_fits.csv"), "sqval": pd.read_csv(tables / f"gkx_{m}_sqval_fits.csv"),
+             "v2": pd.read_csv(tables / f"gkx_{m}_fits.csv")}
+        for b in f["v2"]["build_year"]:
+            r = {v: pick(f[v], build_year=b) for v in VERSIONS}
+            chosen = keys[:-1]
+            builds.append({"model": m, "build_year": b, **{f"{k}_{v}": r[v][k] for k in keys for v in VERSIONS},
+                           "same_v1_sqval": all(r["v1"][k] == r["sqval"][k] for k in chosen),
+                           "same_sqval_v2": all(r["sqval"][k] == r["v2"][k] for k in chosen)})
+    builds = pd.DataFrame(builds)
+    builds.to_csv(tables / "gkx_versions_builds.csv", index=False, float_format="%.6g")
+
+    show = lambda x: "" if pd.isna(x) else f"{x:.2f}"
+    md = ["# GKX replication: v1, the squared-error sensitivity, v2 and GKX side by side", "",
+          "v1 = first run (month label in the fill of missing `ni_inc8q` / `f_score`; validation squared error). sqval = the "
+          "corrected fill with the validation squared error. **v2 = the main replication** (corrected fill, validation Huber "
+          "loss). v1 → sqval is the effect of the fill, sqval → v2 that of the criterion. Test 1987–2016, all-stock models. "
+          "Written by `src/20_gkx_versions.py`.", "",
+          "| measure | sample | model | v1 | sqval | **v2** | GKX | fill effect | criterion effect |", "|" + "---|" * 9]
+    for r in out.itertuples():
+        md.append(f"| {r.measure} | {r.sample} | {r.model} | {show(r.v1)} | {show(r.sqval)} | **{show(r.v2)}** | {show(r.gkx)} | "
+                  f"{r.effect_fill:+.2f} | {r.effect_criterion:+.2f} |")
+    md += ["", "Builds (of 30) with the same chosen settings (`gkx_versions_builds.csv`):", ""]
+    for m, g in builds.groupby("model"):
+        md.append(f"- {m}: v1 and sqval {int(g['same_v1_sqval'].sum())}; sqval and v2 {int(g['same_sqval_v2'].sum())}")
+    (tables / "gkx_versions.md").write_text("\n".join(md) + "\n")
+    print("\n".join(md))
+
+
+if __name__ == "__main__":
+    main()

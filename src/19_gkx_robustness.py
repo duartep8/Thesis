@@ -245,6 +245,9 @@ def main():
         e = eimp[eimp["build_year"] == b].set_index("feature").loc[feats, "coef"].to_numpy()
         std_rows.append(pd.DataFrame({"build_year": b, "feature": feats, "std_coef": e * sd_x / sd_y}))
     std = pd.concat(std_rows)
+    both = std.merge(eimp[["build_year", "feature", "std_coef"]], on=["build_year", "feature"], suffixes=("", "_17"))
+    check(len(both) == len(eimp) and np.abs(both["std_coef"] - both["std_coef_17"]).max() < 1e-5,
+          "standardised coefficients differ from 17's")
     std_sum = std.assign(abs_std=std["std_coef"].abs()).groupby("feature").agg(
         mean_abs_std_coef=("abs_std", "mean"), mean_std_coef=("std_coef", "mean"),
         builds_nonzero=("std_coef", lambda s: int((s != 0).sum()))).reset_index()

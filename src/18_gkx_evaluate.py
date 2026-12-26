@@ -2,7 +2,9 @@
 
 Usage:
     python src/18_gkx_evaluate.py [--panel data/gkx_panel.parquet] [--results results] [--clean data/clean.parquet]
-                                  [--models enet_h gbrt_h] [--ff data/ff]
+                                  [--models enet_h gbrt_h] [--ff data/ff] [--variant _sqval]
+
+--variant _sqval evaluates 17's squared-error sensitivity in the same way: predictions <model>_sqval, tables gkx_sqval_*.
 
 Test period: return months 1987-2016 (from 17's manifests). Pre-committed in CLAUDE.md ("GKX replication").
   - R^2: GKX's pooled R^2oos = 1 - sum (y - f)^2 / sum y^2 (eq. 19; the headline of this comparison) and our r2_cs,
@@ -22,9 +24,16 @@ Test period: return months 1987-2016 (from 17's manifests). Pre-committed in CLA
   - Diebold-Mariano (GKX eq. 20): d_t = mean over stocks of e_ENet^2 - e_GBRT^2, DM = mean(d) / NW(6) se; positive means
     GBRT+H is more accurate (GKX Table 3: 1.40). All, top and bottom 1,000.
   - GKX comparison table with table and page references.
-  - Month-label diagnostics (CLAUDE.md, fixed before the run) and their four triggers.
+  - Month-label diagnostics (CLAUDE.md, fixed before the run) and their four triggers. Ranks: GBRT+H by gain, ENet+H by
+    |standardised coefficient| (coef x sd(x) / sd(y), training rows). The first trigger is defined by gain, so ENet+H's
+    count is descriptive. The missing-group trigger uses 17's upper bound (zero_gain_share_ub: all splits at 0); 17's
+    direct measure (missing_excess) is reported next to it.
+  - Size decomposition (v2, descriptive; gkx_size_r2.csv), for all, top and bottom 1,000: the R^2 of a constant forecast
+    (each build's training mean); the slope of y on f without intercept and the R^2 at that ex-post scale; the within-month
+    slope; and R^2 = within + between, within = sum[d^2 - (d - p)^2] / sum y^2 (d, p: y, f demeaned within the month and
+    sample), between = sum n [ybar^2 - (ybar - fbar)^2] / sum y^2.
 Outputs in <results>/tables: gkx_r2.csv, gkx_r2_yearly.csv, gkx_portfolios.csv, gkx_hl.csv, gkx_dm.csv,
-gkx_comparison.{csv,md}, gkx_month_label_builds.csv, gkx_month_label_watch.csv, gkx_month_label_summary.csv; monthly H-L
+gkx_size_r2.csv, gkx_comparison.{csv,md}, gkx_month_label_builds.csv, gkx_month_label_watch.csv, gkx_month_label_summary.csv; monthly H-L
 returns (aggregates) gkx_hl_monthly.csv.
 """
 
@@ -43,7 +52,7 @@ SEED = 42
 WATCH = ["ni_inc8q", "f_score", "div12m_me", "lti_gr1a", "sti_gr1a", "eqpo_me", "rd_sale", "rd_me", "inv_gr1a", "rd5_at"]
 TRIGGER_N_BUILDS, MIN_DISTINCT, FEW_TREES, BETWEEN_SHARE = 5, 50, 20, 0.5
 
-# GKX (2020) numbers, percent (RFS 33(5); IA = Internet Appendix)
+# GKX (2020) numbers, percent (RFS 33(5); IA = Internet Appendix); every number checked against the PDFs on 2026-12-26
 GKX = [
     # measure, sample, enet_h, gbrt_h, source
     ("R2oos", "all", 0.11, 0.34, "Table 1, p. 2250"),
@@ -69,13 +78,13 @@ GKX = [
     ("Worst month (%)", "EW", 32.35, 22.34, "Table 8, p. 2267"),
     ("Turnover (%)", "EW", 142.78, 134.24, "Table 8, p. 2267"),
     ("Turnover, each side scaled to 0.5 (%)", "EW", 142.78, 134.24, "Table 8, p. 2267 (GKX-comparable scaling)"),
-    ("FF5+Mom alpha (monthly %)", "EW", 1.52, 1.87, "Table 8, p. 2267"),
+    ("FF5+Mom alpha (monthly %)", "EW", 1.32, 1.87, "Table 8, p. 2267"),
     ("FF5+Mom alpha t", "EW", 4.77, 8.19, "Table 8, p. 2267"),
     ("FF5+Mom R2 (%)", "EW", 20.89, 11.19, "Table 8, p. 2267"),
     ("Information ratio", "EW", 0.93, 1.60, "Table 8, p. 2267"),
 ]
 GKX_DM = (1.40, "Table 3, p. 2253 (ENet+H row, GBRT+H column)")
-GKX_FIG3 = "Fig. 3, p. 2251: ENet+H < 5 characteristics until about 1997, then 20-40; GBRT+H about 30, rising to 50"
+GKX_FIG3 = "Fig. 3, p. 2251: ENet+H typically < 5 features in the first 10 test years, 20-40 after 2000 (p. 2250); GBRT+H about 30, rising to 50"
 
 
 def load_src(name):
@@ -108,6 +117,25 @@ def r2_rows(d, model, sample, by_year=False):
         out.append({"model": model, "sample": sample, **({"year": key} if by_year else {}), "rows": len(g),
                     "r2_gkx": T05.r2_oos(y, f), "r2_cs": T05.r2_cs(y, f, m)})
     return out
+
+
+def size_rows(d, model, sample):
+    """The size decomposition (module docstring); d has ret_exc_lead1m, pred, const and ret_month."""
+    y, f, c = (d[k].to_numpy(np.float64) for k in ("ret_exc_lead1m", "pred", "const"))
+    m = pd.factorize(d["ret_month"])[0]
+    n = np.bincount(m)
+    ybar, fbar, cbar = (np.bincount(m, weights=v) / n for v in (y, f, c))
+    dy, df, yy = y - ybar[m], f - fbar[m], float(y @ y)
+    within = float(dy @ dy - (dy - df) @ (dy - df)) / yy
+    between = float((n * (ybar ** 2 - (ybar - fbar) ** 2)).sum()) / yy
+    r2 = T05.r2_oos(y, f)
+    check(abs(within + between - r2) < 1e-10, "within + between differ from the R^2")
+    return {"model": model, "sample": sample, "rows": len(d), "r2_gkx": r2, "within": within, "between": between,
+            "r2_constant": T05.r2_oos(y, c), "slope": float(f @ y / (f @ f)), "r2_best_scale": float((f @ y) ** 2 / (f @ f) / yy),
+            "slope_within": float(df @ dy / (df @ df)), "corr_within": float(df @ dy / np.sqrt((df @ df) * (dy @ dy))),
+            "within_best_scale": float((df @ dy) ** 2 / (df @ df)) / yy,
+            "mean_y": y.mean(), "mean_pred": f.mean(), "mean_const": c.mean(), "sd_y": y.std(),
+            "sd_pred_within": float(np.sqrt(df @ df / len(d)))}
 
 
 def deciles(d):
@@ -183,12 +211,15 @@ def main():
     parser.add_argument("--clean", default=str(ROOT / "data" / "clean.parquet"))
     parser.add_argument("--models", nargs="+", default=["enet_h", "gbrt_h"])
     parser.add_argument("--ff", default=str(ROOT / "data" / "ff"))
+    parser.add_argument("--variant", choices=["", "_sqval"], default="", help="17's sensitivity to evaluate")
     args = parser.parse_args()
+    var = args.variant
+    pre = f"gkx{var}"  # table prefix
     res = Path(args.results)
     tables = res / "tables"
     preds, manifests = {}, {}
     for m in args.models:
-        f = res / "predictions" / "gkx" / f"{m}.parquet"
+        f = res / "predictions" / "gkx" / f"{m}{var}.parquet"
         manifests[m] = json.loads(f.with_name(f.stem + ".manifest.json").read_text())
         check(manifests[m]["panel_sha256"] == T05.file_sha256(args.panel), f"{m}: predictions are from another panel")
         p = pd.read_parquet(f)
@@ -208,15 +239,19 @@ def main():
     samples = ["all", "top1000", "bottom1000"] if universe == "all" else ["top1000"]
     ff = E06.load_factors(Path(args.ff), pd.DatetimeIndex(sorted(preds[args.models[0]]["ret_month"].unique())))
 
-    r2, r2y, port, hls, hlm, data, skip = [], [], [], [], [], {}, []
+    r2, r2y, port, hls, hlm, data, skip, size = [], [], [], [], [], {}, [], []
+    tag = "" if universe == "all" else "_top1000"
     for m in args.models:
         d = panel.merge(preds[m][["id", "eom", "ret_month", "pred", "build_year"]], on=["id", "eom"], how="left",
                         validate="1:1")
         check(d["pred"].notna().all(), f"{m}: panel rows without a prediction in the test period")
         data[m] = d
         dy = d[d["ret_exc_lead1m"].notna()]
+        fits = pd.read_csv(tables / f"gkx_{m}{var}{tag}_fits.csv")
+        dy = dy.assign(const=dy["build_year"].map(fits.set_index("build_year")["train_mean"]))
         for s in samples:
             sub = dy if s == "all" else dy[dy[s]]
+            size.append(size_rows(sub, m, s))
             r2 += r2_rows(sub, m, s)
             r2y += r2_rows(sub, m, s, by_year=True)
         elig = d[~d["delisted"].astype(bool)]
@@ -267,15 +302,16 @@ def main():
                        "gkx": GKX_DM[0] if s == "all" else np.nan, "gkx_source": GKX_DM[1] if s == "all" else ""})
 
     r2, r2y, port, hls = map(pd.DataFrame, (r2, r2y, port, hls))
-    r2.to_csv(tables / "gkx_r2.csv", index=False, float_format="%.6g")
-    r2y.to_csv(tables / "gkx_r2_yearly.csv", index=False, float_format="%.6g")
-    port.to_csv(tables / "gkx_portfolios.csv", index=False, float_format="%.6g")
-    hls.to_csv(tables / "gkx_hl.csv", index=False, float_format="%.6g")
-    pd.concat(hlm, axis=1).to_csv(tables / "gkx_hl_monthly.csv", float_format="%.6g")
-    pd.DataFrame(dm).to_csv(tables / "gkx_dm.csv", index=False, float_format="%.6g")
+    r2.to_csv(tables / f"{pre}_r2.csv", index=False, float_format="%.6g")
+    r2y.to_csv(tables / f"{pre}_r2_yearly.csv", index=False, float_format="%.6g")
+    port.to_csv(tables / f"{pre}_portfolios.csv", index=False, float_format="%.6g")
+    hls.to_csv(tables / f"{pre}_hl.csv", index=False, float_format="%.6g")
+    pd.concat(hlm, axis=1).to_csv(tables / f"{pre}_hl_monthly.csv", float_format="%.6g")
+    pd.DataFrame(dm).to_csv(tables / f"{pre}_dm.csv", index=False, float_format="%.6g")
+    pd.DataFrame(size).to_csv(tables / f"{pre}_size_r2.csv", index=False, float_format="%.6g")
     skip = pd.DataFrame(skip)
     if len(skip):
-        skip.to_csv(tables / "gkx_hl_skip.csv", index=False, float_format="%.6g")
+        skip.to_csv(tables / f"{pre}_hl_skip.csv", index=False, float_format="%.6g")
 
     # comparison with GKX
     comp = []
@@ -326,8 +362,9 @@ def main():
     cols = ["measure", "sample", "gkx_enet_h"] + (["ours_enet_h"] if "enet_h" in args.models else []) + ["gkx_gbrt_h"] + \
         (["ours_gbrt_h"] if "gbrt_h" in args.models else []) + ["source"]
     comp = comp.reindex(columns=cols)
-    comp.to_csv(tables / "gkx_comparison.csv", index=False, float_format="%.4g")
-    md = ["# Replication of Gu, Kelly & Xiu (2020): ours next to theirs", "",
+    comp.to_csv(tables / f"{pre}_comparison.csv", index=False, float_format="%.4g")
+    md = ["# Replication of Gu, Kelly & Xiu (2020): ours next to theirs"
+          + (" (sensitivity: choices by validation squared error)" if var else ""), "",
           f"Test period {t0}-{t1}; fitted on {'all stocks' if universe == 'all' else 'the top 1,000 only'}. "
           "Percent unless marked. Sources: GKX (2020) RFS 33(5) and its Internet Appendix (IA). "
           "Differences in design: `gkx_differences.md`.", "",
@@ -336,10 +373,9 @@ def main():
         md.append("| " + " | ".join("" if pd.isna(v) else (f"{v:.2f}" if isinstance(v, float) else str(v))
                                     for v in r.values) + " |")
     md += ["", GKX_FIG3]
-    (tables / "gkx_comparison.md").write_text("\n".join(md) + "\n")
+    (tables / f"{pre}_comparison.md").write_text("\n".join(md) + "\n")
 
     # ------------------------------------------------------------------ month-label diagnostics
-    tag = "" if universe == "all" else "_top1000"
     chars = [l.strip() for l in (ROOT / "src" / "characteristics_153.txt").read_text().splitlines()
              if l.strip() and not l.startswith("#")]
     con = duckdb.connect()
@@ -356,8 +392,8 @@ def main():
     miss["avg_missing"] = miss_share.mean(axis=1)
     builds_rows, watch_rows, summary = [], [], []
     for m in args.models:
-        fits = pd.read_csv(tables / f"gkx_{m}{tag}_fits.csv")
-        imp = pd.read_csv(tables / f"gkx_{m}{tag}_importance.csv")
+        fits = pd.read_csv(tables / f"gkx_{m}{var}{tag}_fits.csv")
+        imp = pd.read_csv(tables / f"gkx_{m}{var}{tag}_importance.csv")
         d = data[m]
         monthly = d.groupby("ret_month").agg(pred_mean=("pred", "mean"), ret_mean=("ret_exc_lead1m", "mean"))
         monthly = monthly.join(miss.set_index("ret_month")["avg_missing"])
@@ -372,14 +408,14 @@ def main():
             if m == "gbrt_h":
                 ib["score"] = ib["gain_share"]
             else:
-                ib["score"] = ib["coef"].abs()
+                ib["score"] = ib["std_coef"].abs()
             ib = ib.sort_values("score", ascending=False, kind="mergesort").reset_index(drop=True)
             ib["rank"] = np.arange(1, len(ib) + 1)
             top3 = list(ib["feature"].head(3))
             third = ib["score"].iloc[2] if len(ib) >= 3 else 0.0
             row = {"model": m, "build_year": b, **{k: f[k] for k in fits.columns if k in (
                 "lam", "depth", "learning_rate", "n_trees", "n_used", "distinct_test_min", "distinct_test_median",
-                "between_month_share", "val_r2", "at_edge", "at_cap", "few_trees")},
+                "between_month_share", "val_r2", "val_r2_huber", "at_edge", "at_cap", "few_trees")},
                 "r2_gkx_test": T05.r2_oos(g["ret_exc_lead1m"].to_numpy(), g["pred"].to_numpy()),
                 "r2_cs_test": T05.r2_cs(g["ret_exc_lead1m"].to_numpy(), g["pred"].to_numpy(), T05.month_index(g["ret_month"])),
                 "top1": top3[0], "top2": top3[1], "top3": top3[2],
@@ -387,36 +423,45 @@ def main():
                 "watch_in_top3": ";".join(c for c in top3 if c in WATCH),
                 "corr_missing_pred_year": float(mo["avg_missing"].corr(mo["pred_mean"]))}
             row["r2_gap"] = row["r2_gkx_test"] - row["r2_cs_test"]
-            if m == "gbrt_h" and "fill_gain_share" in ib:
-                fg = ib.dropna(subset=["fill_gain_share"])
-                fill_top3 = fg.loc[(fg["fill_gain_share"] > 0) & (fg["fill_gain_share"] >= third), "feature"].tolist()
-                row["fill_in_top3"] = ";".join(fill_top3)
-                if len(fg):
-                    k = fg["fill_gain_share"].idxmax()
-                    row["max_fill_char"], row["max_fill_gain_share"] = fg.loc[k, "feature"], fg.loc[k, "fill_gain_share"]
-                    row["total_fill_gain_share"] = float(fg["fill_gain_share"].sum())
+            if m == "gbrt_h":
+                zg = ib.dropna(subset=["zero_gain_share_ub"])
+                row["zero_splits_in_top3"] = ";".join(
+                    zg.loc[(zg["zero_gain_share_ub"] > 0) & (zg["zero_gain_share_ub"] >= third), "feature"])
+                if len(zg):
+                    k = zg["zero_gain_share_ub"].idxmax()
+                    row["max_zero_char"], row["max_zero_gain_share_ub"] = zg.loc[k, "feature"], zg.loc[k, "zero_gain_share_ub"]
+                    row["total_zero_gain_share_ub"] = float(zg["zero_gain_share_ub"].sum())
+                k = ib["missing_excess"].idxmax()
+                row["max_excess_char"], row["max_missing_excess"] = ib.loc[k, "feature"], ib.loc[k, "missing_excess"]
             builds_rows.append(row)
             for c in WATCH:
                 w = ib[ib["feature"] == c].iloc[0]
                 watch_rows.append({"model": m, "build_year": b, "feature": c, "score": w["score"], "rank": int(w["rank"]),
                                    "missing_share_train": miss_train[c],
-                                   "fill_gain_share": w.get("fill_gain_share", np.nan)})
+                                   "zero_gain_share_ub": w.get("zero_gain_share_ub", np.nan),
+                                   "missing_excess": w.get("missing_excess", np.nan)})
         bdf = pd.DataFrame([r for r in builds_rows if r["model"] == m])
         wdf = pd.DataFrame([r for r in watch_rows if r["model"] == m])
-        top3_counts = wdf[wdf["rank"] <= 3].groupby("feature").size() if m == "gbrt_h" else pd.Series(dtype=int)
-        crit = [("watch characteristic in top 3 by gain in >= 5 builds (max builds, feature)",
-                 f"{int(top3_counts.max()) if len(top3_counts) else 0} ({top3_counts.idxmax() if len(top3_counts) else '-'})",
+        top3 = wdf[(wdf["rank"] <= 3) & (wdf["score"] > 0)]
+        top3_counts = top3.groupby("feature").size().sort_values(ascending=False)
+        crit = [("watch characteristic in top 3 by gain in >= 5 builds (builds per feature)" if m == "gbrt_h" else
+                 "watch characteristic in top 3 by |standardised coefficient| (builds per feature; descriptive, the trigger is "
+                 "defined by gain)", ", ".join(f"{c} {n}" for c, n in top3_counts.items()) or "none",
                  bool(len(top3_counts) and top3_counts.max() >= TRIGGER_N_BUILDS) if m == "gbrt_h" else None),
                 ("fewer than 50 distinct predictions in a test month (min over builds)",
                  int(bdf["distinct_test_min"].min()), bool(bdf["distinct_test_min"].min() < MIN_DISTINCT))]
         if m == "gbrt_h":
             few = bdf[(bdf["n_trees"] < FEW_TREES) & (bdf["between_month_share"] > BETWEEN_SHARE)]
             crit.append(("chosen fit with < 20 trees and between-month share > 50% (builds)", len(few), len(few) > 0))
-            fills = pd.Series([c for v in bdf.get("fill_in_top3", pd.Series(dtype=str)).fillna("") for c in v.split(";") if c])
+            fills = pd.Series([c for v in bdf["zero_splits_in_top3"].fillna("") for c in v.split(";") if c])
             fc = fills.value_counts()
-            crit.append(("missing-group splits of one characteristic in top 3 by gain in >= 5 builds (max builds, feature)",
-                         f"{int(fc.max()) if len(fc) else 0} ({fc.idxmax() if len(fc) else '-'})",
+            crit.append(("splits at 0 of one characteristic (upper bound on its missing-group splits) in top 3 by gain in >= 5 "
+                         "builds (max builds, feature)", f"{int(fc.max()) if len(fc) else 0} ({fc.idxmax() if len(fc) else '-'})",
                          bool(len(fc) and fc.max() >= TRIGGER_N_BUILDS)))
+            k = bdf["max_missing_excess"].idxmax()
+            crit.append(("largest missing-group excess of one characteristic, in sd of the test predictions (median over builds / "
+                         "max: feature, build)", f"{bdf['max_missing_excess'].median():.3f} / {bdf.loc[k, 'max_missing_excess']:.3f}: "
+                         f"{bdf.loc[k, 'max_excess_char']}, {bdf.loc[k, 'build_year']}", None))
         for name, value, trig in crit:
             summary.append({"model": m, "criterion": name, "value": value, "triggered": trig})
         ms = monthly.dropna()
@@ -437,10 +482,12 @@ def main():
             summary.append({"model": m, "criterion": "characteristics used per build (min / median / max); " + GKX_FIG3,
                             "value": f"{int(bdf['n_used'].min())} / {bdf['n_used'].median():g} / {int(bdf['n_used'].max())}",
                             "triggered": None})
-    pd.DataFrame(builds_rows).to_csv(tables / "gkx_month_label_builds.csv", index=False, float_format="%.6g")
-    pd.DataFrame(watch_rows).to_csv(tables / "gkx_month_label_watch.csv", index=False, float_format="%.6g")
+    pd.DataFrame(builds_rows).to_csv(tables / f"{pre}_month_label_builds.csv", index=False, float_format="%.6g")
+    pd.DataFrame(watch_rows).to_csv(tables / f"{pre}_month_label_watch.csv", index=False, float_format="%.6g")
     summ = pd.DataFrame(summary)
-    summ.to_csv(tables / "gkx_month_label_summary.csv", index=False)
+    summ.to_csv(tables / f"{pre}_month_label_summary.csv", index=False)
+    print(f"\nSize decomposition (R2 parts in %):\n{(pd.DataFrame(size).set_index(['model', 'sample'])[['r2_gkx', 'within', 'between', 'r2_constant', 'r2_best_scale', 'within_best_scale']] * 100).round(3).to_string()}")
+    print(pd.DataFrame(size).set_index(["model", "sample"])[["slope", "slope_within", "mean_y", "mean_pred", "mean_const", "sd_y", "sd_pred_within"]].round(4).to_string())
     persists = summ["triggered"].fillna(False).astype(bool).any()
     print(f"\nR2 (%):\n{(r2.set_index(['model', 'sample'])[['r2_gkx', 'r2_cs']] * 100).round(3).to_string()}")
     print(f"\nH-L:\n{hls.set_index(['model', 'sample', 'weighting'])[['avg', 'sd', 'sharpe', 'alpha_t', 'turnover']].round(3).to_string()}")
@@ -448,7 +495,7 @@ def main():
         print(f"\nDM:\n{pd.DataFrame(dm).round(3).to_string(index=False)}")
     print(f"\nMonth-label diagnostics:\n{summ.to_string(index=False)}")
     print(f"\nMONTH-LABEL PROBLEM {'PERSISTS' if persists else 'NOT FOUND'} (pre-committed triggers)")
-    print(f"Wrote gkx_* tables to {tables}")
+    print(f"Wrote {pre}_* tables to {tables}")
 
 
 if __name__ == "__main__":

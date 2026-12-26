@@ -315,7 +315,7 @@ how training choices and retraining affect forecasts and portfolio performance.
   prediction variance; the GKX − cs R² gap; ENet nonzero characteristics against GKX Fig. 3; the missing-value group
   (missing share in training, gain share of splits separating the fill 0 from its neighbours, the correlation of a
   month's missing share with its mean prediction and with its market return). "The problem persists" if any of: one of
-  the eight characteristics in the top 3 by gain in ≥ 5 builds; fewer than 50 distinct predictions in any test month; a
+  the ten characteristics above in the top 3 by gain in ≥ 5 builds; fewer than 50 distinct predictions in any test month; a
   chosen fit with fewer than 20 trees and a between-month share above 50%; one characteristic's missing-group splits in
   the top 3 by gain in ≥ 5 builds.
 - **Corrections, v2 (pre-committed 2026-12-26, in their own commit, before any run under them).** They are made after
@@ -353,19 +353,21 @@ how training choices and retraining affect forecasts and portfolio performance.
   and is fixed only if the fix leaves this specification unchanged, otherwise it is recorded in the report
   (`data/reports/run_gkx.md`).
 
-- Run 2026-12-22 (report `data/reports/run_gkx.md`; tables `results/tables/gkx_*`, `gkx_comparison.md`; differences
-  `gkx_differences.md`, final). Universe rule: probe 99 s + 411 s → projected 2.4 h, so all stocks. Pooled R², ours vs
+- Run 2026-12-22, **v1, superseded** (report `data/reports/run_gkx.md`; tables `results/tables/archive/gkx_v1/`; statements
+  corrected 2026-12-26). Universe rule: probe 99 s + 411 s → projected 2.4 h, so all stocks. Pooled R², ours vs
   GKX (Table 1): ENet+H 0.43/0.09/0.53% vs 0.11/0.25/0.20% (all/top/bottom 1,000), GBRT+H 0.45/−0.04/0.91% vs
   0.34/0.52/0.32%; r2_cs (all) 0.34% and 0.32%. H–L Sharpe: EW 2.68/2.68 (GKX 1.33/1.73), VW 1.13/0.64 (GKX 0.39/0.81);
   DM GBRT vs ENet 0.22 (GKX 1.40). ENet+H keeps far more characteristics than GKX's Fig. 3 (median 116; λ at the 10⁻⁴
   edge in 9/30 builds; corrected from 10 on 2026-12-22). Turnover is about twice GKX's (our H–L gross exposure is 2). Month-label triggers: "persists"
   by the pre-committed rule, from one trigger only: GBRT+H's December 1986 build chose a single stump (best iteration 1
-  at every grid point; split on `eqnpo_me`'s missing group; 2 distinct predictions a month; between-month share 0.8%).
-  `ni_inc8q` in the top 3 by gain in 4/30 builds (threshold 5); between-month share ≤ 2.4%; mean prediction vs market
+  at every grid point; split of `eqnpo_me` just below 0, below-median ranks against the rest, the missing rows with the
+  above-median ones; 2 distinct predictions a month; between-month share 0.8%).
+  GBRT+H: `ni_inc8q` in the top 3 by gain in 4/30 builds (threshold 5), `chcsho_12m` and `ret_1_0` the top two in 21/30;
+  ENet+H: `div12m_me` in the top 3 by standardised coefficient in 21/30 (no trigger, not a gain); between-month share ≤ 2.4%; mean prediction vs market
   correlation 0.04–0.06. Nothing was worked around. Main differences: no macro interactions, JKP's 153 characteristics,
   JKP common-stock universe, training from 1960.
 
-- Robustness diagnostics 2026-12-22 (`19_gkx_robustness.py`, saved outputs only; tables `gkx_robust_*.csv`; report
+- Robustness diagnostics of v1, 2026-12-22 (`19_gkx_robustness.py`, saved outputs only; tables `gkx_robust_*.csv`; report
   section "Robustness checks"; specification unchanged): the EW H–L Sharpe of 2.68 is mostly microcaps (price ≥ $5:
   ENet+H 1.80, GBRT+H 1.20; ≥ NYSE p20: 1.06 / 0.61; the EW short leg earns nothing above NYSE p20); missing and suspect
   returns move Sharpe ratios by ≤ 0.014; `ret_1_0` is a top-two predictor (corr of predictions with the reversal rank
@@ -374,7 +376,7 @@ how training choices and retraining affect forecasts and portfolio performance.
   ≥ 4 quarterly; no look-ahead found otherwise (target alignment exact; historical SIC). ENet+H with λ down to 10⁻⁶
   (`17 --lambda-min 1e-6`, sensitivity only): λ changes in 5 builds, results unchanged (R² 0.432 vs 0.433%). Turnover
   with each side scaled to 0.5 matches GKX's levels (154/140/141/130% vs 152/144/143/134%).
-- Bid–ask bounce check 2026-12-22 (one-month skip: deciles formed at t, held over t+2; extra rows in `gkx_hl_skip.csv`,
+- Bid–ask bounce check of v1, 2026-12-22 (one-month skip: deciles formed at t, held over t+2; extra rows in `gkx_hl_skip.csv`,
   `gkx_robust_portfolios.csv`, `gkx_comparison.md`; main results unchanged): EW H–L Sharpe 2.68 → 1.58 (ENet+H) and
   2.69 → 1.55 (GBRT+H), alpha t 7.0 and 8.8; VW 1.13 → 0.59 and 0.64 → 0.50 (alpha t 1.8, 1.9); ≥ NYSE p20 EW 0.69 / 0.46,
   VW 0.51 / 0.45. A pure reversal sort drops to zero. The skip also removes genuine one-month reversal, so it bounds the
