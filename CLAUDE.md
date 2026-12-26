@@ -268,7 +268,7 @@ how training choices and retraining affect forecasts and portfolio performance.
 - The NN main-size margin is small: ensemble validation R² 1.133% for nn2, 1.111% for nn1 and 1.096% for nn3 at the
   December 1989 reference fit.
 
-## GKX replication (pre-committed 2026-12-22, supervisor-approved; branch `gkx-replication`, never merged into main)
+## GKX replication (pre-committed 2026-12-22, supervisor-approved; corrected (v2) 2026-12-26, see "Corrections" below; branch `gkx-replication`, merged into main once corrected and reviewed)
 - Aim: replicate Gu, Kelly & Xiu (2020) ENet+H and GBRT+H on our data as closely as possible (paper
   `literature/GKX2020.pdf`, Internet Appendix `literature/GKX2020_IA.pdf`, both gitignored). Scripts `16_gkx_panel.py`,
   `17_gkx_train.py`, `18_gkx_evaluate.py`; differences from GKX in `results/tables/gkx_differences.md`. Separate from
@@ -278,8 +278,8 @@ how training choices and retraining affect forecasts and portfolio performance.
   equal `panel.parquet`'s universe); SIC2 dummies from JKP's `sic` (raw download), missing SIC → all 0.
 - Characteristics (each month's cross-section only):
   - Discrete rule: at most 20 distinct values in every month → scaled by the theoretical range, the same number every
-    month: `ni_inc8q` (x − 4)/4, `f_score` (x − 4.5)/4.5. Missing → that month's lower median of the scaled values (an
-    attainable value).
+    month: `ni_inc8q` (x − 4)/4, `f_score` (x − 4.5)/4.5. Missing → exactly 0 on the scaled range, the same in every
+    month (v2; v1 used that month's lower median of the scaled values).
   - Zero-mass rule: value 0 holds ≥ 20% of non-missing values in the median month → 0 ↦ 0, positives ranked to (0, 1]
     (r/n₊), negatives ranked by magnitude to [−1, 0) (−r/n₋): `div12m_me`, `lti_gr1a`, `sti_gr1a`, `eqpo_me`.
   - All others: GKX's rank 2(r − 1)/(n − 1) − 1 (average ranks).
@@ -290,8 +290,8 @@ how training choices and retraining affect forecasts and portfolio performance.
 - Split (GKX p. 2249, IA App. D): builds in December b = 1986 … 2015, each predicting return months of b + 1 (test
   1987–2016). Training: February 1960 to December b − 12 (expanding); validation: the 12 years January b − 11 to
   December b (rolling). Re-tuned at every build on its validation window; the final model is the training-only fit
-  with the chosen settings (§1.1). Selection by validation MSE (= GKX R² without demeaning). Target: raw
-  `ret_exc_lead1m`, no demeaning. Our near-constant and edge rules are not applied (not GKX's).
+  with the chosen settings (§1.1, p. 2232). Selection by the validation Huber loss (v2; v1 used the validation MSE).
+  Target: raw `ret_exc_lead1m`, no demeaning. Our near-constant and edge rules are not applied (not GKX's).
 - Huber ξ: the 99.9% quantile of |excess return| over the build's training rows (IA Table A.5).
 - ENet+H: GKX's objective (1/n)ΣH(r; ξ) + λ(1 − ρ)‖θ‖₁ + ½λρ‖θ‖², ρ = 0.5, unpenalised intercept, returns in decimals;
   λ on 31 log-spaced points 10⁻¹ … 10⁻⁴ on GKX's scale (reported on it). Solver: majorize–minimize (Huber → weighted
@@ -300,8 +300,8 @@ how training choices and retraining affect forecasts and portfolio performance.
   (IA Alg. 1), KKT conditions and the analytic λ_max).
 - GBRT+H: LightGBM `huber` (alpha = ξ), `max_depth` L ∈ {1, 2}, `num_leaves` 2^L, learning rate ∈ {0.01, 0.1},
   `boost_from_average` false (GKX start at 0), no bagging, feature sampling or regularisation, min leaf 1, 255-bin
-  histograms, deterministic, 8 threads, seed 42; 1,000 trees grown per grid point, n_trees = the best validation
-  iteration in 1–1,000 (no patience).
+  histograms, deterministic, 8 threads, seed 42; 1,000 trees grown per grid point, n_trees = the iteration in 1–1,000
+  with the lowest validation Huber loss (no patience).
 - No macro interactions (≈ 19 GB design matrix on 15 GB RAM); listed as a difference.
 - Universe rule: a timing probe of the December 2015 build of both models projects the total run time; ≤ 24 h → fit on
   all stocks (report all, top 1,000 and bottom 1,000 from the all-stock model, as GKX), otherwise top 1,000 only.
@@ -318,6 +318,37 @@ how training choices and retraining affect forecasts and portfolio performance.
   the eight characteristics in the top 3 by gain in ≥ 5 builds; fewer than 50 distinct predictions in any test month; a
   chosen fit with fewer than 20 trees and a between-month share above 50%; one characteristic's missing-group splits in
   the top 3 by gain in ≥ 5 builds.
+- **Corrections, v2 (pre-committed 2026-12-26, in their own commit, before any run under them).** They are made after
+  seeing the first results (v1, run of 2026-12-22) and an independent review of them, because of a flaw in our rule
+  and a deviation from the paper, not because of performance. The corrected run (v2) is the main replication whatever
+  its results; v1 is archived in `results/tables/archive/gkx_v1/`.
+  1. Missing `ni_inc8q` and `f_score` → exactly 0 on the scaled [−1, 1] range, the same number in every month (as for
+     the other 151 characteristics). v1 filled the monthly lower median, which for `ni_inc8q` took all nine values from
+     −1 to +1 over the months, on about 1.2 million rows with a target up to 2016 (`f_score`: −1/9, 1/9 or 1/3): a
+     month label, the very thing the tie fix was meant to remove. For `ni_inc8q` 0 is the attainable value 4; for
+     `f_score` it lies between 4 and 5, so its missing rows are a separate group, but the same one in every month.
+  2. Validation criterion: GKX tune on "the objective function based on forecast errors from the validation sample"
+     (§1.1, p. 2232), which for the +H models is the Huber loss (eq. 6). So the validation criterion is the mean
+     H(y − f; ξ), without the penalty terms, with ξ from the build's training rows. It chooses the grid point (λ; depth
+     and learning rate) and the number of trees. v1 used the validation MSE and cited p. 2269, which is about choosing
+     between model types with a rolling meta-strategy, not about tuning a model.
+  - Everything else is unchanged: panel, split, grids, ξ, solvers, seed, universe (all stocks; the 2026-12-22 probe
+    decided this, no new probe), measures and month-label triggers.
+  - Squared-error sensitivity (`_sqval`): the same fits on the same v2 panel, with the choices the validation MSE would
+    make, stored in the same pass and evaluated in the same way. So v1 → `_sqval` is the effect of the fill, and
+    `_sqval` → v2 the effect of the criterion. A sensitivity only: it never replaces the main result.
+  - Missing-group measure: 17's `fill_gain_share` counted every split at zero, also the ones that only separate
+    negative from positive ranks. It is now called what it is, an upper bound on the gain from the missing group, and
+    covers `ni_inc8q` and `f_score`. The fourth trigger is applied to this upper bound: if it does not fire, the true
+    share cannot either; if it fires, that is reported as fired. Next to it, a direct measure (not a trigger): a
+    prediction treats the missing group as special only if its value at 0 lies outside the range of its values just
+    below and just above 0; reported as the root mean square of that excess over the test rows, relative to the
+    standard deviation of the predictions.
+  - ENet+H's watched characteristics are ranked by |coefficient × sd(x) / sd(y)| over the build's training rows (v1
+    reported an empty count). The first trigger is defined by gain, so for ENet+H the count is descriptive.
+  - Top 1,000 against bottom 1,000 (descriptive, saved predictions only, fixed here before the run): per sample the
+    R² of a constant forecast (the build's training mean), the slope of returns on predictions, the R² at the best
+    ex-post scale, and the split of the R² into its within-month and between-month parts.
 - From the pre-commitment commit on, the run is unattended (the author's instruction); a failing check stops the chain
   and is fixed only if the fix leaves this specification unchanged, otherwise it is recorded in the report
   (`data/reports/run_gkx.md`).
