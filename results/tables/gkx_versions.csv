@@ -1,0 +1,52 @@
+group,measure,sample,model,v1,sqval,v2,gkx,effect_fill,effect_criterion
+R2,"R2oos, GKX (%)",all,enet_h,0.433344,0.428948,0.430048,0.11,-0.004396,0.0011
+R2,"R2oos, GKX (%)",all,gbrt_h,0.44947,0.492232,0.480461,0.34,0.042762,-0.011771
+R2,"R2, cross-sectional (%)",all,enet_h,0.33525,0.339416,0.340757,,0.004166,0.001341
+R2,"R2, cross-sectional (%)",all,gbrt_h,0.315527,0.37976,0.375192,,0.064233,-0.004568
+R2,"R2oos, GKX (%)",top1000,enet_h,0.0855997,0.0792209,0.0897756,0.25,-0.0063788,0.0105547
+R2,"R2oos, GKX (%)",top1000,gbrt_h,-0.0443053,0.0389242,0.0744518,0.52,0.0832295,0.0355276
+R2,"R2, cross-sectional (%)",top1000,enet_h,-0.418648,-0.406683,-0.399088,,0.011965,0.007595
+R2,"R2, cross-sectional (%)",top1000,gbrt_h,-0.594103,-0.466199,-0.42401,,0.127904,0.042189
+R2,"R2oos, GKX (%)",bottom1000,enet_h,0.525102,0.515494,0.514917,0.2,-0.009608,-0.000577
+R2,"R2oos, GKX (%)",bottom1000,gbrt_h,0.910164,0.924168,0.89457,0.32,0.014004,-0.029598
+R2,"R2, cross-sectional (%)",bottom1000,enet_h,0.310145,0.312496,0.312718,,0.002351,0.000222
+R2,"R2, cross-sectional (%)",bottom1000,gbrt_h,0.622336,0.648333,0.644525,,0.025997,-0.003808
+H-L,H-L Avg (monthly %),EW,enet_h,3.83194,3.83632,3.85135,2.11,0.00438,0.01503
+H-L,H-L Avg (monthly %),EW,gbrt_h,3.94878,3.99489,3.92723,2.14,0.04611,-0.06766
+H-L,H-L Sharpe (annual),EW,enet_h,2.67956,2.69023,2.70776,1.33,0.01067,0.01753
+H-L,H-L Sharpe (annual),EW,gbrt_h,2.68192,2.77544,2.75502,1.73,0.09352,-0.02042
+H-L,FF5+Mom alpha (monthly %),EW,enet_h,3.3876,3.3929,3.41247,1.32,0.0053,0.01957
+H-L,FF5+Mom alpha (monthly %),EW,gbrt_h,3.82722,3.92881,3.8432,1.87,0.10159,-0.08561
+H-L,FF5+Mom alpha t,EW,enet_h,10.0953,10.1606,10.2964,4.77,0.0653,0.1358
+H-L,FF5+Mom alpha t,EW,gbrt_h,10.618,10.6277,10.5092,8.19,0.0097,-0.1185
+H-L,"Turnover, each side scaled to 0.5 (%)",EW,enet_h,140.764,140.752,140.915,142.78,-0.012,0.163
+H-L,"Turnover, each side scaled to 0.5 (%)",EW,gbrt_h,130.108,132.515,133.041,134.24,2.407,0.526
+H-L top 1000,"H-L Sharpe, deciles within the top 1,000",EW,enet_h,0.824055,0.807816,0.80748,,-0.016239,-0.000336
+H-L top 1000,"H-L Sharpe, deciles within the top 1,000",EW,gbrt_h,0.489737,0.586366,0.524999,,0.096629,-0.061367
+H-L variants,"H-L Sharpe, all, one-month skip",EW,enet_h,1.57899,1.59738,1.61458,,0.01839,0.0172
+H-L variants,"H-L Sharpe, all, one-month skip",EW,gbrt_h,1.55008,1.7247,1.65216,,0.17462,-0.07254
+H-L variants,"H-L Sharpe, >= NYSE p20, no skip (same months)",EW,enet_h,1.06193,1.06937,1.07602,,0.00744,0.00665
+H-L variants,"H-L Sharpe, >= NYSE p20, no skip (same months)",EW,gbrt_h,0.612762,0.718656,0.636245,,0.105894,-0.082411
+H-L variants,"H-L Sharpe, >= NYSE p20, one-month skip",EW,enet_h,0.692513,0.703577,0.702349,,0.011064,-0.001228
+H-L variants,"H-L Sharpe, >= NYSE p20, one-month skip",EW,gbrt_h,0.456212,0.496556,0.481885,,0.040344,-0.014671
+H-L,H-L Avg (monthly %),VW,enet_h,1.72832,1.70182,1.72344,0.6,-0.0265,0.02162
+H-L,H-L Avg (monthly %),VW,gbrt_h,1.03237,1.11458,1.12363,0.99,0.08221,0.00905
+H-L,H-L Sharpe (annual),VW,enet_h,1.12862,1.09351,1.11167,0.39,-0.03511,0.01816
+H-L,H-L Sharpe (annual),VW,gbrt_h,0.635221,0.716361,0.702963,0.81,0.08114,-0.013398
+H-L,FF5+Mom alpha (monthly %),VW,enet_h,1.16554,1.12306,1.16057,-0.23,-0.04248,0.03751
+H-L,FF5+Mom alpha (monthly %),VW,gbrt_h,0.577666,0.658708,0.676944,0.66,0.081042,0.018236
+H-L,FF5+Mom alpha t,VW,enet_h,4.14604,3.91808,4.07136,-0.89,-0.22796,0.15328
+H-L,FF5+Mom alpha t,VW,gbrt_h,2.68826,2.68546,2.69383,3.11,-0.0028,0.00837
+H-L,"Turnover, each side scaled to 0.5 (%)",VW,enet_h,154.11,154.344,154.485,151.59,0.234,0.141
+H-L,"Turnover, each side scaled to 0.5 (%)",VW,gbrt_h,140.215,144.665,144.729,143.53,4.45,0.064
+H-L top 1000,"H-L Sharpe, deciles within the top 1,000",VW,enet_h,0.854995,0.814546,0.806653,,-0.040449,-0.007893
+H-L top 1000,"H-L Sharpe, deciles within the top 1,000",VW,gbrt_h,0.464878,0.55035,0.490057,,0.085472,-0.060293
+H-L variants,"H-L Sharpe, all, one-month skip",VW,enet_h,0.589132,0.606545,0.623604,,0.017413,0.017059
+H-L variants,"H-L Sharpe, all, one-month skip",VW,gbrt_h,0.498096,0.467596,0.467895,,-0.0305,0.000299
+H-L variants,"H-L Sharpe, >= NYSE p20, no skip (same months)",VW,enet_h,0.897992,0.897866,0.925734,,-0.000126,0.027868
+H-L variants,"H-L Sharpe, >= NYSE p20, no skip (same months)",VW,gbrt_h,0.526819,0.609794,0.603132,,0.082975,-0.006662
+H-L variants,"H-L Sharpe, >= NYSE p20, one-month skip",VW,enet_h,0.512548,0.47119,0.461392,,-0.041358,-0.009798
+H-L variants,"H-L Sharpe, >= NYSE p20, one-month skip",VW,gbrt_h,0.452394,0.318864,0.320163,,-0.13353,0.001299
+DM,Diebold-Mariano (positive = GBRT+H better),all,gbrt vs enet,0.220149,0.872217,0.785756,1.4,0.652068,-0.086461
+DM,Diebold-Mariano (positive = GBRT+H better),top1000,gbrt vs enet,-0.792605,-0.279074,-0.108446,,0.513531,0.170628
+DM,Diebold-Mariano (positive = GBRT+H better),bottom1000,gbrt vs enet,2.6589,3.05148,3.04396,,0.39258,-0.00752

@@ -24,7 +24,7 @@ version) cited as "IA". Scripts: `src/16_gkx_panel.py`, `src/17_gkx_train.py`, `
 | Industry | 74 SIC2 dummies | SIC2 dummies from JKP's `sic` (all SIC2 codes in our data, a fixed list); missing SIC → all dummies 0. Realised: 88 SIC2 codes; `sic` missing on 2.75% of rows | Closest available |
 | Macro interactions | 8 Welch–Goyal variables (dp, ep, bm, ntis, tbl, tms, dfy, svar) × (characteristics + constant): 920 covariates (eq. 21) | **Not included** | 3.26M rows × ~1,460 columns ≈ 19 GB in float32 exceeds this machine's 15 GB RAM; it would also need an external download and ~9× the run time |
 | Target | Raw monthly excess return | Same (`ret_exc_lead1m`, no demeaning) | — |
-| ENet+H objective | (1/NT)ΣH(r; ξ) + λ(1−ρ)‖θ‖₁ + ½λρ‖θ‖², H = x² inside ξ (eqs. 6, 8); ρ = 0.5, λ ∈ (10⁻⁴, 10⁻¹), ξ = "99.9% quantile" (IA Table A.5) | Same objective and ρ; λ on 31 log-spaced points 10⁻¹ … 10⁻⁴ on GKX's scale; ξ = 99.9% quantile of \|excess return\| over the fit's training rows; unpenalised intercept; returns in decimals. Realised: ξ from 0.81 (build 1986) to 1.49 (2015), i.e. 81–149% a month, so the loss is squared for 99.9% of rows; λ at the lower grid edge 10⁻⁴ in 9 of 30 builds | The paper does not give the number of λ points, what ξ is a quantile of, or the intercept |
+| ENet+H objective | (1/NT)ΣH(r; ξ) + λ(1−ρ)‖θ‖₁ + ½λρ‖θ‖², H = x² inside ξ (eqs. 6, 8); ρ = 0.5, λ ∈ (10⁻⁴, 10⁻¹), ξ = "99.9% quantile" (IA Table A.5) | Same objective and ρ; λ on 31 log-spaced points 10⁻¹ … 10⁻⁴ on GKX's scale; ξ = 99.9% quantile of \|excess return\| over the fit's training rows; unpenalised intercept; returns in decimals. Realised: ξ from 0.81 (build 1986) to 1.49 (2015), i.e. 81–149% a month, so the loss is squared for 99.9% of rows; λ at the lower grid edge 10⁻⁴ in 6 of 30 builds (v1: 9) | The paper does not give the number of λ points, what ξ is a quantile of, or the intercept |
 | ENet+H solver | Accelerated proximal gradient (IA Alg. 1) | Majorize–minimize: Huber majorised by weighted squares, each step solved by our own coordinate descent on the weighted Gram matrix; checked against a direct APG on GKX's objective (10⁻⁶) and, for squared loss, against scikit-learn's `ElasticNet` (α = λ/2, l1_ratio = 1 − ρ = 0.5) | Same objective, faster on 2.5M rows |
 | GBRT+H | Own boosting (IA Alg. 4: start at 0, CART trees on the negative gradient, shrinkage ν); depth 1–2, trees 1–1000, ν ∈ {0.01, 0.1}, Huber ξ = 99.9% quantile (Table A.5) | LightGBM, objective `huber` (alpha = ξ), `max_depth` L, `num_leaves` 2^L, `boost_from_average` false, no bagging / feature sampling / regularisation, min leaf size 1, deterministic, 8 threads; histogram splits (255 bins) instead of exact splits; each tree fits the clipped residual, as in Bühlmann & Hothorn (2007), whom GKX follow (the literal negative gradient of their H, which has no factor ½, would be twice that, i.e. a doubled ν); the number of trees is the best validation iteration in 1–1000 (all 1000 grown, no patience) | Implementation; histogram binning is an approximation |
 | Histogram bins (GBRT+H) | Not stated; IA Alg. 2 searches the split points of the data | LightGBM sets the bin bounds of each feature from a random sample of 200,000 training rows (its default `bin_construct_sample_cnt`, seed 42), not from all 0.43–2.5 million rows; values at 0 always get their own bin | LightGBM's default, kept; the bounds are approximate quantiles, and bins of rare values can be merged |
@@ -37,15 +37,16 @@ version) cited as "IA". Scripts: `src/16_gkx_panel.py`, `src/17_gkx_train.py`, `
 | Models | 13 models (OLS, OLS-3, PLS, PCR, ENet, GLM, RF, GBRT, NN1–NN5) | ENet+H and GBRT+H only | Task scope |
 
 ## Realised in the run (not design choices)
-- Universe rule: the December 2015 probe took 99 s (ENet+H) and 411 s (GBRT+H); projected total 2.4 h (upper bound
-  4.25 h) ≤ 24 h, so both models were fitted on all stocks. Actual: ENet+H 33 min, GBRT+H 2 h 05 min, evaluation 23 s.
-  Peak memory 5.6 GB (after a first probe ran out of memory and the loading code was changed, bit-identical results).
+- Universe rule: decided by v1's probe of the December 2015 build (99 s + 411 s, projected total 2.4 h ≤ 24 h): both
+  models are fitted on all stocks. v2 fitted several builds at a time (`17 --jobs`, speed only): ENet+H 22 min, GBRT+H
+  1 h 43 min.
 - Suspect-return rule (03's) on all stocks: 453 targets set to missing (248 in return months up to 1986, 160 in
   1987–2016, 45 later); in the top 1,000 it censors 3.
 - GBRT+H build December 1986 (test year 1987): every grid point's best validation iteration was the first tree (no
   "0 trees" option in GKX's grid, 1–1,000), so the chosen fit is one depth-1 stump. It splits `eqnpo_me` just below 0:
   below-median ranks on one side, above-median ranks and the missing rows (fill 0) together on the other. 2 distinct
   predictions a month, which trips the pre-committed "fewer than 50 distinct predictions" trigger; reported, not worked
-  around.
+  around. The same in v1 and v2. GBRT+H's 1987 deciles are therefore decided by the tie-break: over 200 random tie-breaks
+  of that year its 1987–2016 VW H–L Sharpe ratio is 0.69–0.71 (5–95%; 0.70 in the table).
 - Turnover: our H–L weights are +1 long and −1 short (gross exposure 2). GKX's levels (134–152%) are close to half of
-  ours (259–307%), which suggests they normalise gross exposure to 1; not changed, as GKX do not state it.
+  ours (264–308%), which suggests they normalise gross exposure to 1; not changed, as GKX do not state it.

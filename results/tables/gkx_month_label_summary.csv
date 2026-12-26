@@ -1,0 +1,18 @@
+model,criterion,value,triggered
+enet_h,"watch characteristic in top 3 by |standardised coefficient| (builds per feature; descriptive, the trigger is defined by gain)",div12m_me 20,
+enet_h,fewer than 50 distinct predictions in a test month (min over builds),4103,False
+enet_h,corr over test months: avg missing share vs mean prediction,-0.5688,
+enet_h,corr over test months: avg missing share vs mean return,-0.0358,
+enet_h,corr over test months: mean prediction vs mean return (market timing),0.0346,
+enet_h,median between-month share of prediction variance,0.0,
+enet_h,"nonzero characteristics per build (min / median / max); Fig. 3, p. 2251: ENet+H typically < 5 features in the first 10 test years, 20-40 after 2000 (p. 2250); GBRT+H about 30, rising to 50",4 / 112.5 / 135,
+gbrt_h,watch characteristic in top 3 by gain in >= 5 builds (builds per feature),rd_me 1,False
+gbrt_h,fewer than 50 distinct predictions in a test month (min over builds),2,True
+gbrt_h,chosen fit with < 20 trees and between-month share > 50% (builds),0,False
+gbrt_h,"splits at 0 of one characteristic (upper bound on its missing-group splits) in top 3 by gain in >= 5 builds (max builds, feature)",1 (eqnpo_me),False
+gbrt_h,"largest missing-group excess of one characteristic, in sd of the test predictions (median over builds / max: feature, build)","0.072 / 0.181: div12m_me, 1996",
+gbrt_h,corr over test months: avg missing share vs mean prediction,-0.5764,
+gbrt_h,corr over test months: avg missing share vs mean return,-0.0358,
+gbrt_h,corr over test months: mean prediction vs mean return (market timing),0.0412,
+gbrt_h,median between-month share of prediction variance,0.0014,
+gbrt_h,"characteristics used per build (min / median / max); Fig. 3, p. 2251: ENet+H typically < 5 features in the first 10 test years, 20-40 after 2000 (p. 2250); GBRT+H about 30, rising to 50",1 / 78.5 / 140,

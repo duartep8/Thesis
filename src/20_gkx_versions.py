@@ -8,7 +8,11 @@ Usage:
   v2     the corrected main run (CLAUDE.md, 2026-12-26): missing -> 0, validation Huber loss
   GKX    Gu, Kelly & Xiu (2020), from 18's table
 v1 -> sqval is the effect of the fill, sqval -> v2 that of the criterion.
-Writes gkx_versions.{csv,md} (results) and gkx_versions_builds.csv (the chosen settings per build).
+Writes gkx_versions.{csv,md} (results), gkx_versions_builds.csv (the chosen settings per build) and
+gkx_dispersion.csv, a post hoc calculation for the top-1,000 / bottom-1,000 gap (added after the v2 results were seen): what
+v2's pooled R^2 would be if the within-month differences between predictions were shrunk by the factor s that makes our VW
+H-L predicted spread equal to GKX's (the month means of the predictions stay). From 18's size decomposition:
+within(s) = (2 s b - s^2) V, with b the within-month slope and V = sum p^2 / sum y^2. Not a forecast: s uses GKX's results.
 """
 
 import argparse
@@ -59,7 +63,7 @@ def main():
                                  ("FF5+Mom alpha (monthly %)", "alpha_m", 100), ("FF5+Mom alpha t", "alpha_t", 1),
                                  ("Turnover, each side scaled to 0.5 (%)", "turnover_half", 100)):
             add("H-L", name, w, lambda v, m: scale * pick(t[v, "hl"], model=m, sample="all", weighting=w)[col], (name, w))
-        add("H-L top 1000", "H-L Sharpe (annual)", w,
+        add("H-L top 1000", "H-L Sharpe, deciles within the top 1,000", w,
             lambda v, m: pick(t[v, "hl"], model=m, sample="top1000", weighting=w)["sharpe"])
         for s in ("all", ">= NYSE p20"):
             for h in (["one-month skip"] if s == "all" else ["no skip (same months)", "one-month skip"]):
@@ -86,6 +90,21 @@ def main():
     builds = pd.DataFrame(builds)
     builds.to_csv(tables / "gkx_versions_builds.csv", index=False, float_format="%.6g")
 
+    size = pd.read_csv(tables / "gkx_size_r2.csv")
+    disp = []
+    for r in size.itertuples():
+        ours = 100 * pick(t["v2", "hl"], model=r.model, sample="all", weighting="VW")["pred"]
+        theirs = gkx["H-L Pred (monthly %)", "VW"][r.model]
+        s, V = theirs / ours, r.sd_pred_within ** 2 / (r.sd_y ** 2 + r.mean_y ** 2)
+        assert abs((2 * r.slope_within - 1) * V - r.within) < 2e-5, (r.model, r.sample)
+        shrunk = (2 * s * r.slope_within - s ** 2) * V
+        disp.append({"model": r.model, "sample": r.sample, "pred_spread_ours": ours, "pred_spread_gkx": theirs, "s": s,
+                     "r2": 100 * r.r2_gkx, "within": 100 * r.within, "between": 100 * r.between, "within_shrunk": 100 * shrunk,
+                     "r2_shrunk": 100 * (shrunk + r.between), "r2_constant": 100 * r.r2_constant,
+                     "r2_gkx_paper": gkx["R2oos", r.sample][r.model]})
+    disp = pd.DataFrame(disp)
+    disp.to_csv(tables / "gkx_dispersion.csv", index=False, float_format="%.6g")
+
     show = lambda x: "" if pd.isna(x) else f"{x:.2f}"
     md = ["# GKX replication: v1, the squared-error sensitivity, v2 and GKX side by side", "",
           "v1 = first run (month label in the fill of missing `ni_inc8q` / `f_score`; validation squared error). sqval = the "
@@ -101,6 +120,7 @@ def main():
         md.append(f"- {m}: v1 and sqval {int(g['same_v1_sqval'].sum())}; sqval and v2 {int(g['same_sqval_v2'].sum())}")
     (tables / "gkx_versions.md").write_text("\n".join(md) + "\n")
     print("\n".join(md))
+    print("\nPost hoc: v2 with GKX's predicted spread (R2 in %)\n" + disp.round(3).to_string(index=False))
 
 
 if __name__ == "__main__":
