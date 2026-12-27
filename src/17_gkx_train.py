@@ -4,6 +4,7 @@ Usage:
     python src/17_gkx_train.py --model enet_h|gbrt_h [--panel data/gkx_panel.parquet] [--out results]
                                [--test-start 1987] [--test-end 2016] [--universe all|top1000] [--refit]
                                [--jobs N] [--threads T]
+    python src/17_gkx_train.py --model gbrt_h --demean-target             (month-label sensitivity, gbrt_h_dm)
     python src/17_gkx_train.py --model enet_h|gbrt_h --probe 2015     (timing of one build; writes nothing)
     python src/17_gkx_train.py --self-test [--panel data/test_run/current/gkx_test_panel.parquet]
 
@@ -14,6 +15,8 @@ Design (pre-committed in CLAUDE.md, "GKX replication", 2026-12-22, corrected 202
     by December b.
   - Target: the raw excess return ret_exc_lead1m (no demeaning). Rows without a target are dropped from training and
     validation; every row of the test year is predicted.
+    Sensitivity --demean-target (gbrt_h_dm; pre-committed 2026-12-27): the target minus its month's mean over all rows with a
+    target, everywhere (training, validation, xi). The predictions are the raw output and carry no month level.
   - Features: the 153 transformed characteristics and the sic2_XX dummies of the panel.
   - Tuned at every build on that build's validation window; the chosen model is the training-only fit [p. 2232].
     Criterion (v2): the objective function on the validation forecast errors [sec. 1.1, p. 2232], for the +H models the
@@ -425,7 +428,7 @@ def code_sha256():
 def expected_manifest(model, args, feats):
     import sklearn
     pk = {"numpy": np.__version__, "pandas": pd.__version__, "scikit-learn": sklearn.__version__}
-    if model.name == "gbrt_h":
+    if isinstance(model, GBRTH):
         pk["lightgbm"] = __import__("lightgbm").__version__
     return {"model": model.name, "test_start": args.test_start, "test_end": args.test_end, "universe": args.universe,
             "panel_sha256": T05.file_sha256(args.panel), "features": feats,
@@ -490,6 +493,8 @@ def main():
     parser.add_argument("--lambda-min", type=float, default=None,
                         help="enet_h sensitivity only (not the pre-committed design): lambda grid from 1e-1 down to this "
                              "value, 10 points per decade; outputs named enet_h_lam<value>")
+    parser.add_argument("--demean-target", action="store_true",
+                        help="gbrt_h sensitivity only: target demeaned within each month; outputs named gbrt_h_dm")
     args = parser.parse_args()
     if args.self_test:
         return self_test(args)
@@ -503,6 +508,13 @@ def main():
         model.name = f"enet_h_lam{args.lambda_min:.0e}"
     model.threads = args.threads
     X, meta, feats = load_panel(args.panel, args.test_end, args.universe)
+    if args.demean_target:
+        check(args.model == "gbrt_h" and args.universe == "all", "--demean-target is for gbrt_h on all stocks only")
+        model.name = "gbrt_h_dm"
+        g = meta["ret_exc_lead1m"].groupby(meta["ret_month"])
+        raw_sd, meta["ret_exc_lead1m"] = meta["ret_exc_lead1m"].std(), meta["ret_exc_lead1m"] - g.transform("mean")
+        check(meta.groupby("ret_month")["ret_exc_lead1m"].mean().abs().max() < 1e-12, "month means of the target not zero")
+        print(f"Target demeaned within {g.ngroups} months: sd {raw_sd:.4f} -> {meta['ret_exc_lead1m'].std():.4f}", flush=True)
     first_month = int(T05.month_index(meta.loc[meta["ret_exc_lead1m"].notna(), "ret_month"]).min())
     print(f"Panel {args.panel}: {len(meta):,} rows ({args.universe}), {X.shape[1]} features ({N_CHARS} characteristics "
           f"+ {X.shape[1] - N_CHARS} SIC2 dummies), return months {meta['ret_month'].min():%Y-%m} to "
@@ -520,6 +532,8 @@ def main():
     for d in (pred_dir, model_dir, tables):
         d.mkdir(parents=True, exist_ok=True)
     expected = json.loads(json.dumps(expected_manifest(model, args, feats)))
+    if args.demean_target:
+        expected["target"] = "ret_exc_lead1m minus its month's mean over all rows with a target"
     final = pred_dir / f"{model.name}.parquet"
     mpath = final.with_name(final.stem + ".manifest.json")
     if final.exists() and mpath.exists() and not args.refit:
@@ -536,7 +550,7 @@ def main():
     ckpt.mkdir(parents=True, exist_ok=True)
     (ckpt / "manifest.json").write_text(json.dumps(expected, indent=1))
     builds = list(range(args.test_start - 1, args.test_end))
-    suffixes = list(CRITERIA) if args.lambda_min is None else [""]  # no sensitivity of the sensitivity
+    suffixes = list(CRITERIA) if args.lambda_min is None and not args.demean_target else [""]  # no sensitivity of the sensitivity
 
     def fit_one(b):
         result, rows = run_build(model, X, meta, feats, b, first_month)
