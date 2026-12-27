@@ -349,6 +349,29 @@ how training choices and retraining affect forecasts and portfolio performance.
   - Top 1,000 against bottom 1,000 (descriptive, saved predictions only, fixed here before the run): per sample the
     R² of a constant forecast (the build's training mean), the slope of returns on predictions, the R² at the best
     ex-post scale, and the split of the R² into its within-month and between-month parts.
+- **Month-label sensitivity, GBRT+H on a demeaned target (`gbrt_h_dm`; pre-committed 2026-12-27, in its own commit, before any
+  run of it; the author's instruction after a second review, which found no bug that changes a fitted number).** v2 stays
+  the main replication whatever comes out.
+  - Why: ranked characteristics below the 20% zero-mass threshold still have tied values whose rank varies by month
+    (`chcsho_12m`, `eqnetis_at`, `inv_gr1a`, `eqnpo_me`, `eqnpo_12m`, `age`), so v2 may still contain month labels.
+  - Design: GBRT+H refit once with the target `ret_exc_lead1m` minus that month's mean over all stocks with a target. Same v2
+    panel, builds, split, grid, solver, seed and Huber criterion; ξ = the 99.9% quantile of |demeaned target| over the
+    training rows; validation on the demeaned target. No squared-error variant. Predictions are the raw model output.
+  - A month label then has no month-mean return to fit, so it is worthless as such. What stays possible: in a depth-2 tree, a
+    label can still select months in which another characteristic paid off.
+  - Compared with v2 only on measures that do not depend on the month's level: r2_cs, the mean monthly rank IC (Spearman,
+    prediction against return, average ranks), and the EW and VW H–L Sharpe ratios (18's portfolios, 1987–2016), each for all
+    stocks and for stocks ≥ NYSE p20. Pooled GKX R² and Diebold–Mariano are not compared.
+  - Decision rule, fixed now (thresholds chosen by Claude: slightly above the largest change in GBRT+H's EW/VW Sharpe
+    ratios, all stocks and ≥ NYSE p20, between the squared-error and Huber choices, 0.08): "similar" if all eight differences
+    are within ±0.10 (Sharpe ratios), ±0.05 percentage points (r2_cs) and ±0.005 (rank IC). Similar → month labels do not
+    drive v2's portfolios. Otherwise "different", which is ambiguous, because the target changed as well as the value of a
+    label. Exactly one of the two is reported.
+  - Reported next to it, not part of the rule: 06's Ledoit–Wolf test of each Sharpe difference, the same comparison for
+    1988–2016 (v2's 1987 deciles come from a stump with 2 distinct predictions), the monthly rank correlation of the two sets
+    of predictions, the chosen settings and the gain shares of the six characteristics in both fits.
+  - Disclosure of the remaining ties, all 147 ranked characteristics (`gkx_ties.csv`): the share of rows in the month's largest
+    tied group, and how much that group's scaled value varies over the months.
 - From the pre-commitment commit on, the run is unattended (the author's instruction); a failing check stops the chain
   and is fixed only if the fix leaves this specification unchanged, otherwise it is recorded in the report
   (`data/reports/run_gkx.md`).
