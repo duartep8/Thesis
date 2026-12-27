@@ -31,20 +31,26 @@ Test period 1987-2016; fitted on all stocks. Percent unless marked. Sources: GKX
 | FF5+Mom alpha t | EW | 4.77 | 10.16 | 8.19 | 10.63 | Table 8, p. 2267 |
 | FF5+Mom R2 (%) | EW | 20.89 | 32.09 | 11.19 | 23.11 | Table 8, p. 2267 |
 | Information ratio | EW | 0.93 | 2.86 | 1.60 | 3.09 | Table 8, p. 2267 |
+| H-L Pred (monthly %) | EW, >= NYSE p20 stocks | 1.70 | 3.97 | 1.57 | 3.77 | IA Table A.10, p. 26 (*) |
+| H-L Avg (monthly %) | EW, >= NYSE p20 stocks | 1.27 | 1.62 | 1.58 | 1.07 | IA Table A.10, p. 26 (*) |
+| H-L SD (monthly %) | EW, >= NYSE p20 stocks | 4.90 | 5.30 | 3.86 | 5.17 | IA Table A.10, p. 26 (*) |
+| H-L Sharpe (annual) | EW, >= NYSE p20 stocks | 0.90 | 1.06 | 1.42 | 0.71 | IA Table A.10, p. 26 (*) |
 | DM GBRT+H vs ENet+H (positive = GBRT better) | all |  |  | 1.40 | 0.87 | Table 3, p. 2253 (ENet+H row, GBRT+H column) |
-| H-L Avg (monthly %), one-month skip | EW, all stocks |  | 1.85 |  | 1.89 | ours: sorted at t, held over t+2 (bid-ask bounce check); no GKX counterpart |
-| H-L Sharpe (annual), one-month skip | EW, all stocks |  | 1.60 |  | 1.72 | ours: sorted at t, held over t+2 (bid-ask bounce check); no GKX counterpart |
-| H-L Avg (monthly %), one-month skip | VW, all stocks |  | 0.94 |  | 0.71 | ours: sorted at t, held over t+2 (bid-ask bounce check); no GKX counterpart |
-| H-L Sharpe (annual), one-month skip | VW, all stocks |  | 0.61 |  | 0.47 | ours: sorted at t, held over t+2 (bid-ask bounce check); no GKX counterpart |
-| H-L Avg (monthly %), no skip (same months) | EW, >= NYSE p20 stocks |  | 1.64 |  | 1.07 | ours: no skip, Feb 1987-Dec 2016; no GKX counterpart |
-| H-L Avg (monthly %), one-month skip | EW, >= NYSE p20 stocks |  | 0.99 |  | 0.70 | ours: sorted at t, held over t+2 (bid-ask bounce check); no GKX counterpart |
-| H-L Sharpe (annual), no skip (same months) | EW, >= NYSE p20 stocks |  | 1.07 |  | 0.72 | ours: no skip, Feb 1987-Dec 2016; no GKX counterpart |
-| H-L Sharpe (annual), one-month skip | EW, >= NYSE p20 stocks |  | 0.70 |  | 0.50 | ours: sorted at t, held over t+2 (bid-ask bounce check); no GKX counterpart |
-| H-L Avg (monthly %), no skip (same months) | VW, >= NYSE p20 stocks |  | 1.37 |  | 0.81 | ours: no skip, Feb 1987-Dec 2016; no GKX counterpart |
-| H-L Avg (monthly %), one-month skip | VW, >= NYSE p20 stocks |  | 0.72 |  | 0.42 | ours: sorted at t, held over t+2 (bid-ask bounce check); no GKX counterpart |
-| H-L Sharpe (annual), no skip (same months) | VW, >= NYSE p20 stocks |  | 0.90 |  | 0.61 | ours: no skip, Feb 1987-Dec 2016; no GKX counterpart |
-| H-L Sharpe (annual), one-month skip | VW, >= NYSE p20 stocks |  | 0.47 |  | 0.32 | ours: sorted at t, held over t+2 (bid-ask bounce check); no GKX counterpart |
+| H-L Avg (monthly %), one-month skip | EW, all stocks |  | 1.85 |  | 1.89 | ours: sorted at t, held over t+2 (bid-ask bounce check); GKX report no skip |
+| H-L Sharpe (annual), one-month skip | EW, all stocks |  | 1.60 |  | 1.72 | ours: sorted at t, held over t+2 (bid-ask bounce check); GKX report no skip |
+| H-L Avg (monthly %), one-month skip | VW, all stocks |  | 0.94 |  | 0.71 | ours: sorted at t, held over t+2 (bid-ask bounce check); GKX report no skip |
+| H-L Sharpe (annual), one-month skip | VW, all stocks |  | 0.61 |  | 0.47 | ours: sorted at t, held over t+2 (bid-ask bounce check); GKX report no skip |
+| H-L Avg (monthly %), no skip (same months) | EW, >= NYSE p20 stocks |  | 1.64 |  | 1.07 | ours: no skip, the skip rows' months (Feb 1987-Dec 2016); GKX's IA Table A.10 is in the full-period rows above |
+| H-L Avg (monthly %), one-month skip | EW, >= NYSE p20 stocks |  | 0.99 |  | 0.70 | ours: sorted at t, held over t+2 (bid-ask bounce check); GKX report no skip |
+| H-L Sharpe (annual), no skip (same months) | EW, >= NYSE p20 stocks |  | 1.07 |  | 0.72 | ours: no skip, the skip rows' months (Feb 1987-Dec 2016); GKX's IA Table A.10 is in the full-period rows above |
+| H-L Sharpe (annual), one-month skip | EW, >= NYSE p20 stocks |  | 0.70 |  | 0.50 | ours: sorted at t, held over t+2 (bid-ask bounce check); GKX report no skip |
+| H-L Avg (monthly %), no skip (same months) | VW, >= NYSE p20 stocks |  | 1.37 |  | 0.81 | ours: no skip, the skip rows' months (Feb 1987-Dec 2016); GKX's IA Table A.10 is in the full-period rows above |
+| H-L Avg (monthly %), one-month skip | VW, >= NYSE p20 stocks |  | 0.72 |  | 0.42 | ours: sorted at t, held over t+2 (bid-ask bounce check); GKX report no skip |
+| H-L Sharpe (annual), no skip (same months) | VW, >= NYSE p20 stocks |  | 0.90 |  | 0.61 | ours: no skip, the skip rows' months (Feb 1987-Dec 2016); GKX's IA Table A.10 is in the full-period rows above |
+| H-L Sharpe (annual), one-month skip | VW, >= NYSE p20 stocks |  | 0.47 |  | 0.32 | ours: sorted at t, held over t+2 (bid-ask bounce check); GKX report no skip |
 | r2_cs (ours, %) | all |  | 0.34 |  |  | not reported by GKX |
 | r2_cs (ours, %) | all |  |  |  | 0.38 | not reported by GKX |
+
+(*) IA Table A.10 excludes stocks below the 20th percentile of NYSE size. Its title says "Equally Weighted, Excluding Microcaps" but its note says "All portfolios are value weighted". The main text (p. 2265) says it "reports equal-weight portfolio results", so it is read as equal-weighted.
 
 Fig. 3, p. 2251: ENet+H typically < 5 features in the first 10 test years, 20-40 after 2000 (p. 2250); GBRT+H about 30, rising to 50

@@ -14,7 +14,8 @@ Test period: return months 1987-2016 (from 17's manifests). Pre-committed in CLA
     known at t) are sorted by prediction, ties broken by 04's seeded key; decile d = the stocks at positions
     [n (d-1)/10, n d/10). Value weights: me at t, uncapped; equal weights. A held missing return counts as 0 (04).
     Per decile and H-L (= decile 10 - decile 1): Pred (weighted mean prediction), Avg, SD (monthly, %), Sharpe (x sqrt 12).
-    Also within the top 1,000 (ours; no GKX counterpart).
+    Also within the top 1,000 (ours; no GKX counterpart) and without microcaps (>= NYSE 20th percentile by JKP's size_grp;
+    GKX's IA Table A.10).
   - H-L also (GKX Table 8): max drawdown on cumulative log returns (max over t1 <= t2 of Y_t1 - Y_t2), the worst monthly
     return, turnover (GKX p. 2268: mean over months of sum_i |w_i,t+1 - w_i,t (1 + r_i,t+1) / (1 + sum_j w_j,t r_j,t+1)|
     with w the H-L weights, +1 long and -1 short; also with each side scaled to 0.5, which GKX's levels suggest), FF5 + momentum alpha (monthly %, NW 6 lags), its R^2 and the
@@ -50,6 +51,8 @@ import statsmodels.api as sm
 ROOT = Path(__file__).resolve().parent.parent
 SEED = 42
 WATCH = ["ni_inc8q", "f_score", "div12m_me", "lti_gr1a", "sti_gr1a", "eqpo_me", "rd_sale", "rd_me", "inv_gr1a", "rd5_at"]
+ONE_SIDED = ["div12m_me"]  # never negative; 89% of its test rows at 0 are real zero dividends, not missing values: its
+# missing_excess is the jump between non-payers and the lowest payers, not a measure of the missing group
 TRIGGER_N_BUILDS, MIN_DISTINCT, FEW_TREES, BETWEEN_SHARE = 5, 50, 20, 0.5
 
 # GKX (2020) numbers, percent (RFS 33(5); IA = Internet Appendix); every number checked against the PDFs on 2026-12-26
@@ -82,7 +85,14 @@ GKX = [
     ("FF5+Mom alpha t", "EW", 4.77, 8.19, "Table 8, p. 2267"),
     ("FF5+Mom R2 (%)", "EW", 20.89, 11.19, "Table 8, p. 2267"),
     ("Information ratio", "EW", 0.93, 1.60, "Table 8, p. 2267"),
+    ("H-L Pred (monthly %)", "EW, >= NYSE p20 stocks", 1.70, 1.57, "IA Table A.10, p. 26 (*)"),
+    ("H-L Avg (monthly %)", "EW, >= NYSE p20 stocks", 1.27, 1.58, "IA Table A.10, p. 26 (*)"),
+    ("H-L SD (monthly %)", "EW, >= NYSE p20 stocks", 4.90, 3.86, "IA Table A.10, p. 26 (*)"),
+    ("H-L Sharpe (annual)", "EW, >= NYSE p20 stocks", 0.90, 1.42, "IA Table A.10, p. 26 (*)"),
 ]
+GKX_A10 = ("(*) IA Table A.10 excludes stocks below the 20th percentile of NYSE size. Its title says \"Equally Weighted, Excluding "
+           "Microcaps\" but its note says \"All portfolios are value weighted\". The main text (p. 2265) says it \"reports "
+           "equal-weight portfolio results\", so it is read as equal-weighted.")
 GKX_DM = (1.40, "Table 3, p. 2253 (ENet+H row, GBRT+H column)")
 GKX_FIG3 = "Fig. 3, p. 2251: ENet+H typically < 5 features in the first 10 test years, 20-40 after 2000 (p. 2250); GBRT+H about 30, rising to 50"
 
@@ -255,8 +265,11 @@ def main():
             r2 += r2_rows(sub, m, s)
             r2y += r2_rows(sub, m, s, by_year=True)
         elig = d[~d["delisted"].astype(bool)]
-        for s in (["all", "top1000"] if universe == "all" else ["top1000"]):
-            dd = deciles(elig if s == "all" else elig[elig["top1000"]])
+        above = elig[elig["size_grp"].isin(["small", "large", "mega"])]
+        sets = {"all": elig, "top1000": elig[elig["top1000"]], ">= NYSE p20": above} if universe == "all" else \
+            {"top1000": elig[elig["top1000"]]}
+        for s, e in sets.items():
+            dd = deciles(e)
             for wgt in ("EW", "VW"):
                 ret, pred, hl = portfolios(dd, wgt)
                 for col in ret.columns:
@@ -268,9 +281,9 @@ def main():
                             "avg": float(ret["HL"].mean()), "sd": float(ret["HL"].std(ddof=1)),
                             "sharpe": E06.sharpe(ret["HL"]), **hl_stats(ret["HL"], ff), "turnover": turnover_gkx(hl),
                             "turnover_half": turnover_gkx(hl, 0.5)})
-                hlm.append(ret["HL"].rename(f"{m}_{s}_{wgt}"))
+                hlm.append(ret["HL"].rename(f"{m}_{s.replace('>= NYSE p20', 'nyse_p20')}_{wgt}"))
         # one-month skip (extra rows; the main portfolios above are unchanged): all stocks and >= NYSE p20
-        for s, e in (("all", elig), (">= NYSE p20", elig[elig["size_grp"].isin(["small", "large", "mega"])])):
+        for s, e in (("all", elig), (">= NYSE p20", above)):
             if universe != "all":
                 break
             dd = deciles(e)
@@ -322,8 +335,9 @@ def main():
                 v = r2.loc[(r2["model"] == m) & (r2["sample"] == sample), "r2_gkx"]
                 v = 100 * v.iloc[0] if len(v) else np.nan
             else:
-                h = hls[(hls["model"] == m) & (hls["sample"] == ("all" if universe == "all" else "top1000"))
-                        & (hls["weighting"] == sample)]
+                wgt, _, sub = sample.removesuffix(" stocks").partition(", ")  # "EW" or "EW, >= NYSE p20 stocks"
+                h = hls[(hls["model"] == m) & (hls["sample"] == (sub or ("all" if universe == "all" else "top1000")))
+                        & (hls["weighting"] == wgt)]
                 if not len(h):
                     v = np.nan
                 else:
@@ -347,8 +361,9 @@ def main():
                 for meas, col, scale in (("H-L Avg (monthly %)", "avg", 100), ("H-L Sharpe (annual)", "sharpe", 1)):
                     for k in (["one-month skip"] if s == "all" else ["no skip (same months)", "one-month skip"]):
                         row = {"measure": f"{meas}, {k}", "sample": f"{wgt}, {s} stocks",
-                               "source": "ours: sorted at t, held over t+2 (bid-ask bounce check); no GKX counterpart"
-                               if k == "one-month skip" else "ours: no skip, Feb 1987-Dec 2016; no GKX counterpart"}
+                               "source": "ours: sorted at t, held over t+2 (bid-ask bounce check); GKX report no skip"
+                               if k == "one-month skip" else "ours: no skip, the skip rows' months (Feb 1987-Dec 2016); GKX's "
+                               "IA Table A.10 is in the full-period rows above"}
                         for m in args.models:
                             x = skip[(skip["model"] == m) & (skip["sample"] == s) & (skip["weighting"] == wgt)
                                      & (skip["holding"] == k)]
@@ -372,7 +387,7 @@ def main():
     for _, r in comp.iterrows():
         md.append("| " + " | ".join("" if pd.isna(v) else (f"{v:.2f}" if isinstance(v, float) else str(v))
                                     for v in r.values) + " |")
-    md += ["", GKX_FIG3]
+    md += ["", GKX_A10, "", GKX_FIG3]
     (tables / f"{pre}_comparison.md").write_text("\n".join(md) + "\n")
 
     # ------------------------------------------------------------------ month-label diagnostics
@@ -433,6 +448,8 @@ def main():
                     row["total_zero_gain_share_ub"] = float(zg["zero_gain_share_ub"].sum())
                 k = ib["missing_excess"].idxmax()
                 row["max_excess_char"], row["max_missing_excess"] = ib.loc[k, "feature"], ib.loc[k, "missing_excess"]
+                k = ib.loc[~ib["feature"].isin(ONE_SIDED), "missing_excess"].idxmax()
+                row["max_excess_char_two_sided"], row["max_missing_excess_two_sided"] = ib.loc[k, "feature"], ib.loc[k, "missing_excess"]
             builds_rows.append(row)
             for c in WATCH:
                 w = ib[ib["feature"] == c].iloc[0]
@@ -458,10 +475,13 @@ def main():
             crit.append(("splits at 0 of one characteristic (upper bound on its missing-group splits) in top 3 by gain in >= 5 "
                          "builds (max builds, feature)", f"{int(fc.max()) if len(fc) else 0} ({fc.idxmax() if len(fc) else '-'})",
                          bool(len(fc) and fc.max() >= TRIGGER_N_BUILDS)))
-            k = bdf["max_missing_excess"].idxmax()
-            crit.append(("largest missing-group excess of one characteristic, in sd of the test predictions (median over builds / "
-                         "max: feature, build)", f"{bdf['max_missing_excess'].median():.3f} / {bdf.loc[k, 'max_missing_excess']:.3f}: "
-                         f"{bdf.loc[k, 'max_excess_char']}, {bdf.loc[k, 'build_year']}", None))
+            for tail, label in (("_two_sided", "without div12m_me"), ("", "with div12m_me, whose group at 0 is mostly real zero "
+                                                                      "dividends")):
+                k = bdf[f"max_missing_excess{tail}"].idxmax()
+                crit.append((f"largest missing-group excess of one characteristic, in sd of the test predictions, {label} (median "
+                             "over builds / max: feature, build)", f"{bdf[f'max_missing_excess{tail}'].median():.3f} / "
+                             f"{bdf.loc[k, f'max_missing_excess{tail}']:.3f}: {bdf.loc[k, f'max_excess_char{tail}']}, "
+                             f"{bdf.loc[k, 'build_year']}", None))
         for name, value, trig in crit:
             summary.append({"model": m, "criterion": name, "value": value, "triggered": trig})
         ms = monthly.dropna()

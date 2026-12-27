@@ -10,7 +10,8 @@ gbrt_h,watch characteristic in top 3 by gain in >= 5 builds (builds per feature)
 gbrt_h,fewer than 50 distinct predictions in a test month (min over builds),2,True
 gbrt_h,chosen fit with < 20 trees and between-month share > 50% (builds),0,False
 gbrt_h,"splits at 0 of one characteristic (upper bound on its missing-group splits) in top 3 by gain in >= 5 builds (max builds, feature)",1 (eqnpo_me),False
-gbrt_h,"largest missing-group excess of one characteristic, in sd of the test predictions (median over builds / max: feature, build)","0.075 / 0.179: div12m_me, 1996",
+gbrt_h,"largest missing-group excess of one characteristic, in sd of the test predictions, without div12m_me (median over builds / max: feature, build)","0.013 / 0.104: seas_1_1an, 1992",
+gbrt_h,"largest missing-group excess of one characteristic, in sd of the test predictions, with div12m_me, whose group at 0 is mostly real zero dividends (median over builds / max: feature, build)","0.075 / 0.179: div12m_me, 1996",
 gbrt_h,corr over test months: avg missing share vs mean prediction,-0.5661,
 gbrt_h,corr over test months: avg missing share vs mean return,-0.0358,
 gbrt_h,corr over test months: mean prediction vs mean return (market timing),0.0478,

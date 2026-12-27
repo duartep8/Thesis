@@ -55,6 +55,11 @@ def main():
         assert len(d) == 1, (where_, len(d))
         return d.iloc[0]
 
+    robust_v1 = pd.read_csv(v1 / "gkx_robust_portfolios.csv")  # v1's 18 had no >= NYSE p20 rows; 19 computes the same
+
+    def p20_v1(m, w):
+        return pick(robust_v1, signal=m, variant="size >= NYSE p20", weighting=w, holding="no skip", period="1987-2016")["hl_sharpe"]
+
     for s in ("all", "top1000", "bottom1000"):
         add("R2", "R2oos, GKX (%)", s, lambda v, m: 100 * pick(t[v, "r2"], model=m, sample=s)["r2_gkx"], ("R2oos", s))
         add("R2", "R2, cross-sectional (%)", s, lambda v, m: 100 * pick(t[v, "r2"], model=m, sample=s)["r2_cs"])
@@ -65,10 +70,12 @@ def main():
             add("H-L", name, w, lambda v, m: scale * pick(t[v, "hl"], model=m, sample="all", weighting=w)[col], (name, w))
         add("H-L top 1000", "H-L Sharpe, deciles within the top 1,000", w,
             lambda v, m: pick(t[v, "hl"], model=m, sample="top1000", weighting=w)["sharpe"])
+        add("H-L variants", "H-L Sharpe, >= NYSE p20 (no microcaps)", w,
+            lambda v, m: p20_v1(m, w) if v == "v1" else pick(t[v, "hl"], model=m, sample=">= NYSE p20", weighting=w)["sharpe"],
+            ("H-L Sharpe (annual)", f"{w}, >= NYSE p20 stocks"))
         for s in ("all", ">= NYSE p20"):
-            for h in (["one-month skip"] if s == "all" else ["no skip (same months)", "one-month skip"]):
-                add("H-L variants", f"H-L Sharpe, {s}, {h}", w,
-                    lambda v, m: pick(t[v, "hl_skip"], model=m, sample=s, weighting=w, holding=h)["sharpe"])
+            add("H-L variants", f"H-L Sharpe, {s}, one-month skip", w,
+                lambda v, m: pick(t[v, "hl_skip"], model=m, sample=s, weighting=w, holding="one-month skip")["sharpe"])
     out = pd.DataFrame(rows)
     dm = pd.DataFrame([{"group": "DM", "measure": "Diebold-Mariano (positive = GBRT+H better)", "sample": s, "model": "gbrt vs enet",
                         **{v: pick(t[v, "dm"], sample=s)["dm_stat"] for v in VERSIONS},
@@ -115,7 +122,7 @@ def main():
     for r in out.itertuples():
         md.append(f"| {r.measure} | {r.sample} | {r.model} | {show(r.v1)} | {show(r.sqval)} | **{show(r.v2)}** | {show(r.gkx)} | "
                   f"{r.effect_fill:+.2f} | {r.effect_criterion:+.2f} |")
-    md += ["", "Builds (of 30) with the same chosen settings (`gkx_versions_builds.csv`):", ""]
+    md += ["", e18.GKX_A10.replace("(*) ", ""), "", "Builds (of 30) with the same chosen settings (`gkx_versions_builds.csv`):", ""]
     for m, g in builds.groupby("model"):
         md.append(f"- {m}: v1 and sqval {int(g['same_v1_sqval'].sum())}; sqval and v2 {int(g['same_sqval_v2'].sum())}")
     (tables / "gkx_versions.md").write_text("\n".join(md) + "\n")

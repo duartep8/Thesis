@@ -23,10 +23,10 @@ H-L,"Turnover, each side scaled to 0.5 (%)",EW,enet_h,140.764,140.752,140.915,14
 H-L,"Turnover, each side scaled to 0.5 (%)",EW,gbrt_h,130.108,132.515,133.041,134.24,2.407,0.526
 H-L top 1000,"H-L Sharpe, deciles within the top 1,000",EW,enet_h,0.824055,0.807816,0.80748,,-0.016239,-0.000336
 H-L top 1000,"H-L Sharpe, deciles within the top 1,000",EW,gbrt_h,0.489737,0.586366,0.524999,,0.096629,-0.061367
+H-L variants,"H-L Sharpe, >= NYSE p20 (no microcaps)",EW,enet_h,1.05593,1.06202,1.06864,0.9,0.00609,0.00662
+H-L variants,"H-L Sharpe, >= NYSE p20 (no microcaps)",EW,gbrt_h,0.607916,0.713267,0.631159,1.42,0.105351,-0.082108
 H-L variants,"H-L Sharpe, all, one-month skip",EW,enet_h,1.57899,1.59738,1.61458,,0.01839,0.0172
 H-L variants,"H-L Sharpe, all, one-month skip",EW,gbrt_h,1.55008,1.7247,1.65216,,0.17462,-0.07254
-H-L variants,"H-L Sharpe, >= NYSE p20, no skip (same months)",EW,enet_h,1.06193,1.06937,1.07602,,0.00744,0.00665
-H-L variants,"H-L Sharpe, >= NYSE p20, no skip (same months)",EW,gbrt_h,0.612762,0.718656,0.636245,,0.105894,-0.082411
 H-L variants,"H-L Sharpe, >= NYSE p20, one-month skip",EW,enet_h,0.692513,0.703577,0.702349,,0.011064,-0.001228
 H-L variants,"H-L Sharpe, >= NYSE p20, one-month skip",EW,gbrt_h,0.456212,0.496556,0.481885,,0.040344,-0.014671
 H-L,H-L Avg (monthly %),VW,enet_h,1.72832,1.70182,1.72344,0.6,-0.0265,0.02162
@@ -41,10 +41,10 @@ H-L,"Turnover, each side scaled to 0.5 (%)",VW,enet_h,154.11,154.344,154.485,151
 H-L,"Turnover, each side scaled to 0.5 (%)",VW,gbrt_h,140.215,144.665,144.729,143.53,4.45,0.064
 H-L top 1000,"H-L Sharpe, deciles within the top 1,000",VW,enet_h,0.854995,0.814546,0.806653,,-0.040449,-0.007893
 H-L top 1000,"H-L Sharpe, deciles within the top 1,000",VW,gbrt_h,0.464878,0.55035,0.490057,,0.085472,-0.060293
+H-L variants,"H-L Sharpe, >= NYSE p20 (no microcaps)",VW,enet_h,0.891987,0.891484,0.919269,,-0.000503,0.027785
+H-L variants,"H-L Sharpe, >= NYSE p20 (no microcaps)",VW,gbrt_h,0.519896,0.602132,0.595692,,0.082236,-0.00644
 H-L variants,"H-L Sharpe, all, one-month skip",VW,enet_h,0.589132,0.606545,0.623604,,0.017413,0.017059
 H-L variants,"H-L Sharpe, all, one-month skip",VW,gbrt_h,0.498096,0.467596,0.467895,,-0.0305,0.000299
-H-L variants,"H-L Sharpe, >= NYSE p20, no skip (same months)",VW,enet_h,0.897992,0.897866,0.925734,,-0.000126,0.027868
-H-L variants,"H-L Sharpe, >= NYSE p20, no skip (same months)",VW,gbrt_h,0.526819,0.609794,0.603132,,0.082975,-0.006662
 H-L variants,"H-L Sharpe, >= NYSE p20, one-month skip",VW,enet_h,0.512548,0.47119,0.461392,,-0.041358,-0.009798
 H-L variants,"H-L Sharpe, >= NYSE p20, one-month skip",VW,gbrt_h,0.452394,0.318864,0.320163,,-0.13353,0.001299
 DM,Diebold-Mariano (positive = GBRT+H better),all,gbrt vs enet,0.220149,0.872217,0.785756,1.4,0.652068,-0.086461

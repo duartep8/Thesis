@@ -368,7 +368,7 @@ how training choices and retraining affect forecasts and portfolio performance.
   JKP common-stock universe, training from 1960.
 
 - Robustness diagnostics of v1, 2026-12-22 (`19_gkx_robustness.py`, saved outputs only; tables `gkx_robust_*.csv`; report
-  section "Robustness checks"; specification unchanged): the EW H–L Sharpe of 2.68 is mostly microcaps (price ≥ $5:
+  section "Robustness checks"; specification unchanged): our EW H–L Sharpe of 2.68 is mostly microcaps (this is not the gap to GKX: see v2; price ≥ $5:
   ENet+H 1.80, GBRT+H 1.20; ≥ NYSE p20: 1.06 / 0.61; the EW short leg earns nothing above NYSE p20); missing and suspect
   returns move Sharpe ratios by ≤ 0.014; `ret_1_0` is a top-two predictor (corr of predictions with the reversal rank
   0.54 / 0.39), but a pure reversal sort earns EW 0.93 and the alphas survive it; GBRT+H's top feature is `chcsho_12m`.
@@ -386,15 +386,19 @@ how training choices and retraining affect forecasts and portfolio performance.
   - Pooled R², all/top/bottom 1,000: ENet+H 0.43/0.09/0.51%, GBRT+H 0.48/0.07/0.89% (GKX 0.11/0.25/0.20 and
     0.34/0.52/0.32); r2_cs (all) 0.34 and 0.38%. H–L Sharpe EW 2.71/2.76, VW 1.11/0.70; one-month skip EW 1.61/1.65, VW
     0.62/0.47; DM 0.79 (GKX 1.40); turnover at 0.5 a side 133–154%.
+  - Main discrepancy 1, without microcaps (≥ NYSE p20, EW; GKX IA Table A.10, whose note wrongly says value-weighted, see main
+    text p. 2265): Sharpe 1.07 (ENet+H) and 0.63 (GBRT+H) against GKX's 0.90 and 1.42. So our all-stock advantage is in the
+    microcaps, ENet+H is otherwise close to GKX, and GBRT+H is far below. Why is untested. GKX report no one-month skip.
   - The fill was a month label: `ni_inc8q`'s mean gain share falls from 5.7% (v1) to 0.1%. Effect on results small (GBRT+H R²
-    +0.04, top 1,000 +0.08 points; ENet+H none). The Huber criterion changes 10/30 ENet+H and 23/30 GBRT+H choices, and
-    hardly any result.
+    +0.04, top 1,000 +0.08 points; ENet+H none). The Huber criterion changes 10/30 ENet+H and 23/30 GBRT+H choices;
+    the main Sharpe ratios move by ≤ 0.02, GBRT+H's EW skip 1.72 → 1.65 and EW ≥ NYSE p20 0.71 → 0.63.
   - Triggers: "persists" by the rule, only from the December 1986 stump (2 distinct predictions a month); not month
     identification. The missing-group trigger does not fire even on its upper bound.
-  - Top against bottom 1,000 (the reverse of GKX's order): in the top 1,000 the between-month part of the R² is 0.41% (a constant
+  - Main discrepancy 2, top against bottom 1,000 (the reverse of GKX's order): in the top 1,000 the between-month part of the R² is 0.41% (a constant
     forecast: 0.43%) and the within-month part −0.32/−0.34%: predictions too spread out for large stocks (within-month slope
     0.34/0.27, against 1.0–1.2 in the bottom 1,000). Post hoc (`gkx_dispersion.csv`): shrunk to GKX's predicted spread, the
-    top-1,000 R² would be 0.51/0.46%. Why our spread is wider is untested, and so are the macro interactions.
+    top-1,000 R² would be 0.51/0.46%, but the all-stock R² would fall from 0.43/0.48 to 0.35/0.40%. The level is too low there
+    (0.43/0.60% a month predicted, 0.74% realised). That the models learn mainly from small stocks is a hypothesis. Why our spread is wider is untested, and so are the macro interactions.
   - Robustness checks as in v1 (microcaps, one-month effects; λ grid edge not binding).
 
 ## Still open (do not assume)
