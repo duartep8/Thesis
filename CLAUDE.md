@@ -424,9 +424,18 @@ how training choices and retraining affect forecasts and portfolio performance.
     top-1,000 R² would be 0.51/0.46%, but the all-stock R² would fall from 0.43/0.48 to 0.35/0.40%. The level is too low there
     (0.43/0.60% a month predicted, 0.74% realised). That the models learn mainly from small stocks is a hypothesis. Why our spread is wider is untested, and so are the macro interactions.
   - Robustness checks as in v1 (microcaps, one-month effects; λ grid edge not binding).
+- **Run 2026-12-27, month-label sensitivity (`gbrt_h_dm`; `21_gkx_month_label_check.py`; `gkx_demeaned.md`): "different", so
+  ambiguous by the pre-committed rule** (all 8 differences outside the tolerances, all better with the demeaned target). v2 →
+  demeaned: r2_cs 0.38 → 0.72% (all), −0.27 → 0.16% (≥ NYSE p20); rank IC 0.067 → 0.081, 0.038 → 0.057; Sharpe EW 2.76 → 3.40,
+  0.63 → 1.21; VW 0.70 → 1.37, 0.60 → 1.08. Never claim from this that month labels do, or do not, drive v2's portfolios.
+  - What is established: ties that vary by month remain in v2 (`gkx_ties.csv`: 15 ranked characteristics, 46% of GBRT+H's gain,
+    6% with the demeaned target; `chcsho_12m` 28.4% → 0.3%), and v2's models use them to fit months in training (post hoc,
+    `gkx_insample.csv`: correlation of monthly mean prediction and return 0.45 as fitted, 0.23 with the tied values
+    fixed; 0.04 in the test months). ENet+H not tested.
 
 ## Still open (do not assume)
-- GKX replication (2026-12-26): review of v2, then the merge into main; whether to add GKX's macro interactions (needs
+- GKX replication (2026-12-27): review of v2, then the merge into main; whether to refit GBRT+H on the raw target with the 15
+  tied values fixed across months (sensitivity, would separate the ties from the change of target); whether to add GKX's macro interactions (needs
   Welch–Goyal data; untested); whether GBRT+H should allow 0 trees for builds where no tree helps (GKX's grid starts at 1;
   December 1986 build).
 - Neural network: the supervisor may override the main-size rule (see the NN bullet above; the 10-member ensemble
