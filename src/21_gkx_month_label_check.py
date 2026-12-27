@@ -3,6 +3,7 @@
 Usage:
     python src/21_gkx_month_label_check.py ties    [--panel data/gkx_panel.parquet] [--clean data/clean.parquet] [--results results]
     python src/21_gkx_month_label_check.py compare [--panel ...] [--results results] [--ff data/ff]
+    python src/21_gkx_month_label_check.py insample [--panel ...] [--clean ...] [--results results]
 
 ties: the tied values left in the 147 characteristics that 16 ranks each month (v2 is unchanged by this; a disclosure). Per
   characteristic, over the months 1960-01 to 2016-11: the largest group of stocks with the same raw value, as a share of the
@@ -14,6 +15,12 @@ compare: GBRT+H refit on the target demeaned within each month (17 --demean-targ
   (CLAUDE.md): "similar" if all eight differences are within TOL, otherwise "different" (ambiguous: the target changed too).
   Next to it: Ledoit-Wolf tests (06), rank correlation of the predictions, chosen settings, gain shares of TIED.
   Writes gkx_demeaned.{csv,md}, gkx_demeaned_builds.csv.
+insample (POST HOC, added after compare was seen; saved models only, no refit; it does not change compare's verdict): do v2's
+  models use the tied groups to fit the months' mean returns in training? For BUILDS, the month means of the predictions on the
+  build's own training rows against the month means of the returns (weighted by stocks), (a) as fitted, and with the scaled
+  value of each month's largest tied group replaced by that group's average over the training months, so that it no longer
+  differs by month: (b) for chcsho_12m, (c) for every characteristic with a median tied share >= 5% (gkx_ties.csv). In the test months
+  the correlation as fitted is in gkx_month_label_summary.csv. Writes gkx_insample.csv.
 """
 
 import argparse
@@ -28,6 +35,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parent.parent
 TIED = ["chcsho_12m", "eqnetis_at", "inv_gr1a", "eqnpo_me", "eqnpo_12m", "age"]
 TOL = {"r2_cs (%)": 0.05, "rank IC": 0.005, "H-L Sharpe, EW": 0.10, "H-L Sharpe, VW": 0.10}
+BUILDS = [1990, 1995, 2000, 2005, 2010, 2015]
 SAMPLES = ["all", ">= NYSE p20"]
 
 
@@ -179,14 +187,76 @@ def compare(args):
     print(b[[c for c in b if not c.startswith("gain_")]].round(4).to_string())
 
 
+def insample(args):
+    import lightgbm as lgb
+    t17 = load_src("17_gkx_train")
+    res = Path(args.results)
+    tables = res / "tables"
+    man = json.loads((res / "predictions" / "gkx" / "gbrt_h.manifest.json").read_text())
+    check(man["panel_sha256"] == T05.file_sha256(args.panel), "wrong panel")
+    X, meta, feats = t17.load_panel(args.panel, max(BUILDS) - 12, "all")  # every build's training rows
+    y = meta["ret_exc_lead1m"].to_numpy(np.float64)
+    n_y = int((~np.isnan(y)).sum())
+    X, y, m = X[:n_y], y[:n_y], T05.month_index(meta["ret_month"])[:n_y]
+    t = pd.read_csv(tables / "gkx_ties.csv")
+    tied = list(t.loc[t["tied_share_median"] >= 0.05, "characteristic"])
+    con = duckdb.connect()
+    con.execute("SET memory_limit = '2GB'")
+    where = {}  # rows of each month's largest tied group, per characteristic
+    for c in dict.fromkeys(tied + ["chcsho_12m"]):
+        q = con.execute(f"""
+            WITH d AS (SELECT p.eom, p."{c}" AS x FROM read_parquet('{args.panel}') p JOIN read_parquet('{args.clean}') r
+                       USING (id, eom) WHERE r."{c}" IS NOT NULL),
+                 g AS (SELECT eom, x, count(*) AS k FROM d GROUP BY eom, x)
+            SELECT eom, arg_max(x, k) AS x FROM g GROUP BY eom HAVING max(k) > 0.01 * sum(k)""").df()
+        q["eom"] = pd.to_datetime(q["eom"])
+        q["m"] = T05.month_index(q["eom"] + pd.offsets.MonthEnd(1))
+        val = np.full(m.max() + 1, np.nan, dtype=np.float32)
+        q = q[q["m"] <= m.max()]
+        val[q["m"].to_numpy()] = q["x"].to_numpy(np.float32)
+        where[c] = np.flatnonzero(X[:, feats.index(c)] == val[m])
+    rows = []
+
+    def record(b, label, f, k):
+        n = np.bincount(m[:k])
+        ok = n > 0
+        n, fb, yb = n[ok], (np.bincount(m[:k], weights=f)[ok] / n[ok]), (np.bincount(m[:k], weights=y[:k])[ok] / n[ok])
+        a, r = fb - np.average(fb, weights=n), yb - np.average(yb, weights=n)
+        w = lambda u, v: float((n * u * v).sum())
+        rows.append({"build_year": b, "inputs": label, "train_months": int(ok.sum()),
+                     "corr_month_means": w(a, r) / np.sqrt(w(a, a) * w(r, r)), "sd_month_mean_pred": np.sqrt(w(a, a) / n.sum()),
+                     "sd_month_mean_ret": np.sqrt(w(r, r) / n.sum()),
+                     "between_month_share": w(a, a) / float(((f - f.mean()) ** 2).sum())})
+
+    for b in BUILDS:
+        k = int((m <= (b - 12) * 12 + 11).sum())
+        check(np.all(m[:k] <= (b - 12) * 12 + 11), "training rows not contiguous")
+        bst = lgb.Booster(model_file=str(res / "models" / "gkx" / f"gbrt_h_{b}.txt"))
+        record(b, "as fitted", bst.predict(X[:k]), k)
+        for label, cs in (("chcsho_12m's tied value fixed", ["chcsho_12m"]), (f"all {len(tied)} tied values fixed", tied)):
+            old = {}
+            for c in cs:
+                j, idx = feats.index(c), where[c][where[c] < k]
+                old[c] = (j, idx, X[idx, j].copy())
+                X[idx, j] = old[c][2].mean(dtype=np.float64)
+            record(b, label, bst.predict(X[:k]), k)
+            for j, idx, v in old.values():
+                X[idx, j] = v
+        print(f"build {b}: done", flush=True)
+    out = pd.DataFrame(rows)
+    out.to_csv(tables / "gkx_insample.csv", index=False, float_format="%.6g")
+    print(out.round(4).to_string(index=False))
+    print(out.groupby("inputs", sort=False)[["corr_month_means", "sd_month_mean_pred", "between_month_share"]].mean().round(4).to_string())
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("step", choices=["ties", "compare"])
+    parser.add_argument("step", choices=["ties", "compare", "insample"])
     parser.add_argument("--panel", default=str(ROOT / "data" / "gkx_panel.parquet"))
     parser.add_argument("--clean", default=str(ROOT / "data" / "clean.parquet"))
     parser.add_argument("--results", default=str(ROOT / "results"))
     args = parser.parse_args()
-    (ties if args.step == "ties" else compare)(args)
+    {"ties": ties, "compare": compare, "insample": insample}[args.step](args)
 
 
 if __name__ == "__main__":

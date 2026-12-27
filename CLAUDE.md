@@ -415,8 +415,9 @@ how training choices and retraining affect forecasts and portfolio performance.
   - The fill was a month label: `ni_inc8q`'s mean gain share falls from 5.7% (v1) to 0.1%. Effect on results small (GBRT+H R²
     +0.04, top 1,000 +0.08 points; ENet+H none). The Huber criterion changes 10/30 ENet+H and 23/30 GBRT+H choices;
     the main Sharpe ratios move by ≤ 0.02, GBRT+H's EW skip 1.72 → 1.65 and EW ≥ NYSE p20 0.71 → 0.63.
-  - Triggers: "persists" by the rule, only from the December 1986 stump (2 distinct predictions a month); not month
-    identification. The missing-group trigger does not fire even on its upper bound.
+  - Triggers: "persists" by the rule, only from the December 1986 stump (2 distinct predictions a month); that build does not
+    identify months. This says nothing about the other builds, where ties remain (`gkx_ties.csv`: 15 ranked characteristics
+    with a tied group of 5–20% of rows whose scaled value differs by month; see the sensitivity below). The missing-group trigger does not fire even on its upper bound.
   - Main discrepancy 2, top against bottom 1,000 (the reverse of GKX's order): in the top 1,000 the between-month part of the R² is 0.41% (a constant
     forecast: 0.43%) and the within-month part −0.32/−0.34%: predictions too spread out for large stocks (within-month slope
     0.34/0.27, against 1.0–1.2 in the bottom 1,000). Post hoc (`gkx_dispersion.csv`): shrunk to GKX's predicted spread, the
