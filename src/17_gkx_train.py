@@ -5,6 +5,7 @@ Usage:
                                [--test-start 1987] [--test-end 2016] [--universe all|top1000] [--refit]
                                [--jobs N] [--threads T]
     python src/17_gkx_train.py --model gbrt_h --demean-target             (month-label sensitivity, gbrt_h_dm)
+    python src/17_gkx_train.py --model gbrt_h --fixed-ties --panel data/gkx_panel_tf.parquet   (sensitivity gbrt_h_tf)
     python src/17_gkx_train.py --model enet_h|gbrt_h --probe 2015     (timing of one build; writes nothing)
     python src/17_gkx_train.py --self-test [--panel data/test_run/current/gkx_test_panel.parquet]
 
@@ -17,6 +18,7 @@ Design (pre-committed in CLAUDE.md, "GKX replication", 2026-12-22, corrected 202
     validation; every row of the test year is predicted.
     Sensitivity --demean-target (gbrt_h_dm; pre-committed 2026-12-27): the target minus its month's mean over all rows with a
     target, everywhere (training, validation, xi). The predictions are the raw output and carry no month level.
+    Sensitivity --fixed-ties (gbrt_h_tf; pre-committed 2026-12-28): the raw target, on the panel of 16 --fix-ties.
   - Features: the 153 transformed characteristics and the sic2_XX dummies of the panel.
   - Tuned at every build on that build's validation window; the chosen model is the training-only fit [p. 2232].
     Criterion (v2): the objective function on the validation forecast errors [sec. 1.1, p. 2232], for the +H models the
@@ -495,6 +497,8 @@ def main():
                              "value, 10 points per decade; outputs named enet_h_lam<value>")
     parser.add_argument("--demean-target", action="store_true",
                         help="gbrt_h sensitivity only: target demeaned within each month; outputs named gbrt_h_dm")
+    parser.add_argument("--fixed-ties", action="store_true",
+                        help="gbrt_h sensitivity only: raw target on the panel of 16 --fix-ties; outputs named gbrt_h_tf")
     args = parser.parse_args()
     if args.self_test:
         return self_test(args)
@@ -507,6 +511,11 @@ def main():
         model.LAMBDAS = list(np.logspace(-1, -1 - decades, 10 * decades + 1))
         model.name = f"enet_h_lam{args.lambda_min:.0e}"
     model.threads = args.threads
+    check(args.fixed_ties == Path(args.panel).stem.endswith("_tf"), "--fixed-ties goes with a *_tf panel, and only with it")
+    if args.fixed_ties:
+        check(args.model == "gbrt_h" and args.universe == "all" and not args.demean_target, "--fixed-ties is for gbrt_h, all stocks, "
+              "raw target")
+        model.name = "gbrt_h_tf"
     X, meta, feats = load_panel(args.panel, args.test_end, args.universe)
     if args.demean_target:
         check(args.model == "gbrt_h" and args.universe == "all", "--demean-target is for gbrt_h on all stocks only")
@@ -534,6 +543,8 @@ def main():
     expected = json.loads(json.dumps(expected_manifest(model, args, feats)))
     if args.demean_target:
         expected["target"] = "ret_exc_lead1m minus its month's mean over all rows with a target"
+    if args.fixed_ties:
+        expected["tied_values"] = "15 characteristics with their tied value at 0 in every month (16 --fix-ties)"
     final = pred_dir / f"{model.name}.parquet"
     mpath = final.with_name(final.stem + ".manifest.json")
     if final.exists() and mpath.exists() and not args.refit:
@@ -550,7 +561,7 @@ def main():
     ckpt.mkdir(parents=True, exist_ok=True)
     (ckpt / "manifest.json").write_text(json.dumps(expected, indent=1))
     builds = list(range(args.test_start - 1, args.test_end))
-    suffixes = list(CRITERIA) if args.lambda_min is None and not args.demean_target else [""]  # no sensitivity of the sensitivity
+    suffixes = list(CRITERIA) if args.lambda_min is None and not args.demean_target and not args.fixed_ties else [""]  # no sensitivity of the sensitivity
 
     def fit_one(b):
         result, rows = run_build(model, X, meta, feats, b, first_month)

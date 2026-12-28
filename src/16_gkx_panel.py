@@ -4,6 +4,7 @@ Usage:
     python src/16_gkx_panel.py [--input data/clean.parquet] [--out data/gkx_panel.parquet] [--start 1960-01]
                                [--raw "data/raw_parquet/*.parquet"] [--top 1000] [--check-panel data/panel.parquet]
                                [--tables results/tables] [--no-rule-check]
+    python src/16_gkx_panel.py --fix-ties --out data/gkx_panel_tf.parquet   (fixed-ties sensitivity, 2026-12-28)
 
 Pre-committed in CLAUDE.md ("GKX replication", 2026-12-22; corrected 2026-12-26: v2). Every step uses only the month-t cross-section of all
 stocks in the input (no look-ahead). The main panel (03_panel.py) is not touched.
@@ -26,6 +27,10 @@ stocks in the input (no look-ahead). The main panel (03_panel.py) is not touched
      (--no-rule-check for test samples, where they need not).
   4. industry: sic2_XX dummies (uint8) from JKP's sic in the raw download (excntry USA, source_crsp 1, joined on id and
      eom), one per SIC2 code present in the input's rows (a fixed, definitional list); missing sic -> all 0; sic2 = -1
+--fix-ties (sensitivity gbrt_h_tf, pre-committed 2026-12-28; never the main panel): the 15 ranked characteristics in FIXED_TIES,
+whose largest tied group holds >= 5% of the rows in the median month (gkx_ties.csv), get the zero-mass mapping around their
+tied value instead of the rank: tied value -> 0, above it (0, 1], below it [-1, 0), missing -> 0, in every month. The tied value
+is 0, except for age: that month's most common age. Everything else is unchanged; the statistics go to gkx_transform_tf.csv.
 Writes <tables>/gkx_transform.csv (aggregates only: the rule statistics and treatment per characteristic).
 Checks: discrete values map to one number in every month; every missing value of all 153 characteristics is 0; 0 -> 0 for zero-mass; all values in [-1, 1], no NaN; row
 counts per month equal the input's; with --check-panel, the top1000 id sets equal that panel's universe in every
@@ -46,6 +51,9 @@ CHARS_153_FILE = ROOT / "src" / "characteristics_153.txt"
 # pre-committed (CLAUDE.md, 2026-12-22): characteristic -> (theoretical min, max)
 DISCRETE = {"ni_inc8q": (0, 8), "f_score": (0, 9)}
 ZERO_MASS = ["div12m_me", "lti_gr1a", "sti_gr1a", "eqpo_me"]
+# --fix-ties: characteristic -> its tied value (None = the month's most common value, the lowest if two are equally common)
+FIXED_TIES = dict.fromkeys(["eqnetis_at", "chcsho_12m", "rd_sale", "rd_me", "inv_gr1a", "rd5_at", "debt_me", "eqnpo_me",
+                            "dbnetis_at", "eqnpo_12m", "fnl_gr1a", "tax_gr1a", "ncol_gr1a", "nfna_gr1a"], 0.0) | {"age": None}
 MAX_DISTINCT, ZERO_SHARE = 20, 0.20  # the two rules
 KEYS = ["id", "eom", "size_grp", "me", "ret_exc", "ret_exc_lead1m"]
 DELIST = ["ret_exc_lead1m_jkp", "delist_flag", "delist_fix", "delist_fix_how", "delisted"]
@@ -79,6 +87,13 @@ def zero_mass(v, month):
     return out
 
 
+def month_mode(v, month):
+    """Each row's month's most common value of v (the lowest if two are equally common)."""
+    n = v.groupby([month.rename("m"), v.rename("v")]).size().rename("n").reset_index()
+    mode = n.sort_values(["m", "n", "v"], ascending=[True, False, True]).drop_duplicates("m").set_index("m")["v"]
+    return month.map(mode)
+
+
 def discrete(v, lo, hi):
     """(x - mid) / half; missing -> 0 (the same number every month)."""
     vals = v.dropna()
@@ -97,7 +112,9 @@ def main():
     parser.add_argument("--check-panel", default=None, help="panel whose universe must equal top1000 (e.g. data/panel.parquet)")
     parser.add_argument("--tables", default=str(ROOT / "results" / "tables"))
     parser.add_argument("--no-rule-check", action="store_true", help="test samples: do not require the pre-committed lists")
+    parser.add_argument("--fix-ties", action="store_true", help="sensitivity: FIXED_TIES' tied values at 0 in every month")
     args = parser.parse_args()
+    check(not args.fix_ties or Path(args.out).stem.endswith("_tf"), "--fix-ties writes only to a file named *_tf.parquet")
     t0 = time.time()
     chars = [l.strip() for l in CHARS_153_FILE.read_text().splitlines() if l.strip() and not l.startswith("#")]
     con = duckdb.connect()
@@ -161,6 +178,13 @@ def main():
             check((x[v == 0] == 0).all() and (x[v > 0] > 0).all() and (x[v < 0] < 0).all(), f"{c}: zero-mass mapping")
             row.update(treatment="zero-mass: 0 -> 0, positives r/n+ in (0,1], negatives -r/n- in [-1,0); missing -> 0",
                        theoretical_range="")
+        elif args.fix_ties and c in FIXED_TIES:
+            at = month_mode(v, month) if FIXED_TIES[c] is None else FIXED_TIES[c]
+            dev = v - at
+            x = zero_mass(dev, month)
+            check((x[dev == 0] == 0).all() and (x[dev > 0] > 0).all() and (x[dev < 0] < 0).all(), f"{c}: fixed-ties mapping")
+            row.update(treatment=f"fixed ties: {'the most common value' if FIXED_TIES[c] is None else 0} -> 0, above r/n+ in (0,1], "
+                       "below -r/n- in [-1,0); missing -> 0", theoretical_range="")
         else:
             x = rank_pm1(v, month)
             row.update(treatment="rank 2(r-1)/(n-1)-1; missing -> 0", theoretical_range="")
@@ -210,14 +234,15 @@ def main():
     tmp.replace(outp)
     tables = Path(args.tables)
     tables.mkdir(parents=True, exist_ok=True)
-    stats.to_csv(tables / "gkx_transform.csv", index=False, float_format="%.6g")
+    name = "gkx_transform_tf.csv" if args.fix_ties else "gkx_transform.csv"
+    stats.to_csv(tables / name, index=False, float_format="%.6g")
 
     n = out.groupby("eom").size()
     print(f"Stocks per month: mean {n.mean():,.0f}, min {n.min():,}, max {n.max():,}; 1960-2016 mean "
           f"{n[n.index.year <= 2016].mean():,.0f}; test 1987-2016 mean {n[(n.index.year >= 1986) & (n.index.year <= 2016)].mean():,.0f}")
     print("Characteristics: " + ", ".join(f"{t.split(':')[0]} {k}" for t, k in
                                           stats["treatment"].str.split(";").str[0].value_counts().items()))
-    print(f"Wrote {outp} ({outp.stat().st_size / 1e6:,.0f} MB, {out.shape[1]} columns) and {tables}/gkx_transform.csv "
+    print(f"Wrote {outp} ({outp.stat().st_size / 1e6:,.0f} MB, {out.shape[1]} columns) and {tables}/{name} "
           f"in {time.time() - t0:,.0f}s")
 
 

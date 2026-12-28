@@ -4,6 +4,7 @@ Usage:
     python src/21_gkx_month_label_check.py ties    [--panel data/gkx_panel.parquet] [--clean data/clean.parquet] [--results results]
     python src/21_gkx_month_label_check.py compare [--panel ...] [--results results] [--ff data/ff]
     python src/21_gkx_month_label_check.py insample [--panel ...] [--clean ...] [--results results]
+    python src/21_gkx_month_label_check.py panelcheck|market|fixed [--panel ...] [--panel-tf data/gkx_panel_tf.parquet] [...]
 
 ties: the tied values left in the 147 characteristics that 16 ranks each month (v2 is unchanged by this; a disclosure). Per
   characteristic, over the months 1960-01 to 2016-11: the largest group of stocks with the same raw value, as a share of the
@@ -21,6 +22,14 @@ insample (POST HOC, added after compare was seen; saved models only, no refit; i
   value of each month's largest tied group replaced by that group's average over the training months, so that it no longer
   differs by month: (b) for chcsho_12m, (c) for every characteristic with a median tied share >= 5% (gkx_ties.csv). In the test months
   the correlation as fitted is in gkx_month_label_summary.csv. Writes gkx_insample.csv.
+Fixed-ties sensitivity (pre-committed 2026-12-28: GBRT+H on the raw target with the 15 tied values at 0 in every month,
+16 --fix-ties and 17 --fixed-ties, gbrt_h_tf):
+panelcheck: the new panel equals v2's in every other column; in the 15, the order within each month is v2's, the tied value and
+  the missing rows are at 0. Writes gkx_ties_fixed.csv: the group now at 0 and the largest group still tied elsewhere.
+market: correlation over months of the month's mean prediction with its mean return over all stocks, each build on its own
+  training rows, for v2, ties fixed and demeaned; each month once, and weighted by stocks (as insample). Writes gkx_market_corr.csv.
+fixed: v2, ties fixed, demeaned target and GKX side by side, and the pre-committed reading (compare's measures and tolerances).
+  Needs compare and market. Writes gkx_fixed_ties.{csv,md}, gkx_fixed_ties_rule.csv, gkx_fixed_ties_builds.csv.
 """
 
 import argparse
@@ -37,6 +46,12 @@ TIED = ["chcsho_12m", "eqnetis_at", "inv_gr1a", "eqnpo_me", "eqnpo_12m", "age"]
 TOL = {"r2_cs (%)": 0.05, "rank IC": 0.005, "H-L Sharpe, EW": 0.10, "H-L Sharpe, VW": 0.10}
 BUILDS = [1990, 1995, 2000, 2005, 2010, 2015]
 SAMPLES = ["all", ">= NYSE p20"]
+THREE = {"gbrt_h": "v2", "gbrt_h_tf": "ties fixed", "gbrt_h_dm": "demeaned"}
+READING = {1: "CLOSE TO THE DEMEANED RESULTS: the ties are the main cause of the gap between v2 and the demeaned target.",
+           2: "CLOSE TO V2: the target is the main cause of the gap between v2 and the demeaned target.",
+           3: "IN BETWEEN: both the ties and the target contribute to the gap between v2 and the demeaned target.",
+           4: "NONE OF THE THREE READINGS APPLIES: at least one measure lies outside the range from v2 to the demeaned results by "
+              "more than its tolerance."}
 
 
 def load_src(name):
@@ -249,14 +264,254 @@ def insample(args):
     print(out.groupby("inputs", sort=False)[["corr_month_means", "sd_month_mean_pred", "between_month_share"]].mean().round(4).to_string())
 
 
+def panelcheck(args):
+    import pyarrow.parquet as pq
+    t16 = load_src("16_gkx_panel")
+    names = pq.ParquetFile(args.panel).schema_arrow.names
+    check(names == pq.ParquetFile(args.panel_tf).schema_arrow.names, "the two panels have different columns")
+    fixed = list(t16.FIXED_TIES)
+    t = pd.read_csv(Path(args.results) / "tables" / "gkx_ties.csv")
+    if not args.test:
+        check(set(fixed) == set(t.loc[t["tied_share_median"] >= 0.05, "characteristic"]), "FIXED_TIES are not the 15 of gkx_ties.csv")
+    for c in names:
+        if c not in fixed:
+            check(pq.read_table(args.panel, columns=[c]).equals(pq.read_table(args.panel_tf, columns=[c])), f"{c} differs from v2")
+    con = duckdb.connect()
+    con.execute("SET memory_limit = '5GB'")
+    rows = []
+    for c in fixed:
+        d = con.execute(f"""SELECT a.eom, r."{c}" AS v, a."{c}" AS x0, b."{c}" AS x1 FROM read_parquet('{args.panel}') a
+                            JOIN read_parquet('{args.panel_tf}') b USING (id, eom) JOIN read_parquet('{args.clean}') r USING (id, eom)
+                            ORDER BY a.eom, r."{c}" """).df()
+        check(len(d) == pq.ParquetFile(args.panel).metadata.num_rows, "rows lost in the join")
+        check((d.loc[d["v"].isna(), "x1"] == 0).all(), f"{c}: missing not at 0")
+        o = d[d["v"].notna()]
+        m = T05.month_index(pd.to_datetime(o["eom"]))
+        same = np.diff(m) == 0
+        dv, d0, d1 = (np.diff(o[k].to_numpy(np.float64))[same] for k in ("v", "x0", "x1"))
+        check(((dv > 0) == (d1 > 0)).all() and (d1 >= 0).all(), f"{c}: order within a month changed")
+        check(((d0 > 0) == (d1 > 0)).all(), f"{c}: order within a month differs from v2's")
+        g = o.groupby(["eom", "v"]).agg(k=("x1", "size"), x=("x1", "first")).reset_index()
+        g["share"] = g["k"] / g.groupby("eom")["k"].transform("sum")
+        at0 = g[g["x"] == 0].set_index("eom")
+        check(at0.index.is_unique, f"{c}: two raw values at 0")
+        top = g.groupby("eom")["k"].max()
+        if c == "age":
+            check(len(at0) == g["eom"].nunique() and (at0["k"] == top).all(), "age: the most common age is not at 0")
+        else:
+            check((at0["v"] == 0).all() and (g.loc[g["v"] == 0, "x"] == 0).all(), f"{c}: raw 0 not at 0")
+        rest = g[g["x"] != 0].sort_values("k").groupby("eom").tail(1)
+        rows.append({"characteristic": c, "tied_value": "most common age" if c == "age" else "0", "position": 0,
+                     "tied_share_median": at0["share"].median(), "missing_share": float(d["v"].isna().mean()),
+                     "share_below": float((o["x1"] < 0).mean()), "share_above": float((o["x1"] > 0).mean()),
+                     "largest_other_tie_median": rest["share"].median(), "largest_other_tie_max": rest["share"].max(),
+                     "tied_values_used": int(at0["v"].nunique())})
+    out = pd.DataFrame(rows)
+    out.to_csv(Path(args.results) / "tables" / "gkx_ties_fixed.csv", index=False, float_format="%.6g")
+    print(out.round(4).to_string(index=False))
+    print(f"PANEL CHECK OK: {len(names) - len(fixed)} columns identical to v2's, {len(fixed)} remapped, order kept, tied values at 0")
+
+
+def corr_w(a, b, n):
+    a, b = a - np.average(a, weights=n), b - np.average(b, weights=n)
+    return float((n * a * b).sum() / np.sqrt((n * a * a).sum() * (n * b * b).sum()))
+
+
+def market(args):
+    import lightgbm as lgb
+    t17 = load_src("17_gkx_train")
+    res, tables = Path(args.results), Path(args.results) / "tables"
+    rows = []
+    for panel, models in ((args.panel, ["gbrt_h", "gbrt_h_dm"]), (args.panel_tf, ["gbrt_h_tf"])):
+        for k in models:
+            man = json.loads((res / "predictions" / "gkx" / f"{k}.manifest.json").read_text())
+            check(man["panel_sha256"] == T05.file_sha256(panel), f"{k}: wrong panel")
+        last = man["test_end"] - 1
+        X, meta, _ = t17.load_panel(panel, last - 12, "all")
+        y = meta["ret_exc_lead1m"].to_numpy(np.float64)
+        n_y = int((~np.isnan(y)).sum())
+        y, m = y[:n_y], T05.month_index(meta["ret_month"])[:n_y]
+        check((np.diff(m) >= 0).all(), "training rows not in month order")
+        for b in range(man["test_start"] - 1, last + 1):
+            end = int(np.searchsorted(m, (b - 12) * 12 + 11, side="right"))
+            n = np.bincount(m[:end])
+            ok = n > 0
+            ret = np.bincount(m[:end], weights=y[:end])[ok] / n[ok]
+            for k in models:
+                f = lgb.Booster(model_file=str(res / "models" / "gkx" / f"{k}_{b}.txt")).predict(X[:end])
+                fm = np.bincount(m[:end], weights=f)[ok] / n[ok]
+                rows.append({"model": k, "build_year": b, "train_months": int(ok.sum()), "corr": corr_w(fm, ret, np.ones(ok.sum())),
+                             "corr_weighted": corr_w(fm, ret, n[ok])})
+        print(f"{panel}: done", flush=True)
+        del X
+    out = pd.DataFrame(rows)
+    old = pd.read_csv(tables / "gkx_insample.csv")
+    old = old[old["inputs"] == "as fitted"].set_index("build_year")["corr_month_means"]
+    new = out[out["model"] == "gbrt_h"].set_index("build_year")["corr_weighted"].reindex(old.index)
+    check((new - old).abs().max() < 1e-4, "v2's training correlations differ from gkx_insample.csv")
+    out.to_csv(tables / "gkx_market_corr.csv", index=False, float_format="%.6g")
+    print(out.pivot(index="build_year", columns="model", values="corr").round(3).to_string())
+    print(out.groupby("model")[["corr", "corr_weighted"]].agg(["mean", "median"]).round(3).to_string())
+
+
+def fixed(args):
+    res, tables = Path(args.results), Path(args.results) / "tables"
+    man = {k: json.loads((res / "predictions" / "gkx" / f"{k}.manifest.json").read_text()) for k in THREE}
+    free = {"model", "created", "git_commit", "git_dirty_src", "panel_sha256"}
+    for k in ("gbrt_h_tf", "gbrt_h_dm"):
+        diff = {x for x in man["gbrt_h"].keys() | man[k].keys() if man["gbrt_h"].get(x) != man[k].get(x)} - free
+        check(diff == {"tied_values" if k == "gbrt_h_tf" else "target"}, f"{k} differs from v2 in {diff}")
+        check(man[k]["panel_sha256"] == T05.file_sha256(args.panel_tf if k == "gbrt_h_tf" else args.panel), f"{k}: wrong panel")
+    d = None
+    for k in THREE:
+        q = pd.read_parquet(res / "predictions" / "gkx" / f"{k}.parquet", columns=["id", "eom", "ret_month", "pred"])
+        q = q.rename(columns={"pred": k})
+        d = q if d is None else d.merge(q.drop(columns="ret_month"), on=["id", "eom"], validate="1:1")
+        check(len(d) == len(q), "the runs predict different rows")
+    d["eom"], d["ret_month"] = pd.to_datetime(d["eom"]), pd.to_datetime(d["ret_month"])
+    panel = pd.read_parquet(args.panel, columns=["id", "eom", "ret_exc_lead1m", "me", "delisted", "size_grp", "top1000", "bottom1000"],
+                            filters=[("eom", ">=", d["eom"].min().date()), ("eom", "<=", d["eom"].max().date())])
+    panel["eom"] = pd.to_datetime(panel["eom"])
+    d = d.merge(panel, on=["id", "eom"], how="left", validate="1:1")
+    check(d["me"].notna().all(), "predictions without a panel row")
+    ff = E06.load_factors(Path(args.ff), pd.DatetimeIndex(sorted(d["ret_month"].unique())))
+    gkx = {(a, b): v for a, b, _, v, _ in E18.GKX}
+    side, rule = [], []  # the side-by-side table; the pre-committed comparison
+
+    def add(sample, measure, vals, g=np.nan):
+        side.append({"sample": sample, "measure": measure, **{THREE[k]: v for k, v in vals.items()}, "GKX": g})
+
+    for s in SAMPLES:
+        ds = d if s == "all" else d[d["size_grp"].isin(["small", "large", "mega"])]
+        dy = ds[ds["ret_exc_lead1m"].notna()]
+        y, mo = dy["ret_exc_lead1m"].to_numpy(), T05.month_index(dy["ret_month"])
+        yr = dy["ret_month"].dt.year.to_numpy()
+        ic = {k: monthly_rank_corr(dy, k, "ret_exc_lead1m") for k in THREE}
+        hl, st = {}, {}
+        for k in THREE:
+            check(ic[k].notna().all(), f"{k}: a month with constant predictions")
+            dd = E18.deciles(ds[~ds["delisted"].astype(bool)].assign(pred=lambda x: x[k]))
+            for w in ("EW", "VW"):
+                ret, _, legs = E18.portfolios(dd, w)
+                hl[k, w] = ret["HL"]
+                st[k, w] = {"avg": 100 * ret["HL"].mean(), "sd": 100 * ret["HL"].std(ddof=1), "sharpe": E06.sharpe(ret["HL"]),
+                            "turn": 100 * E18.turnover_gkx(legs, 0.5), **E18.hl_stats(ret["HL"], ff)}
+        r2 = lambda a, k: 100 * T05.r2_cs(y[a], dy[k].to_numpy()[a], mo[a])
+        for start in (1987, 1988):
+            a = yr >= start
+            vals = {"r2_cs (%)": {k: r2(a, k) for k in THREE},
+                    "rank IC": {k: ic[k][ic[k].index.year >= start].mean() for k in THREE}}
+            cut = {q: v[v.index.year >= start] for q, v in hl.items()}
+            for w in ("EW", "VW"):
+                vals[f"H-L Sharpe, {w}"] = {k: E06.sharpe(cut[k, w]) for k in THREE}
+            for q, v in vals.items():
+                v2, tf, dm = v["gbrt_h"], v["gbrt_h_tf"], v["gbrt_h_dm"]
+                r = {"period": f"{start}-2016", "sample": s, "measure": q, "v2": v2, "ties_fixed": tf, "demeaned": dm,
+                     "tolerance": TOL[q], "near_v2": bool(abs(tf - v2) <= TOL[q]), "near_demeaned": bool(abs(tf - dm) <= TOL[q]),
+                     "between": bool(min(v2, dm) - TOL[q] <= tf <= max(v2, dm) + TOL[q]), "gap_closed": (tf - v2) / (dm - v2)}
+                if "Sharpe" in q:
+                    r |= {"lw_p_vs_v2": E06.lw_test(cut["gbrt_h_tf", q[-2:]], cut["gbrt_h", q[-2:]])["p_boot"],
+                          "lw_p_vs_demeaned": E06.lw_test(cut["gbrt_h_tf", q[-2:]], cut["gbrt_h_dm", q[-2:]])["p_boot"]}
+                rule.append(r)
+            if start == 1987:
+                add(s, "r2_cs (%)", vals["r2_cs (%)"])
+                add(s, "rank IC", vals["rank IC"])
+        if s == "all":
+            for lab, sub in (("all stocks", dy), ("top 1,000", dy[dy["top1000"]]), ("bottom 1,000", dy[dy["bottom1000"]])):
+                key = {"all stocks": "all", "top 1,000": "top1000", "bottom 1,000": "bottom1000"}[lab]
+                add(s, f"pooled R2 (%), {lab}", {k: 100 * T05.r2_oos(sub["ret_exc_lead1m"].to_numpy(), sub[k].to_numpy())
+                                                 for k in ("gbrt_h", "gbrt_h_tf")}, gkx["R2oos", key])
+        for w in ("EW", "VW"):
+            g = lambda name: gkx.get((name, w if s == "all" else f"{w}, >= NYSE p20 stocks"), np.nan)
+            for lab, col, scale, name in (("H-L mean (monthly %)", "avg", 1, "H-L Avg (monthly %)"),
+                                          ("H-L SD (monthly %)", "sd", 1, "H-L SD (monthly %)"),
+                                          ("H-L Sharpe", "sharpe", 1, "H-L Sharpe (annual)"),
+                                          ("FF5+Mom alpha (monthly %)", "alpha_m", 100, "FF5+Mom alpha (monthly %)"),
+                                          ("FF5+Mom alpha t", "alpha_t", 1, "FF5+Mom alpha t"),
+                                          ("turnover, 0.5 a side (%)", "turn", 1, "Turnover, each side scaled to 0.5 (%)")):
+                add(s, f"{w} {lab}", {k: scale * st[k, w][col] for k in THREE}, g(name))
+    rule = pd.DataFrame(rule)
+    # v2 and the demeaned run as reported before
+    old = pd.read_csv(tables / "gkx_demeaned.csv")
+    j = rule.merge(old, on=["period", "sample", "measure"], suffixes=("", "_old"), validate="1:1")
+    check(len(j) == len(rule) == 16 and max((j["v2"] - j["v2_old"]).abs().max(), (j["demeaned"] - j["demeaned_old"]).abs().max()) < 1e-5,
+          "v2 or the demeaned numbers differ from gkx_demeaned.csv")
+    ref = pd.read_csv(tables / "gkx_hl.csv")
+    ref = ref[ref["model"] == "gbrt_h"].set_index(["sample", "weighting"])
+    look = pd.DataFrame(side)
+    for s in SAMPLES:
+        for w in ("EW", "VW"):
+            for lab, col, scale in (("H-L Sharpe", "sharpe", 1), ("FF5+Mom alpha (monthly %)", "alpha_m", 100), ("FF5+Mom alpha t", "alpha_t", 1)):
+                v = look.loc[(look["sample"] == s) & (look["measure"] == f"{w} {lab}"), "v2"].iloc[0]
+                check(abs(v - scale * ref.loc[(s, w), col]) < 1e-3 * max(1, abs(v)), f"v2's {lab} differs from 18's ({s}, {w})")
+    # the month's mean prediction against the market
+    dy = d[d["ret_exc_lead1m"].notna()]
+    g = dy.groupby("ret_month")
+    n, ret, pm = g.size(), g["ret_exc_lead1m"].mean(), g[list(THREE)].mean()
+    mc = pd.read_csv(tables / "gkx_market_corr.csv")
+    tr = mc.groupby("model")["corr"].mean()
+    six = mc[mc["build_year"].isin(BUILDS)].groupby("model")["corr_weighted"].mean()
+    add("all", "corr. mean prediction-market, training (mean of the builds)", tr.to_dict())
+    add("all", "corr. mean prediction-market, training (six builds, stock-weighted)", six.to_dict())
+    add("all", "corr. mean prediction-market, test months", {k: corr_w(pm[k], ret, np.ones(len(n))) for k in THREE})
+    side = pd.DataFrame(side)
+    side.to_csv(tables / "gkx_fixed_ties.csv", index=False, float_format="%.6g")
+    rule.to_csv(tables / "gkx_fixed_ties_rule.csv", index=False, float_format="%.6g")
+
+    main = rule[rule["period"] == "1987-2016"]
+    check(len(main) == 8, "eight comparisons expected")
+    outcome = 1 if main["near_demeaned"].all() else 2 if main["near_v2"].all() else 3 if main["between"].all() else 4
+
+    fits = {k: pd.read_csv(tables / f"gkx_{k}_fits.csv").set_index("build_year") for k in THREE}
+    imp = {k: pd.read_csv(tables / f"gkx_{k}_importance.csv").pivot(index="build_year", columns="feature", values="gain_share") for k in THREE}
+    cols = ["depth", "learning_rate", "n_trees", "n_used", "xi", "val_r2_huber", "distinct_test_min", "between_month_share"]
+    short = {"gbrt_h": "_v2", "gbrt_h_tf": "_tf", "gbrt_h_dm": "_dm"}
+    b = pd.concat([fits[k][cols].add_suffix(short[k]) for k in THREE], axis=1)
+    b.to_csv(tables / "gkx_fixed_ties_builds.csv", float_format="%.6g")
+    share = pd.DataFrame({THREE[k]: 100 * imp[k].mean() for k in THREE})
+    fifteen = list(load_src("16_gkx_panel").FIXED_TIES)
+
+    def num(x, q):
+        return "" if pd.isna(x) else f"{x:.4f}" if q == "rank IC" else f"{x:.2f}"
+    md = ["# GBRT+H: v2, ties fixed, demeaned target and GKX", "",
+          "Pre-committed in CLAUDE.md (2026-12-28); written by `src/21_gkx_month_label_check.py fixed`. v2 is the main replication; the "
+          "other two are sensitivities. Test months 1987–2016. The demeaned predictions carry no month level, so they have no pooled R². "
+          "Alphas: FF5 + momentum, NW 6 lags. GKX ≥ NYSE p20: IA Table A.10, read as equal-weighted (see `gkx_comparison.md`); GKX report "
+          "no alphas and no value-weighted numbers there. Market: the month's mean return over all stocks.", "",
+          "| sample | measure | v2 | ties fixed | demeaned target | GKX |", "|" + "---|" * 6]
+    for _, r in side.iterrows():
+        md.append(f"| {r['sample']} | {r['measure']} | " + " | ".join(num(r[c], r["measure"]) for c in ("v2", "ties fixed", "demeaned", "GKX")) + " |")
+    md += ["", "## The pre-committed reading", "",
+           "| period | sample | measure | v2 | ties fixed | demeaned | tolerance | near v2 | near demeaned | between | gap closed | LW p vs v2 | LW p vs demeaned |",
+           "|" + "---|" * 13]
+    yn = lambda x: "yes" if x else "no"
+    for r in rule.itertuples():
+        md.append(f"| {r.period} | {r.sample} | {r.measure} | {num(r.v2, r.measure)} | {num(r.ties_fixed, r.measure)} | "
+                  f"{num(r.demeaned, r.measure)} | ±{r.tolerance:g} | {yn(r.near_v2)} | {yn(r.near_demeaned)} | {yn(r.between)} | "
+                  f"{100 * r.gap_closed:.0f}% | " + " | ".join("" if pd.isna(x) else f"{x:.3f}" for x in (r.lw_p_vs_v2, r.lw_p_vs_demeaned)) + " |")
+    md += ["", f"**Outcome {outcome} of 4. {READING[outcome]}**", "",
+           "Mean gain share, % (the 15 remapped characteristics, *, and the ten largest in any fit):", "",
+           "| characteristic | v2 | ties fixed | demeaned target |", "|---|---|---|---|"]
+    top = set(fifteen).union(*(share[c].nlargest(10).index for c in share))
+    for c in share.loc[list(top)].sort_values("v2", ascending=False).index:
+        md.append(f"| `{c}`{' *' if c in fifteen else ''} | " + " | ".join(f"{x:.1f}" for x in share.loc[c]) + " |")
+    md.append("| all 15 * | " + " | ".join(f"{x:.1f}" for x in share.loc[fifteen].sum()) + " |")
+    (tables / "gkx_fixed_ties.md").write_text("\n".join(md) + "\n")
+    print("\n".join(md))
+    print(b.round(4).to_string())
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("step", choices=["ties", "compare", "insample"])
+    parser.add_argument("step", choices=["ties", "compare", "insample", "panelcheck", "market", "fixed"])
     parser.add_argument("--panel", default=str(ROOT / "data" / "gkx_panel.parquet"))
+    parser.add_argument("--panel-tf", default=str(ROOT / "data" / "gkx_panel_tf.parquet"))
+    parser.add_argument("--ff", default=str(ROOT / "data" / "ff"))
+    parser.add_argument("--test", action="store_true", help="panelcheck on the test panel: its own 5% list need not be the 15")
     parser.add_argument("--clean", default=str(ROOT / "data" / "clean.parquet"))
     parser.add_argument("--results", default=str(ROOT / "results"))
     args = parser.parse_args()
-    {"ties": ties, "compare": compare, "insample": insample}[args.step](args)
+    {"ties": ties, "compare": compare, "insample": insample, "panelcheck": panelcheck, "market": market, "fixed": fixed}[args.step](args)
 
 
 if __name__ == "__main__":
