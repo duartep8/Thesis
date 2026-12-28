@@ -268,7 +268,229 @@ how training choices and retraining affect forecasts and portfolio performance.
 - The NN main-size margin is small: ensemble validation R² 1.133% for nn2, 1.111% for nn1 and 1.096% for nn3 at the
   December 1989 reference fit.
 
+## GKX replication (pre-committed 2026-12-22, supervisor-approved; corrected (v2) 2026-12-26, see "Corrections" below; branch `gkx-replication`, merged into main 2026-12-28 after two reviews)
+- Aim: replicate Gu, Kelly & Xiu (2020) ENet+H and GBRT+H on our data as closely as possible (paper
+  `literature/GKX2020.pdf`, Internet Appendix `literature/GKX2020_IA.pdf`, both gitignored). Scripts `16_gkx_panel.py`,
+  `17_gkx_train.py`, `18_gkx_evaluate.py`; differences from GKX in `results/tables/gkx_differences.md`. Separate from
+  Parts 1–2: the main panel, protocol rules and results are unchanged.
+- Panel (`16_gkx_panel.py` → `data/gkx_panel.parquet`): all stocks in `clean.parquet` from January 1960 (first return
+  month February 1960); 03's suspect-return rule; flags `top1000` / `bottom1000` (by `me`, ties by id; `top1000` must
+  equal `panel.parquet`'s universe); SIC2 dummies from JKP's `sic` (raw download), missing SIC → all 0.
+- Characteristics (each month's cross-section only):
+  - Discrete rule: at most 20 distinct values in every month → scaled by the theoretical range, the same number every
+    month: `ni_inc8q` (x − 4)/4, `f_score` (x − 4.5)/4.5. Missing → exactly 0 on the scaled range, the same in every
+    month (v2; v1 used that month's lower median of the scaled values).
+  - Zero-mass rule: value 0 holds ≥ 20% of non-missing values in the median month → 0 ↦ 0, positives ranked to (0, 1]
+    (r/n₊), negatives ranked by magnitude to [−1, 0) (−r/n₋): `div12m_me`, `lti_gr1a`, `sti_gr1a`, `eqpo_me`.
+  - All others: GKX's rank 2(r − 1)/(n − 1) − 1 (average ranks).
+  - Missing values of ranked and zero-mass characteristics → exactly 0 (approved 2026-12-22): GKX's monthly median in
+    rank space is close to, not exactly, 0 and differs by month, so it would give every missing row a month label (a
+    large group in early years). A difference from GKX.
+  - 16 recomputes both rules and stops unless they select exactly these lists.
+- Split (GKX p. 2249, IA App. D): builds in December b = 1986 … 2015, each predicting return months of b + 1 (test
+  1987–2016). Training: February 1960 to December b − 12 (expanding); validation: the 12 years January b − 11 to
+  December b (rolling). Re-tuned at every build on its validation window; the final model is the training-only fit
+  with the chosen settings (§1.1, p. 2232). Selection by the validation Huber loss (v2; v1 used the validation MSE).
+  Target: raw `ret_exc_lead1m`, no demeaning. Our near-constant and edge rules are not applied (not GKX's).
+- Huber ξ: the 99.9% quantile of |excess return| over the build's training rows (IA Table A.5).
+- ENet+H: GKX's objective (1/n)ΣH(r; ξ) + λ(1 − ρ)‖θ‖₁ + ½λρ‖θ‖², ρ = 0.5, unpenalised intercept, returns in decimals;
+  λ on 31 log-spaced points 10⁻¹ … 10⁻⁴ on GKX's scale (reported on it). Solver: majorize–minimize (Huber → weighted
+  squares, coordinate descent on the weighted Gram matrix). Conversion to scikit-learn's (1/(2n))Σr² + α·l1‖θ‖₁ +
+  ½α(1 − l1)‖θ‖²: α = λ/2, l1_ratio = 1 − ρ = 0.5 (checked in `17 --self-test`, with the objective against a direct APG
+  (IA Alg. 1), KKT conditions and the analytic λ_max).
+- GBRT+H: LightGBM `huber` (alpha = ξ), `max_depth` L ∈ {1, 2}, `num_leaves` 2^L, learning rate ∈ {0.01, 0.1},
+  `boost_from_average` false (GKX start at 0), no bagging, feature sampling or regularisation, min leaf 1, 255-bin
+  histograms, deterministic, 8 threads, seed 42; 1,000 trees grown per grid point, n_trees = the iteration in 1–1,000
+  with the lowest validation Huber loss (no patience).
+- No macro interactions (≈ 19 GB design matrix on 15 GB RAM); listed as a difference.
+- Universe rule: a timing probe of the December 2015 build of both models projects the total run time; ≤ 24 h → fit on
+  all stocks (report all, top 1,000 and bottom 1,000 from the all-stock model, as GKX), otherwise top 1,000 only.
+- Measures (`18_gkx_evaluate.py`, test 1987–2016): GKX's pooled R² (headline here) and r2_cs, for all, top and bottom
+  1,000; EW and VW (uncapped `me`) decile H–L portfolios on all stocks (Pred, Avg, SD, Sharpe; max drawdown, worst
+  month, turnover, FF5 + momentum alpha), also deciles within the top 1,000; Diebold–Mariano GBRT+H vs ENet+H; ours next
+  to GKX's numbers with table and page references.
+- Month-label diagnostics, fixed before the run (reported, never worked around): per build the gain shares and ranks of
+  `ni_inc8q`, `f_score`, the four zero-mass characteristics and the near-threshold `rd_sale`, `rd_me`, `inv_gr1a`,
+  `rd5_at`; top features; n_trees, depth, learning rate; distinct predictions per test month; the between-month share of
+  prediction variance; the GKX − cs R² gap; ENet nonzero characteristics against GKX Fig. 3; the missing-value group
+  (missing share in training, gain share of splits separating the fill 0 from its neighbours, the correlation of a
+  month's missing share with its mean prediction and with its market return). "The problem persists" if any of: one of
+  the ten characteristics above in the top 3 by gain in ≥ 5 builds; fewer than 50 distinct predictions in any test month; a
+  chosen fit with fewer than 20 trees and a between-month share above 50%; one characteristic's missing-group splits in
+  the top 3 by gain in ≥ 5 builds.
+- **Corrections, v2 (pre-committed 2026-12-26, in their own commit, before any run under them).** They are made after
+  seeing the first results (v1, run of 2026-12-22) and an independent review of them, because of a flaw in our rule
+  and a deviation from the paper, not because of performance. The corrected run (v2) is the main replication whatever
+  its results; v1 is archived in `results/tables/archive/gkx_v1/`.
+  1. Missing `ni_inc8q` and `f_score` → exactly 0 on the scaled [−1, 1] range, the same number in every month (as for
+     the other 151 characteristics). v1 filled the monthly lower median, which for `ni_inc8q` took all nine values from
+     −1 to +1 over the months, on about 1.2 million rows with a target up to 2016 (`f_score`: −1/9, 1/9 or 1/3): a
+     month label, the very thing the tie fix was meant to remove. For `ni_inc8q` 0 is the attainable value 4; for
+     `f_score` it lies between 4 and 5, so its missing rows are a separate group, but the same one in every month.
+  2. Validation criterion: GKX tune on "the objective function based on forecast errors from the validation sample"
+     (§1.1, p. 2232), which for the +H models is the Huber loss (eq. 6). So the validation criterion is the mean
+     H(y − f; ξ), without the penalty terms, with ξ from the build's training rows. It chooses the grid point (λ; depth
+     and learning rate) and the number of trees. v1 used the validation MSE and cited p. 2269, which is about choosing
+     between model types with a rolling meta-strategy, not about tuning a model.
+  - Everything else is unchanged: panel, split, grids, ξ, solvers, seed, universe (all stocks; the 2026-12-22 probe
+    decided this, no new probe), measures and month-label triggers.
+  - Squared-error sensitivity (`_sqval`): the same fits on the same v2 panel, with the choices the validation MSE would
+    make, stored in the same pass and evaluated in the same way. So v1 → `_sqval` is the effect of the fill, and
+    `_sqval` → v2 the effect of the criterion. A sensitivity only: it never replaces the main result.
+  - Missing-group measure: 17's `fill_gain_share` counted every split at zero, also the ones that only separate
+    negative from positive ranks. It is now called what it is, an upper bound on the gain from the missing group, and
+    covers `ni_inc8q` and `f_score`. The fourth trigger is applied to this upper bound: if it does not fire, the true
+    share cannot either; if it fires, that is reported as fired. Next to it, a direct measure (not a trigger): a
+    prediction treats the missing group as special only if its value at 0 lies outside the range of its values just
+    below and just above 0; reported as the root mean square of that excess over the test rows, relative to the
+    standard deviation of the predictions.
+  - ENet+H's watched characteristics are ranked by |coefficient × sd(x) / sd(y)| over the build's training rows (v1
+    reported an empty count). The first trigger is defined by gain, so for ENet+H the count is descriptive.
+  - Top 1,000 against bottom 1,000 (descriptive, saved predictions only, fixed here before the run): per sample the
+    R² of a constant forecast (the build's training mean), the slope of returns on predictions, the R² at the best
+    ex-post scale, and the split of the R² into its within-month and between-month parts.
+- **Month-label sensitivity, GBRT+H on a demeaned target (`gbrt_h_dm`; pre-committed 2026-12-27, in its own commit, before any
+  run of it; the author's instruction after a second review, which found no bug that changes a fitted number).** v2 stays
+  the main replication whatever comes out.
+  - Why: ranked characteristics below the 20% zero-mass threshold still have tied values whose rank varies by month
+    (`chcsho_12m`, `eqnetis_at`, `inv_gr1a`, `eqnpo_me`, `eqnpo_12m`, `age`), so v2 may still contain month labels.
+  - Design: GBRT+H refit once with the target `ret_exc_lead1m` minus that month's mean over all stocks with a target. Same v2
+    panel, builds, split, grid, solver, seed and Huber criterion; ξ = the 99.9% quantile of |demeaned target| over the
+    training rows; validation on the demeaned target. No squared-error variant. Predictions are the raw model output.
+  - A month label then has no month-mean return to fit, so it is worthless as such. What stays possible: in a depth-2 tree, a
+    label can still select months in which another characteristic paid off.
+  - Compared with v2 only on measures that do not depend on the month's level: r2_cs, the mean monthly rank IC (Spearman,
+    prediction against return, average ranks), and the EW and VW H–L Sharpe ratios (18's portfolios, 1987–2016), each for all
+    stocks and for stocks ≥ NYSE p20. Pooled GKX R² and Diebold–Mariano are not compared.
+  - Decision rule, fixed now (thresholds chosen by Claude: slightly above the largest change in GBRT+H's EW/VW Sharpe
+    ratios, all stocks and ≥ NYSE p20, between the squared-error and Huber choices, 0.08): "similar" if all eight differences
+    are within ±0.10 (Sharpe ratios), ±0.05 percentage points (r2_cs) and ±0.005 (rank IC). Similar → month labels do not
+    drive v2's portfolios. Otherwise "different", which is ambiguous, because the target changed as well as the value of a
+    label. Exactly one of the two is reported.
+  - Reported next to it, not part of the rule: 06's Ledoit–Wolf test of each Sharpe difference, the same comparison for
+    1988–2016 (v2's 1987 deciles come from a stump with 2 distinct predictions), the monthly rank correlation of the two sets
+    of predictions, the chosen settings and the gain shares of the six characteristics in both fits.
+  - Disclosure of the remaining ties, all 147 ranked characteristics (`gkx_ties.csv`): the share of rows in the month's largest
+    tied group, and how much that group's scaled value varies over the months.
+- **Fixed-ties sensitivity, GBRT+H on the raw target (`gbrt_h_tf`; pre-committed 2026-12-28, in its own commit, before any code or
+  run of it; the author's instruction, to settle the ambiguity of `gbrt_h_dm`). The last sensitivity.** v2 stays the main
+  replication whatever comes out; the version is never chosen by its results.
+  - Design: GBRT+H refit once on GKX's raw target `ret_exc_lead1m`, on v2's panel with 15 characteristics remapped so that their
+    tied value has the same position in every month (`data/gkx_panel_tf.parquet`, `16 --fix-ties`). Builds, split, grid, solver,
+    seed, ξ and the Huber criterion exactly as in v2. No squared-error variant; ENet+H is not rerun.
+  - The 15 = every ranked characteristic whose largest tied group holds ≥ 5% of the non-missing rows in the median month
+    (`gkx_ties.csv`). Mapping = the zero-mass rule: tied value ↦ 0; values above it ranked to (0, 1] (r/n₊); values below it ranked
+    by distance to [−1, 0) (−r/n₋); missing → 0. The position is therefore 0 for all 15, in every month:
+
+    | characteristic | tied raw value | position | other values |
+    |---|---|---|---|
+    | `eqnetis_at`, `chcsho_12m`, `inv_gr1a`, `eqnpo_me`, `dbnetis_at`, `eqnpo_12m`, `fnl_gr1a`, `tax_gr1a`, `ncol_gr1a`, `nfna_gr1a` | 0 | 0 | both sides, [−1, 0) and (0, 1] |
+    | `rd_sale`, `rd_me`, `rd5_at`, `debt_me` | 0 | 0 | above only, (0, 1] (hardly ever negative) |
+    | `age` | the month's most common age (its largest listing cohort; the lowest age if two are equally common) | 0 | both sides |
+
+  - Known limits, stated before the run: (a) as under the zero-mass rule, missing rows and the tied group now share the position 0
+    (in v2 they were apart), and the other ranks are re-spaced: "the ties" below means this whole remapping. (b) `age` is only partly fixed:
+    its tied value is a cohort, not a number with a meaning, the largest cohort changes 14 times, and the next cohorts (median
+    7.7% and 6.2% of rows) stay tied at ranks that vary by month. (c) Characteristics below 5% keep their ties
+    (`debt_gr3` 4.4%, `seas_1_1an`, `ret_1_0` 3.7%).
+  - Same eight measures and tolerances as for `gbrt_h_dm` (1987–2016; all stocks and ≥ NYSE p20): r2_cs ±0.05 points, rank IC ±0.005,
+    EW and VW H–L Sharpe ±0.10. How each outcome is read, fixed now; exactly one is reported:
+    1. All eight within the tolerances of the demeaned results → the ties are the main cause of the gap between v2 and `gbrt_h_dm`.
+    2. All eight within the tolerances of v2 → the target is the main cause.
+    3. Neither, and all eight between v2 and the demeaned results (at most a tolerance outside) → both contribute.
+    4. Anything else (a measure outside that range by more than its tolerance) → none of the three readings applies; said so.
+    Next to it, not part of the rule: the share of the gap closed, (tf − v2)/(dm − v2), per measure, 06's Ledoit–Wolf tests against v2
+    and against `gbrt_h_dm`, and the same for 1988–2016.
+  - Consequence: if the ties are the cause (1), whether the replication should use the fixed ties is flagged as a decision for the supervisor; under
+    (3) the same question is flagged with the caveat that the ties are only part of it. Nothing is switched here.
+  - Report: v2, ties fixed, demeaned target and GKX side by side, with FF5 + momentum alphas and the rows ≥ NYSE p20 next to IA
+    Table A.10; pooled R² for the two raw-target versions only. Correlation of the month's mean prediction with the market (the month's mean return over all
+    stocks; each month counts once), in training (each build's own training months, mean over the 30 builds) and in the test
+    months; also the stock-weighted six-build version of `gkx_insample.csv`.
+  - Checks before the merge into main (normal merge, no squash; any failure → no merge, reason in the report): 16's own checks; the new panel equals v2's in every
+    other column, and in the 15 keeps the order within each month with the tied value at 0; test-panel chain; clean-source
+    full run; 17 still accepts v2's saved fits (training code unchanged); v2's Sharpe ratios equal 18's and the v2 and demeaned
+    numbers equal `gkx_demeaned.csv`; a separate recomputation of the new numbers; nothing with PERMNOs tracked by git.
+- From the pre-commitment commit on, the run is unattended (the author's instruction); a failing check stops the chain
+  and is fixed only if the fix leaves this specification unchanged, otherwise it is recorded in the report
+  (`data/reports/run_gkx.md`).
+
+- Run 2026-12-22, **v1, superseded** (report `data/reports/run_gkx.md`; tables `results/tables/archive/gkx_v1/`; statements
+  corrected 2026-12-26). Universe rule: probe 99 s + 411 s → projected 2.4 h, so all stocks. Pooled R², ours vs
+  GKX (Table 1): ENet+H 0.43/0.09/0.53% vs 0.11/0.25/0.20% (all/top/bottom 1,000), GBRT+H 0.45/−0.04/0.91% vs
+  0.34/0.52/0.32%; r2_cs (all) 0.34% and 0.32%. H–L Sharpe: EW 2.68/2.68 (GKX 1.33/1.73), VW 1.13/0.64 (GKX 0.39/0.81);
+  DM GBRT vs ENet 0.22 (GKX 1.40). ENet+H keeps far more characteristics than GKX's Fig. 3 (median 116; λ at the 10⁻⁴
+  edge in 9/30 builds; corrected from 10 on 2026-12-22). Turnover is about twice GKX's (our H–L gross exposure is 2). Month-label triggers: "persists"
+  by the pre-committed rule, from one trigger only: GBRT+H's December 1986 build chose a single stump (best iteration 1
+  at every grid point; split of `eqnpo_me` just below 0, below-median ranks against the rest, the missing rows with the
+  above-median ones; 2 distinct predictions a month; between-month share 0.8%).
+  GBRT+H: `ni_inc8q` in the top 3 by gain in 4/30 builds (threshold 5), `chcsho_12m` and `ret_1_0` the top two in 21/30;
+  ENet+H: `div12m_me` in the top 3 by standardised coefficient in 21/30 (no trigger, not a gain); between-month share ≤ 2.4%; mean prediction vs market
+  correlation 0.04–0.06. Nothing was worked around. Main differences: no macro interactions, JKP's 153 characteristics,
+  JKP common-stock universe, training from 1960.
+
+- Robustness diagnostics of v1, 2026-12-22 (`19_gkx_robustness.py`, saved outputs only; tables `gkx_robust_*.csv`; report
+  section "Robustness checks"; specification unchanged): our EW H–L Sharpe of 2.68 is mostly microcaps (this is not the gap to GKX: see v2; price ≥ $5:
+  ENet+H 1.80, GBRT+H 1.20; ≥ NYSE p20: 1.06 / 0.61; the EW short leg earns nothing above NYSE p20); missing and suspect
+  returns move Sharpe ratios by ≤ 0.014; `ret_1_0` is a top-two predictor (corr of predictions with the reversal rank
+  0.54 / 0.39), but a pure reversal sort earns EW 0.93 and the alphas survive it; GBRT+H's top feature is `chcsho_12m`.
+  JKP's accounting lag is 4 months for annual and quarterly data (Documentation §6.2 and §2), against GKX's ≥ 6 annual /
+  ≥ 4 quarterly; no look-ahead found otherwise (target alignment exact; historical SIC). ENet+H with λ down to 10⁻⁶
+  (`17 --lambda-min 1e-6`, sensitivity only): λ changes in 5 builds, results unchanged (R² 0.432 vs 0.433%). Turnover
+  with each side scaled to 0.5 matches GKX's levels (154/140/141/130% vs 152/144/143/134%).
+- Bid–ask bounce check of v1, 2026-12-22 (one-month skip: deciles formed at t, held over t+2; extra rows in `gkx_hl_skip.csv`,
+  `gkx_robust_portfolios.csv`, `gkx_comparison.md`; main results unchanged): EW H–L Sharpe 2.68 → 1.58 (ENet+H) and
+  2.69 → 1.55 (GBRT+H), alpha t 7.0 and 8.8; VW 1.13 → 0.59 and 0.64 → 0.50 (alpha t 1.8, 1.9); ≥ NYSE p20 EW 0.69 / 0.46,
+  VW 0.51 / 0.45. A pure reversal sort drops to zero. The skip also removes genuine one-month reversal, so it bounds the
+  bounce at about half of the EW result.
+- **Run 2026-12-26, v2, the main replication** (report `data/reports/run_gkx_v2.md`; tables `results/tables/gkx_*`,
+  sensitivity `gkx_sqval_*`, all versions side by side `gkx_versions.md`, from `20_gkx_versions.py`):
+  - Pooled R², all/top/bottom 1,000: ENet+H 0.43/0.09/0.51%, GBRT+H 0.48/0.07/0.89% (GKX 0.11/0.25/0.20 and
+    0.34/0.52/0.32); r2_cs (all) 0.34 and 0.38%. H–L Sharpe EW 2.71/2.76, VW 1.11/0.70; one-month skip EW 1.61/1.65, VW
+    0.62/0.47; DM 0.79 (GKX 1.40); turnover at 0.5 a side 133–154%.
+  - Main discrepancy 1, without microcaps (≥ NYSE p20, EW; GKX IA Table A.10, whose note wrongly says value-weighted, see main
+    text p. 2265): Sharpe 1.07 (ENet+H) and 0.63 (GBRT+H) against GKX's 0.90 and 1.42. So our all-stock advantage is in the
+    microcaps, ENet+H is otherwise close to GKX, and GBRT+H is far below. Why is untested. GKX report no one-month skip.
+  - The fill was a month label: `ni_inc8q`'s mean gain share falls from 5.7% (v1) to 0.1%. Effect on results small (GBRT+H R²
+    +0.04, top 1,000 +0.08 points; ENet+H none). The Huber criterion changes 10/30 ENet+H and 23/30 GBRT+H choices;
+    the main Sharpe ratios move by ≤ 0.02, GBRT+H's EW skip 1.72 → 1.65 and EW ≥ NYSE p20 0.71 → 0.63.
+  - Triggers: "persists" by the rule, only from the December 1986 stump (2 distinct predictions a month); that build does not
+    identify months. This says nothing about the other builds, where ties remain (`gkx_ties.csv`: 15 ranked characteristics
+    with a tied group of 5–20% of rows whose scaled value differs by month; see the sensitivity below). The missing-group trigger does not fire even on its upper bound.
+  - Main discrepancy 2, top against bottom 1,000 (the reverse of GKX's order): in the top 1,000 the between-month part of the R² is 0.41% (a constant
+    forecast: 0.43%) and the within-month part −0.32/−0.34%: predictions too spread out for large stocks (within-month slope
+    0.34/0.27, against 1.0–1.2 in the bottom 1,000). Post hoc (`gkx_dispersion.csv`): shrunk to GKX's predicted spread, the
+    top-1,000 R² would be 0.51/0.46%, but the all-stock R² would fall from 0.43/0.48 to 0.35/0.40%. The level is too low there
+    (0.43/0.60% a month predicted, 0.74% realised). That the models learn mainly from small stocks is a hypothesis. Why our spread is wider is untested, and so are the macro interactions.
+  - Robustness checks as in v1 (microcaps, one-month effects; λ grid edge not binding).
+- **Run 2026-12-27, month-label sensitivity (`gbrt_h_dm`; `21_gkx_month_label_check.py`; `gkx_demeaned.md`): "different", so
+  ambiguous by the pre-committed rule** (all 8 differences outside the tolerances, all better with the demeaned target). v2 →
+  demeaned: r2_cs 0.38 → 0.72% (all), −0.27 → 0.16% (≥ NYSE p20); rank IC 0.067 → 0.081, 0.038 → 0.057; Sharpe EW 2.76 → 3.40,
+  0.63 → 1.21; VW 0.70 → 1.37, 0.60 → 1.08. Never claim from this that month labels do, or do not, drive v2's portfolios.
+  - What is established: ties that vary by month remain in v2 (`gkx_ties.csv`: 15 ranked characteristics, 46% of GBRT+H's gain,
+    6% with the demeaned target; `chcsho_12m` 28.4% → 0.3%), and v2's models use them to fit months in training (post hoc,
+    `gkx_insample.csv`: correlation of monthly mean prediction and return 0.45 as fitted, 0.23 with the tied values
+    fixed; 0.04 in the test months). ENet+H not tested.
+- **Run 2026-12-28, fixed-ties sensitivity (`gbrt_h_tf`; `21 panelcheck|market|fixed`; `gkx_fixed_ties.md`): reading 3, in between:
+  both the ties and the target contribute.** v2 → ties fixed → demeaned: r2_cs 0.38 → 0.51 → 0.72% (all), −0.27 → −0.09 → 0.16% (≥ NYSE
+  p20); rank IC 0.067 → 0.069 → 0.081, 0.038 → 0.045 → 0.057; Sharpe EW 2.76 → 2.83 → 3.40, 0.63 → 0.82 → 1.21; VW 0.70 → 0.90 →
+  1.37, 0.60 → 0.76 → 1.08.
+  - **v2's tie fix was incomplete:** it fixed 6 characteristics and left month-varying ties in 15 more, which explain
+    part of the gap between v2 and the demeaned target.
+  - Fixing them closes 11–42% of the gap (median 33%); the rest goes with the change of target. Against v2 only the EW Sharpe ratio ≥
+    NYSE p20 differs significantly (Ledoit–Wolf p 0.004; the other three 0.17–0.49); against the demeaned target all four do (p ≤ 0.010).
+  - Main discrepancy 1 stands: ≥ NYSE p20, EW, 0.82 with the ties fixed against GKX's 1.42. Main discrepancy 2 stands: pooled R² 0.24
+    (top 1,000) / 1.05% (bottom 1,000).
+  - Correlation of the month's mean prediction with the market, v2 / ties fixed / demeaned: training 0.41 / 0.25 / 0.16, test 0.04 / 0.04 / −0.02.
+  - The 15 hold 46% / 10% / 6% of the gain. `age`, only partly fixed, keeps 3.8% (v2 3.6%).
+  - v2 stays the main replication. No further sensitivities (the author's decision).
+
 ## Still open (do not assume)
+- GKX replication (2026-12-28), **for the supervisor:** should the replication use the fixed ties (`gbrt_h_tf`; ENet+H would have to be rerun)
+  instead of v2? The ties are a known flaw of v2 but only part of the gap; not to be decided by which version performs better.
+- GKX replication, other: whether to add GKX's macro interactions (needs
+  Welch–Goyal data; untested); whether GBRT+H should allow 0 trees for builds where no tree helps (GKX's grid starts at 1;
+  December 1986 build).
 - Neural network: the supervisor may override the main-size rule (see the NN bullet above; the 10-member ensemble
   since 2026-12-19). Open (run_2026-12-19.md): whether a 5-member-half noise of about 0.05–0.10 Sharpe per tested
   difference is small enough, or more members are wanted.

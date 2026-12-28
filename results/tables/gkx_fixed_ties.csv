@@ -1,0 +1,35 @@
+sample,measure,v2,ties fixed,demeaned,GKX
+all,r2_cs (%),0.375192,0.511651,0.724936,
+all,rank IC,0.0668542,0.0691196,0.0805963,
+all,"pooled R2 (%), all stocks",0.480461,0.611897,,0.34
+all,"pooled R2 (%), top 1,000",0.0744518,0.244981,,0.52
+all,"pooled R2 (%), bottom 1,000",0.89457,1.04683,,0.32
+all,EW H-L mean (monthly %),3.92723,4.4099,5.20818,2.14
+all,EW H-L SD (monthly %),4.93802,5.4016,5.31261,4.28
+all,EW H-L Sharpe,2.75502,2.82811,3.396,1.73
+all,EW FF5+Mom alpha (monthly %),3.8432,4.25846,5.10147,1.87
+all,EW FF5+Mom alpha t,10.5092,10.687,11.6787,8.19
+all,"EW turnover, 0.5 a side (%)",133.041,130.068,134.312,134.24
+all,VW H-L mean (monthly %),1.12363,1.86784,2.41681,0.99
+all,VW H-L SD (monthly %),5.53708,7.20963,6.09626,4.22
+all,VW H-L Sharpe,0.702963,0.897465,1.37331,0.81
+all,VW FF5+Mom alpha (monthly %),0.676944,1.30345,1.79601,0.66
+all,VW FF5+Mom alpha t,2.69383,3.50142,5.13681,3.11
+all,"VW turnover, 0.5 a side (%)",144.729,142.181,156.955,143.53
+>= NYSE p20,r2_cs (%),-0.267008,-0.0898184,0.155713,
+>= NYSE p20,rank IC,0.0376141,0.0445253,0.0567759,
+>= NYSE p20,EW H-L mean (monthly %),0.968176,1.40725,1.97585,1.58
+>= NYSE p20,EW H-L SD (monthly %),5.31381,5.97093,5.67672,3.86
+>= NYSE p20,EW H-L Sharpe,0.631159,0.81643,1.20572,1.42
+>= NYSE p20,EW FF5+Mom alpha (monthly %),0.374981,0.651891,1.222,
+>= NYSE p20,EW FF5+Mom alpha t,2.07069,3.22047,5.07444,
+>= NYSE p20,"EW turnover, 0.5 a side (%)",122.319,119.944,132.691,
+>= NYSE p20,VW H-L mean (monthly %),0.817967,1.31111,1.69991,
+>= NYSE p20,VW H-L SD (monthly %),4.75669,6.0132,5.47249,
+>= NYSE p20,VW H-L Sharpe,0.595692,0.755308,1.07605,
+>= NYSE p20,VW FF5+Mom alpha (monthly %),0.398628,0.512092,1.04114,
+>= NYSE p20,VW FF5+Mom alpha t,1.85308,2.4152,3.90952,
+>= NYSE p20,"VW turnover, 0.5 a side (%)",130.648,126.284,144.826,
+all,"corr. mean prediction-market, training (mean of the builds)",0.407596,0.251697,0.15698,
+all,"corr. mean prediction-market, training (six builds, stock-weighted)",0.446716,0.299654,0.199368,
+all,"corr. mean prediction-market, test months",0.038269,0.0387479,-0.0230775,

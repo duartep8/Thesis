@@ -1,0 +1,11 @@
+check,value
+pairs,3.73863e+06
+share_jkp_lead_equals_next_ret_exc,0.994679
+share_lead_equals_next_ret_exc,1
+corr_lead_next_ret_exc,1
+corr_ret_1_0_ret_exc_same_month,0.999907
+corr_ret_1_0_next_month_return,-0.0139745
+size_grp_agrees_with_own_nyse_p20,0.999684
+corr_enet_h_with_minus_ret_1_0_rank,0.535266
+corr_gbrt_h_with_minus_ret_1_0_rank,0.387915
+corr_enet_h_lam1e-06_with_minus_ret_1_0_rank,0.535107

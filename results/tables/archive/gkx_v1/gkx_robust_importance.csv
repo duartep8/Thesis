@@ -1,0 +1,21 @@
+model,rank,feature,measure,value,builds_rank1,share_of_total,mean_signed,builds_nonzero
+gbrt_h,1,chcsho_12m,mean gain share,0.25475,22,0.25475,,
+gbrt_h,2,ret_1_0,mean gain share,0.122188,7,0.122188,,
+gbrt_h,3,prc,mean gain share,0.0594234,0,0.0594234,,
+gbrt_h,4,ni_inc8q,mean gain share,0.0565226,0,0.0565226,,
+gbrt_h,5,age,mean gain share,0.0423103,0,0.0423103,,
+gbrt_h,6,eqnetis_at,mean gain share,0.0358351,0,0.0358351,,
+gbrt_h,7,eqnpo_me,mean gain share,0.0353235,1,0.0353235,,
+gbrt_h,8,ivol_hxz4_21d,mean gain share,0.0334465,0,0.0334465,,
+gbrt_h,9,eqnpo_12m,mean gain share,0.0308858,0,0.0308858,,
+gbrt_h,10,ret_12_1,mean gain share,0.0224937,0,0.0224937,,
+enet_h,1,zero_trades_21d,mean |standardised coefficient|,0.0448362,17,0.0667084,-0.0448362,28
+enet_h,2,ret_1_0,mean |standardised coefficient|,0.0432051,12,0.0642816,-0.0432051,30
+enet_h,3,div12m_me,mean |standardised coefficient|,0.0291448,1,0.0433623,0.0291448,28
+enet_h,4,be_me,mean |standardised coefficient|,0.022535,0,0.0335281,0.022535,29
+enet_h,5,eqnpo_12m,mean |standardised coefficient|,0.0210747,0,0.0313555,-0.0210747,27
+enet_h,6,prc_highprc_252d,mean |standardised coefficient|,0.0202974,0,0.030199,0.0202974,28
+enet_h,7,zero_trades_126d,mean |standardised coefficient|,0.018358,0,0.0273135,0.018358,27
+enet_h,8,seas_1_1na,mean |standardised coefficient|,0.0165049,0,0.0245564,-0.0165049,26
+enet_h,9,ret_12_1,mean |standardised coefficient|,0.0148935,0,0.0221589,0.0148935,28
+enet_h,10,turnover_126d,mean |standardised coefficient|,0.0145723,0,0.0216811,-0.0145723,26
