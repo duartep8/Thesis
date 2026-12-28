@@ -753,7 +753,7 @@ def notes_sheet(wb, cache, seed):
             ("Open discrepancy 1", "Without microcaps, our GBRT+H is far below GKX's (equal-weighted Sharpe ratio 0.63 against 1.42). The reason is untested."),
             ("Open discrepancy 2", "Our pooled R² is higher for small than for large stocks; GKX find the reverse. The reason is untested."),
             ("All-stock results", "Our high equal-weighted Sharpe ratios come mostly from microcaps, and about 40% of them goes with a one-month skip, which removes bid-ask bounce but also genuine one-month reversal."),
-            ("Differences from GKX", "JKP's 153 characteristics, no macroeconomic interactions, training from 1960. The full list is in gkx_differences.md."),
+            ("Differences from GKX", "JKP's 153 characteristics, no macroeconomic interactions, training from 1960."),
         ]),
     ]
     r = 3
