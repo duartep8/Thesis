@@ -372,6 +372,45 @@ how training choices and retraining affect forecasts and portfolio performance.
     of predictions, the chosen settings and the gain shares of the six characteristics in both fits.
   - Disclosure of the remaining ties, all 147 ranked characteristics (`gkx_ties.csv`): the share of rows in the month's largest
     tied group, and how much that group's scaled value varies over the months.
+- **Fixed-ties sensitivity, GBRT+H on the raw target (`gbrt_h_tf`; pre-committed 2026-12-28, in its own commit, before any code or
+  run of it; the author's instruction, to settle the ambiguity of `gbrt_h_dm`). The last sensitivity.** v2 stays the main
+  replication whatever comes out; the version is never chosen by its results.
+  - Design: GBRT+H refit once on GKX's raw target `ret_exc_lead1m`, on v2's panel with 15 characteristics remapped so that their
+    tied value has the same position in every month (`data/gkx_panel_tf.parquet`, `16 --fix-ties`). Builds, split, grid, solver,
+    seed, ξ and the Huber criterion exactly as in v2. No squared-error variant; ENet+H is not rerun.
+  - The 15 = every ranked characteristic whose largest tied group holds ≥ 5% of the non-missing rows in the median month
+    (`gkx_ties.csv`). Mapping = the zero-mass rule: tied value ↦ 0; values above it ranked to (0, 1] (r/n₊); values below it ranked
+    by distance to [−1, 0) (−r/n₋); missing → 0. The position is therefore 0 for all 15, in every month:
+
+    | characteristic | tied raw value | position | other values |
+    |---|---|---|---|
+    | `eqnetis_at`, `chcsho_12m`, `inv_gr1a`, `eqnpo_me`, `dbnetis_at`, `eqnpo_12m`, `fnl_gr1a`, `tax_gr1a`, `ncol_gr1a`, `nfna_gr1a` | 0 | 0 | both sides, [−1, 0) and (0, 1] |
+    | `rd_sale`, `rd_me`, `rd5_at`, `debt_me` | 0 | 0 | above only, (0, 1] (hardly ever negative) |
+    | `age` | the month's most common age (its largest listing cohort; the lowest age if two are equally common) | 0 | both sides |
+
+  - Known limits, stated before the run: (a) as under the zero-mass rule, missing rows and the tied group now share the position 0
+    (in v2 they were apart), and the other ranks are re-spaced: "the ties" below means this whole remapping. (b) `age` is only partly fixed:
+    its tied value is a cohort, not a number with a meaning, the largest cohort changes 14 times, and the next cohorts (median
+    7.7% and 6.2% of rows) stay tied at ranks that vary by month. (c) Characteristics below 5% keep their ties
+    (`debt_gr3` 4.4%, `seas_1_1an`, `ret_1_0` 3.7%).
+  - Same eight measures and tolerances as for `gbrt_h_dm` (1987–2016; all stocks and ≥ NYSE p20): r2_cs ±0.05 points, rank IC ±0.005,
+    EW and VW H–L Sharpe ±0.10. How each outcome is read, fixed now; exactly one is reported:
+    1. All eight within the tolerances of the demeaned results → the ties are the main cause of the gap between v2 and `gbrt_h_dm`.
+    2. All eight within the tolerances of v2 → the target is the main cause.
+    3. Neither, and all eight between v2 and the demeaned results (at most a tolerance outside) → both contribute.
+    4. Anything else (a measure outside that range by more than its tolerance) → none of the three readings applies; said so.
+    Next to it, not part of the rule: the share of the gap closed, (tf − v2)/(dm − v2), per measure, 06's Ledoit–Wolf tests against v2
+    and against `gbrt_h_dm`, and the same for 1988–2016.
+  - Consequence: if the ties are the cause (1), whether the replication should use the fixed ties is flagged as a decision for the supervisor; under
+    (3) the same question is flagged with the caveat that the ties are only part of it. Nothing is switched here.
+  - Report: v2, ties fixed, demeaned target and GKX side by side, with FF5 + momentum alphas and the rows ≥ NYSE p20 next to IA
+    Table A.10; pooled R² for the two raw-target versions only. Correlation of the month's mean prediction with the market (the month's mean return over all
+    stocks; each month counts once), in training (each build's own training months, mean over the 30 builds) and in the test
+    months; also the stock-weighted six-build version of `gkx_insample.csv`.
+  - Checks before the merge into main (normal merge, no squash; any failure → no merge, reason in the report): 16's own checks; the new panel equals v2's in every
+    other column, and in the 15 keeps the order within each month with the tied value at 0; test-panel chain; clean-source
+    full run; 17 still accepts v2's saved fits (training code unchanged); v2's Sharpe ratios equal 18's and the v2 and demeaned
+    numbers equal `gkx_demeaned.csv`; a separate recomputation of the new numbers; nothing with PERMNOs tracked by git.
 - From the pre-commitment commit on, the run is unattended (the author's instruction); a failing check stops the chain
   and is fixed only if the fix leaves this specification unchanged, otherwise it is recorded in the report
   (`data/reports/run_gkx.md`).
