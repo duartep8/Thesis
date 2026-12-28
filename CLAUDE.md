@@ -268,7 +268,7 @@ how training choices and retraining affect forecasts and portfolio performance.
 - The NN main-size margin is small: ensemble validation R² 1.133% for nn2, 1.111% for nn1 and 1.096% for nn3 at the
   December 1989 reference fit.
 
-## GKX replication (pre-committed 2026-12-22, supervisor-approved; corrected (v2) 2026-12-26, see "Corrections" below; branch `gkx-replication`, merged into main once corrected and reviewed)
+## GKX replication (pre-committed 2026-12-22, supervisor-approved; corrected (v2) 2026-12-26, see "Corrections" below; branch `gkx-replication`, merged into main 2026-12-28 after two reviews)
 - Aim: replicate Gu, Kelly & Xiu (2020) ENet+H and GBRT+H on our data as closely as possible (paper
   `literature/GKX2020.pdf`, Internet Appendix `literature/GKX2020_IA.pdf`, both gitignored). Scripts `16_gkx_panel.py`,
   `17_gkx_train.py`, `18_gkx_evaluate.py`; differences from GKX in `results/tables/gkx_differences.md`. Separate from
@@ -471,10 +471,24 @@ how training choices and retraining affect forecasts and portfolio performance.
     6% with the demeaned target; `chcsho_12m` 28.4% → 0.3%), and v2's models use them to fit months in training (post hoc,
     `gkx_insample.csv`: correlation of monthly mean prediction and return 0.45 as fitted, 0.23 with the tied values
     fixed; 0.04 in the test months). ENet+H not tested.
+- **Run 2026-12-28, fixed-ties sensitivity (`gbrt_h_tf`; `21 panelcheck|market|fixed`; `gkx_fixed_ties.md`): reading 3, in between:
+  both the ties and the target contribute.** v2 → ties fixed → demeaned: r2_cs 0.38 → 0.51 → 0.72% (all), −0.27 → −0.09 → 0.16% (≥ NYSE
+  p20); rank IC 0.067 → 0.069 → 0.081, 0.038 → 0.045 → 0.057; Sharpe EW 2.76 → 2.83 → 3.40, 0.63 → 0.82 → 1.21; VW 0.70 → 0.90 →
+  1.37, 0.60 → 0.76 → 1.08.
+  - **v2's tie fix was incomplete:** it fixed 6 characteristics and left month-varying ties in 15 more, which explain
+    part of the gap between v2 and the demeaned target.
+  - Fixing them closes 11–42% of the gap (median 33%); the rest goes with the change of target. Against v2 only the EW Sharpe ratio ≥
+    NYSE p20 differs significantly (Ledoit–Wolf p 0.004; the other three 0.17–0.49); against the demeaned target all four do (p ≤ 0.010).
+  - Main discrepancy 1 stands: ≥ NYSE p20, EW, 0.82 with the ties fixed against GKX's 1.42. Main discrepancy 2 stands: pooled R² 0.24
+    (top 1,000) / 1.05% (bottom 1,000).
+  - Correlation of the month's mean prediction with the market, v2 / ties fixed / demeaned: training 0.41 / 0.25 / 0.16, test 0.04 / 0.04 / −0.02.
+  - The 15 hold 46% / 10% / 6% of the gain. `age`, only partly fixed, keeps 3.8% (v2 3.6%).
+  - v2 stays the main replication. No further sensitivities (the author's decision).
 
 ## Still open (do not assume)
-- GKX replication (2026-12-27): review of v2, then the merge into main; whether to refit GBRT+H on the raw target with the 15
-  tied values fixed across months (sensitivity, would separate the ties from the change of target); whether to add GKX's macro interactions (needs
+- GKX replication (2026-12-28), **for the supervisor:** should the replication use the fixed ties (`gbrt_h_tf`; ENet+H would have to be rerun)
+  instead of v2? The ties are a known flaw of v2 but only part of the gap; not to be decided by which version performs better.
+- GKX replication, other: whether to add GKX's macro interactions (needs
   Welch–Goyal data; untested); whether GBRT+H should allow 0 trees for builds where no tree helps (GKX's grid starts at 1;
   December 1986 build).
 - Neural network: the supervisor may override the main-size rule (see the NN bullet above; the 10-member ensemble
