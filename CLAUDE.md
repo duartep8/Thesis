@@ -527,6 +527,10 @@ how training choices and retraining affect forecasts and portfolio performance.
   the short leg's share of the long–short alpha is 42% / 47% / 51%. Neither leg of enet is significant on its own. The short position earns almost nothing before
   factor adjustment (mean −3.3% / 1.0% / 0.7%, Sharpe −0.15 / 0.04 / 0.03): its value is the hedge of the market. About half the alpha therefore
   depends on short selling, whose fees are not in any of our costs.
+- **Results, LightGBM seeds in 14/15 (`robustness/lgbm_seeds/mean_alpha_tests.csv`), yearly vs once:** no mean-return difference holds under all three seeds, not even
+  expanding 30% (+5.0% gross, +5.3% net at seed 42; Holm p at seeds 42/43/44: gross 0.030/0.067/0.111, net 0.016/0.019/0.059). Three of the five alpha results
+  significant at seed 42 hold: expanding 30% gross (0.005/0.027/0.034) and net (0.002/0.005/0.016), and 15y 35% net (0.042/<0.001/0.017); 15y 30% gross and net do not.
+  Signs of the significant results never change. Present only these three as robust to the seed.
 
 ## Still open (do not assume)
 - GKX replication (2026-12-28), **for the supervisor:** should the replication use the fixed ties (`gbrt_h_tf`; ENet+H would have to be rerun)
