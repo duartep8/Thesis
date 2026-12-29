@@ -514,6 +514,15 @@ how training choices and retraining affect forecasts and portfolio performance.
   2. Sharpe ratio by window, yearly against once, one panel per model, gross and net, at the 30% share; the CSV has all three shares.
      15y-once and expanding-once are the same fit.
   3. Net Sharpe ratio at a fixed one-way cost of 0 to 60 bp per unit traded (steps of 1 bp; 10's trades), one line per model, reference setup.
+- **Results, subperiods (2026-12-29; `23_subperiods_*.csv`): performance is weaker in 2008–2025 for every model.** Reference setup, 1990–2007 →
+  2008–2025: gross Sharpe enet 1.02 → 0.22, lgbm 1.11 → 0.89, nn2 1.19 → 0.69; net 0.45 → −0.42, 0.60 → 0.09, 0.67 → 0.01; gross alpha 9.2% → −0.1%
+  (t 2.7 → 0.0), 12.0% → 8.1% (2.7 → 2.9), 12.7% → 6.1% (3.2 → 2.5). The fall is significant (raw p < 5%) for enet on all three measures and for nn2's net
+  Sharpe ratio; for lgbm it is not (net p 0.09). So no model earns a net Sharpe ratio distinguishable from zero after 2007.
+  - Both models' lead over enet is significant only in the second half (Holm p ≤ 0.013 on all measures; first half ≥ 0.36), because enet collapses; only the
+    lgbm − enet gross Sharpe lead changes significantly (p 0.010). nn2 and lgbm never differ.
+  - Yearly minus once is not stable: 10y gains for all models in the first half (+0.58/+0.72/+0.87 gross) are gone or negative in the second (+0.05/−0.18/−0.33);
+    the expanding window's gain is positive in both halves for lgbm and nn2. Holm-significant Sharpe tests: 1 of 144 half-sample tests (nn2 expanding 35% net, second half);
+    alpha differences: 7 of 72 (lgbm 15y at all three shares, enet 10y 25%, nn2 10y 25% and 30%, all first half; nn2 expanding 35%, second half).
 
 ## Still open (do not assume)
 - GKX replication (2026-12-28), **for the supervisor:** should the replication use the fixed ties (`gbrt_h_tf`; ENet+H would have to be rerun)
