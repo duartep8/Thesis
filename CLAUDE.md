@@ -523,6 +523,10 @@ how training choices and retraining affect forecasts and portfolio performance.
   - Yearly minus once is not stable: 10y gains for all models in the first half (+0.58/+0.72/+0.87 gross) are gone or negative in the second (+0.05/−0.18/−0.33);
     the expanding window's gain is positive in both halves for lgbm and nn2. Holm-significant Sharpe tests: 1 of 144 half-sample tests (nn2 expanding 35% net, second half);
     alpha differences: 7 of 72 (lgbm 15y at all three shares, enet 10y 25%, nn2 10y 25% and 30%, all first half; nn2 expanding 35%, second half).
+- **Results, legs (`24_legs.csv`; gross, long / short position):** alpha enet 2.6% (t 1.7) / 1.8% (1.3), lgbm 5.5% (3.8) / 4.9% (3.0), nn2 4.7% (3.7) / 4.8% (3.4);
+  the short leg's share of the long–short alpha is 42% / 47% / 51%. Neither leg of enet is significant on its own. The short position earns almost nothing before
+  factor adjustment (mean −3.3% / 1.0% / 0.7%, Sharpe −0.15 / 0.04 / 0.03): its value is the hedge of the market. About half the alpha therefore
+  depends on short selling, whose fees are not in any of our costs.
 
 ## Still open (do not assume)
 - GKX replication (2026-12-28), **for the supervisor:** should the replication use the fixed ties (`gbrt_h_tf`; ENet+H would have to be rerun)
