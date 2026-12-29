@@ -531,6 +531,8 @@ how training choices and retraining affect forecasts and portfolio performance.
   expanding 30% (+5.0% gross, +5.3% net at seed 42; Holm p at seeds 42/43/44: gross 0.030/0.067/0.111, net 0.016/0.019/0.059). Three of the five alpha results
   significant at seed 42 hold: expanding 30% gross (0.005/0.027/0.034) and net (0.002/0.005/0.016), and 15y 35% net (0.042/<0.001/0.017); 15y 30% gross and net do not.
   Signs of the significant results never change. Present only these three as robust to the seed.
+- **Results, figures (`figures/26_*`):** net growth of 1 peaks in December 2002 (enet 4.9, lgbm 11.2) and February 2006 (nn2 11.9) and ends at 0.91 / 7.25 / 6.77 in
+  December 2025. Fixed-cost break-even: enet 40 bp, lgbm 64 bp, nn2 62 bp one way.
 
 ## Still open (do not assume)
 - GKX replication (2026-12-28), **for the supervisor:** should the replication use the fixed ties (`gbrt_h_tf`; ENet+H would have to be rerun)
