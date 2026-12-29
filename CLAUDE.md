@@ -485,6 +485,36 @@ how training choices and retraining affect forecasts and portfolio performance.
   - The 15 hold 46% / 10% / 6% of the gain. `age`, only partly fixed, keeps 3.8% (v2 3.6%).
   - v2 stays the main replication. No further sensitivities (the author's decision).
 
+## Last robustness checks (pre-committed 2026-12-29, in their own commit, before any of them was computed)
+- Status: four robustness checks **added after the main results were seen** (post hoc; present them as such). The choices below were
+  fixed before computing anything. Saved predictions and portfolios only, nothing refit; the main results and tables do not change
+  whatever comes out. Models: elastic net, LightGBM and the main NN size (nn2 ensemble). Reference setup: expanding, yearly, 30%.
+  Definitions as in 06/14/15: Sharpe ratios annualised, FF5 + momentum alphas with NW(6) t, Ledoit–Wolf bootstrap p (block 5, 5,000
+  draws, seed 42), net = after `bidaskhl_21d` half-spreads (an upper bound on costs). Report: `data/reports/run_robustness.md`.
+- Subperiods (`23_subperiods.py`): two equal halves of the return months, 1990–2007 and 2008–2025 (216 months each), with the full
+  period next to them. No other split point. The halves are slices of the full monthly series (no new initial purchase in 2008).
+  - Reference setup, per model: gross and net Sharpe ratio, gross alpha with t.
+  - Model differences at the reference setup (the three pairs, later minus earlier in the order enet, lgbm, nn2, as in 09): gross and
+    net Sharpe difference (Ledoit–Wolf) and gross alpha of the return difference; raw p (as in 09) and Holm over the three pairs.
+  - Yearly minus once, per model and window: the average over the three validation shares (as in 09), and the 12 window × share tests
+    behind it (gross and net Sharpe, gross alpha of the difference) with 06's Holm family, separately per half.
+  - Change between the halves: second minus first, z = change / √(se₁² + se₂²) with the HAC standard errors (the halves treated as
+    independent), raw p, descriptive. A result significant in one half only is not evidence of a change; this is.
+- Long and short legs (`24_legs.py`), reference setup, gross: the long leg is r − rf of the long decile, the short leg is the return of
+  the short position, −(r − rf) of the short decile (04's `long` and `short`, already in excess of the risk-free rate, so rf is not
+  subtracted again); they add up to the long–short return. Mean (×12), volatility (×√12), Sharpe ratio, alpha with t; a leg's share of
+  the long–short alpha = its alpha / the long–short alpha (the two shares add up to 100%).
+- LightGBM seeds (`25_seed_mean_alpha.py`): 14 and 15 rerun unchanged on the saved seed-43 and seed-44 returns; compared with seed 42 for
+  the yearly-vs-once family (12 tests, gross and net, Holm over the 12 per return kind). A result holds if its Holm p is below 5% with
+  the same sign under all three seeds.
+- Figures (`26_figures.py`; PDF, PNG and a CSV with the data of each, in `results/tables/figures/`; told apart by line style, marker
+  and grey level, not colour):
+  1. Cumulative growth of 1, ∏(1 + monthly long–short return), without adding the risk-free rate, from the end of December 1989, log
+     scale; a gross and a net panel, the three models at the reference setup.
+  2. Sharpe ratio by window, yearly against once, one panel per model, gross and net, at the 30% share; the CSV has all three shares.
+     15y-once and expanding-once are the same fit.
+  3. Net Sharpe ratio at a fixed one-way cost of 0 to 60 bp per unit traded (steps of 1 bp; 10's trades), one line per model, reference setup.
+
 ## Still open (do not assume)
 - GKX replication (2026-12-28), **for the supervisor:** should the replication use the fixed ties (`gbrt_h_tf`; ENet+H would have to be rerun)
   instead of v2? The ties are a known flaw of v2 but only part of the gap; not to be decided by which version performs better.
